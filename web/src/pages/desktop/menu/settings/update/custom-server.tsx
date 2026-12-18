@@ -5,19 +5,16 @@ import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/application.ts';
 
-const OFFICIAL_UPDATE_SERVER = 'https://cdn.sipeed.com/nanokvm';
+// Where this fork publishes updates; must match StableURL in
+// server/service/application/service.go.
+const OFFICIAL_UPDATE_SERVER = 'https://github.com/jmclaren7/NanoKVM/releases/latest/download';
 
 interface CustomServerProps {
   checkForUpdates: () => void;
-  onEnabledChange: (enabled: boolean) => void;
   onPendingChange: (pending: boolean) => void;
 }
 
-export const CustomServer = ({
-  checkForUpdates,
-  onEnabledChange,
-  onPendingChange
-}: CustomServerProps) => {
+export const CustomServer = ({ checkForUpdates, onPendingChange }: CustomServerProps) => {
   const { t } = useTranslation();
 
   const [savedConfig, setSavedConfig] = useState<api.UpdateServerConfig>({
@@ -44,11 +41,10 @@ export const CustomServer = ({
         setSavedConfig(config);
         setEnabled(config.enabled);
         setUrl(config.url || OFFICIAL_UPDATE_SERVER);
-        onEnabledChange(config.enabled);
       })
       .catch(() => message.error(t('settings.update.customServer.loadFailed')))
       .finally(() => setIsLoading(false));
-  }, [onEnabledChange, t]);
+  }, [t]);
 
   function validateURL(value: string) {
     const trimmed = value.trim();
@@ -56,7 +52,7 @@ export const CustomServer = ({
 
     try {
       const parsed = new URL(trimmed);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      if (parsed.protocol !== 'https:') {
         return t('settings.update.customServer.invalidUrl');
       }
       if (
@@ -84,7 +80,6 @@ export const CustomServer = ({
     if (!savedConfig.enabled) {
       setEnabled(false);
       setError('');
-      onEnabledChange(false);
       return;
     }
 
@@ -124,7 +119,6 @@ export const CustomServer = ({
         setEnabled(saved.enabled);
         setUrl(saved.url);
         setError('');
-        onEnabledChange(saved.enabled);
         message.success(t('settings.update.customServer.saved'));
         checkForUpdates();
       })
@@ -132,7 +126,6 @@ export const CustomServer = ({
       .finally(() => {
         if (!savedSuccessfully) {
           setEnabled(savedConfig.enabled);
-          onEnabledChange(savedConfig.enabled);
         }
         setIsSaving(false);
         setIsConfirmOpen(false);

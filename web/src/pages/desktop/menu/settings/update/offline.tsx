@@ -110,7 +110,7 @@ export const Offline = ({ status, setStatus, setIsLocked, setErrMsg }: UpdatePro
 
               <a
                 className="flex items-center text-neutral-500 hover:text-blue-500"
-                href="https://github.com/sipeed/NanoKVM/releases"
+                href="https://github.com/jmclaren7/NanoKVM/releases"
                 target="_blank"
               >
                 <ExternalLinkIcon size={15} />

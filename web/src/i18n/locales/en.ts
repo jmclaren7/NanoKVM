@@ -729,7 +729,7 @@ const en = {
           title: 'Custom Update Server',
           desc: 'Check for and download online updates from a specified server',
           invalidUrl:
-            'Enter a valid HTTP or HTTPS server directory without a query, fragment, or latest.json.',
+            'Enter a valid HTTPS server directory without a query, fragment, or latest.json.',
           loadFailed: 'Failed to load the update server configuration.',
           saveFailed: 'Failed to save the update server configuration.',
           saved: 'Update server configuration saved.',

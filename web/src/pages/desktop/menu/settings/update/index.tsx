@@ -8,7 +8,6 @@ import * as api from '@/api/application.ts';
 
 import { CustomServer } from './custom-server.tsx';
 import { Offline } from './offline.tsx';
-import { Preview } from './preview.tsx';
 
 type UpdateProps = {
   setIsLocked: (isClosable: boolean) => void;
@@ -21,7 +20,6 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
   const [currentVersion, setCurrentVersion] = useState('');
   const [latestVersion, setLatestVersion] = useState('');
   const [errMsg, setErrMsg] = useState('');
-  const [isCustomServerEnabled, setIsCustomServerEnabled] = useState(false);
   const [isCustomServerPending, setIsCustomServerPending] = useState(false);
   const versionRequestRef = useRef(0);
 
@@ -89,15 +87,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
       <div className="text-base">{t('settings.update.title')}</div>
       <Divider className="opacity-50" />
 
-      <Preview
-        checkForUpdates={checkForUpdates}
-        disabled={isCustomServerEnabled || isCustomServerPending}
-      />
-      <CustomServer
-        checkForUpdates={checkForUpdates}
-        onEnabledChange={setIsCustomServerEnabled}
-        onPendingChange={setIsCustomServerPending}
-      />
+      <CustomServer checkForUpdates={checkForUpdates} onPendingChange={setIsCustomServerPending} />
       <Offline
         status={status}
         setStatus={setStatus}
@@ -159,7 +149,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
           <Button
             type="link"
             size="small"
-            href="https://github.com/sipeed/NanoKVM/blob/main/CHANGELOG.md"
+            href="https://github.com/jmclaren7/NanoKVM/blob/main/CHANGELOG.md"
             target="_blank"
           >
             CHANGELOG

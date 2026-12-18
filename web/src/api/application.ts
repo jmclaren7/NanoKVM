@@ -31,19 +31,6 @@ export function offlineUpdate(data: FormData, sha256Checksum = '') {
   });
 }
 
-// enable/disable preview updates
-export function setPreviewUpdates(enable: boolean) {
-  const data = {
-    enable
-  };
-  return http.post('/api/application/preview', data);
-}
-
-// get preview updates state
-export function getPreviewUpdates() {
-  return http.get('/api/application/preview');
-}
-
 // get custom update server configuration
 export function getUpdateServer() {
   return http.get('/api/application/update-server');

@@ -74,3 +74,63 @@ func TestDownloadRemovesPartialFileAndReportsWrittenBytes(t *testing.T) {
 		t.Fatalf("written = %d, want 5", info.Written)
 	}
 }
+
+func redirectRequest(t *testing.T, rawURL string, authorization string) *http.Request {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if authorization != "" {
+		req.Header.Set("Authorization", authorization)
+	}
+	return req
+}
+
+func TestUpdateRedirectFollowsHTTPSAcrossHosts(t *testing.T) {
+	// A GitHub release asset answers with a redirect to another HTTPS host.
+	via := []*http.Request{redirectRequest(t, "https://github.com/owner/repo/releases/latest/download/latest.json", "")}
+	next := redirectRequest(t, "https://release-assets.example/latest.json", "")
+	if err := checkUpdateRedirect(next, via); err != nil {
+		t.Fatalf("HTTPS redirect was refused: %v", err)
+	}
+}
+
+func TestUpdateRedirectRefusesDowngradeToHTTP(t *testing.T) {
+	via := []*http.Request{redirectRequest(t, "https://updates.example/latest.json", "")}
+	next := redirectRequest(t, "http://updates.example/latest.json", "")
+	err := checkUpdateRedirect(next, via)
+	if err == nil || errors.Is(err, http.ErrUseLastResponse) {
+		t.Fatalf("redirect to http was not refused: %v", err)
+	}
+}
+
+func TestUpdateRedirectIsBounded(t *testing.T) {
+	var via []*http.Request
+	for range maxUpdateRedirects {
+		via = append(via, redirectRequest(t, "https://updates.example/a", ""))
+	}
+	if err := checkUpdateRedirect(redirectRequest(t, "https://updates.example/b", ""), via); err == nil {
+		t.Fatal("redirect loop was not stopped")
+	}
+}
+
+func TestUpdateRedirectKeepsCredentialsOnTheSameHostOnly(t *testing.T) {
+	via := []*http.Request{redirectRequest(t, "https://updates.example/latest.json", "Basic abc")}
+
+	same := redirectRequest(t, "https://updates.example/other/latest.json", "")
+	if err := checkUpdateRedirect(same, via); err != nil {
+		t.Fatal(err)
+	}
+	if same.Header.Get("Authorization") != "Basic abc" {
+		t.Fatal("credentials were dropped on a same-host redirect")
+	}
+
+	other := redirectRequest(t, "https://elsewhere.example/latest.json", "")
+	if err := checkUpdateRedirect(other, via); !errors.Is(err, http.ErrUseLastResponse) {
+		t.Fatalf("cross-host redirect with credentials: err = %v", err)
+	}
+	if other.Header.Get("Authorization") != "" {
+		t.Fatal("credentials leaked to another host")
+	}
+}
