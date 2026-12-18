@@ -123,6 +123,65 @@ func TestNormalizeUpdateServerURLRequiresHTTPS(t *testing.T) {
 	}
 }
 
+func TestUpdateServerConfigFromRequest(t *testing.T) {
+	cases := []struct {
+		name    string
+		enabled bool
+		url     string
+		want    UpdateServerConfig
+		refused bool
+	}{
+		{name: "enable https", enabled: true, url: "https://updates.example/nanokvm/",
+			want: UpdateServerConfig{Enabled: true, URL: "https://updates.example/nanokvm"}},
+		{name: "enable http", enabled: true, url: "http://updates.example/nanokvm", refused: true},
+		{name: "enable empty", enabled: true, url: "  ", refused: true},
+		{name: "enable garbage", enabled: true, url: "not a url", refused: true},
+		// The settings page sends the stored URL back when the switch is turned off.
+		{name: "disable stored http", enabled: false, url: "http://updates.example/nanokvm",
+			want: UpdateServerConfig{URL: StableURL}},
+		{name: "disable garbage", enabled: false, url: "not a url",
+			want: UpdateServerConfig{URL: StableURL}},
+		{name: "disable empty", enabled: false, url: "",
+			want: UpdateServerConfig{URL: StableURL}},
+		{name: "disable upstream", enabled: false, url: legacyUpstreamURL,
+			want: UpdateServerConfig{URL: StableURL}},
+		{name: "disable keeps https", enabled: false, url: "https://updates.example/nanokvm",
+			want: UpdateServerConfig{URL: "https://updates.example/nanokvm"}},
+	}
+	for _, tc := range cases {
+		got, err := updateServerConfigFromRequest(tc.enabled, tc.url)
+		if tc.refused {
+			if err == nil {
+				t.Errorf("%s: accepted as %+v", tc.name, got)
+			}
+			continue
+		}
+		if err != nil || got != tc.want {
+			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
+		}
+	}
+}
+
+func TestStoredHTTPUpdateServerCanBeSwitchedOff(t *testing.T) {
+	useUpdateServerConfig(t, `{"enabled": true, "url": "http://updates.example/nanokvm"}`)
+
+	stored, err := loadUpdateServerConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := updateServerConfigFromRequest(false, stored.URL)
+	if err != nil {
+		t.Fatalf("switching off a stored http server was refused: %v", err)
+	}
+	if err := saveUpdateServerConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	got, err := resolveUpdateBaseURL()
+	if err != nil || got != StableURL {
+		t.Fatalf("resolveUpdateBaseURL() = %q, %v; want %q", got, err, StableURL)
+	}
+}
+
 func TestGetLatestReportsNoReleaseForTheForkFeed(t *testing.T) {
 	useUpdateServerConfig(t, "")
 	requested := useLatestClient(t, http.StatusNotFound, "Not Found")

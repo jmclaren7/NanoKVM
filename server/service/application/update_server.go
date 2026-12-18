@@ -63,20 +63,11 @@ func (s *Service) SetUpdateServer(c *gin.Context) {
 		return
 	}
 
-	normalizedURL, err := normalizeUpdateServerURL(req.URL)
+	cfg, err := updateServerConfigFromRequest(*req.Enabled, req.URL)
 	if err != nil {
 		rsp.ErrRsp(c, -2, err.Error())
 		return
 	}
-	if *req.Enabled && normalizedURL == "" {
-		rsp.ErrRsp(c, -2, "update server URL is required")
-		return
-	}
-	if normalizedURL == "" {
-		normalizedURL = StableURL
-	}
-
-	cfg := UpdateServerConfig{Enabled: *req.Enabled, URL: normalizedURL}
 	if err := saveUpdateServerConfig(cfg); err != nil {
 		log.Errorf("failed to save update server config: %s", err)
 		rsp.ErrRsp(c, -3, "failed to save update server config")
@@ -87,6 +78,28 @@ func (s *Service) SetUpdateServer(c *gin.Context) {
 		Enabled: cfg.Enabled,
 		URL:     cfg.URL,
 	})
+}
+
+// updateServerConfigFromRequest turns a settings request into the
+// configuration to store. Enabling needs a valid HTTPS URL. Switching the
+// custom server off always succeeds: the settings page sends back the stored
+// URL, which may be an http:// one saved by an older build, and that must not
+// stop the owner from turning it off.
+func updateServerConfigFromRequest(enabled bool, rawURL string) (UpdateServerConfig, error) {
+	normalizedURL, err := normalizeUpdateServerURL(rawURL)
+	if err != nil {
+		if enabled {
+			return UpdateServerConfig{}, err
+		}
+		normalizedURL = ""
+	}
+	if enabled && normalizedURL == "" {
+		return UpdateServerConfig{}, errors.New("update server URL is required")
+	}
+	if normalizedURL == "" || (!enabled && normalizedURL == legacyUpstreamURL) {
+		normalizedURL = StableURL
+	}
+	return UpdateServerConfig{Enabled: enabled, URL: normalizedURL}, nil
 }
 
 func resolveUpdateBaseURL() (string, error) {
