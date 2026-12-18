@@ -131,4 +131,66 @@ Entry template:
 
 Planned work lives in
 [GitHub issues](https://github.com/jmclaren7/NanoKVM/issues). When an issue is
-completed, its change gets an entry in the change register above.
+completed, its change gets an entry in the change register above. The list below
+is the backlog as first filed on 2026-12-18, from a read-through of the code at
+the upstream base above; the issue tracker is authoritative after that.
+
+Security findings came from reading the code. None was tested on a device.
+
+### AI removal
+
+- #6 Remove PicoClaw (tracking)
+  - #2 Remove the PicoClaw UI from the web frontend
+  - #3 Decouple MCP, console input and control mode from PicoClaw
+  - #4 Delete the PicoClaw backend and settle the internal loopback token
+  - #5 Remove PicoClaw files from the device package and clean up existing installs
+
+### Security, high
+
+- #7 Enforce a password change for the default admin account
+- #8 Ship with SSH off and no known root password
+- #9 Remove the hardcoded-key password "encryption"
+- #10 Serve HTTPS by default with a usable device certificate
+- #11 Stop the in-app updater from installing upstream firmware
+- #12 Authenticate update packages with a signature
+- #13 Strengthen the Wi-Fi setup (AP mode) key and its endpoints
+- #14 Make "authentication: disable" safe against cross-origin requests
+
+### Security, medium and low
+
+- #15 Fix login throttling and remove the lock held during password checks
+- #16 Add an explicit same-origin check for state-changing API requests
+- #17 Tighten permissions that reach further than their label
+- #18 Validate Wi-Fi credentials and generate the supplicant config safely
+- #19 Validate the hostname before writing system files
+- #20 Restrict where image download-by-URL may connect
+- #21 Verify and safely extract the Tailscale download
+- #22 Add request body limits and HTTP server timeouts
+- #23 Make update installation atomic with a boot-time rollback
+- #24 Fix unbounded reads and shell use in kvm_system
+- #25 Rework the MJPEG streamer so only the request handler writes to its response
+- #26 Add size, count and liveness limits to the console and signalling websockets
+- #27 Protect the device from the machine it controls (USB network and shared storage)
+- #28 Make the physical reset button restore a safe state instead of known passwords
+- #29 Tighten file permissions and handling of secrets on the device
+- #30 Harden the script runner and input validation in device services
+- #31 Harden the MCP server now that it is the remaining agent interface
+
+### Cleanup and upstream
+
+- #32 Adapt the GitHub workflows to the fork
+- #33 Remove dead and legacy files
+- #34 Review vendor links, branding and documentation for the fork
+- #35 Pin and verify build inputs
+- #36 Document the prebuilt binaries shipped in the repository
+- #37 Update outdated dependencies and add vulnerability scanning
+- #38 Reduce the device's default outbound connections
+- #39 Set up the upstream sync routine
+
+### Suggested order
+
+1. #11 first: until it is done, the in-app updater replaces a fork build with
+   upstream firmware and undoes everything else.
+2. #32, so pull requests get checks before larger changes land.
+3. #6 (PicoClaw removal), in its step order.
+4. The high-severity security issues, starting with #7, #8 and #10.
