@@ -104,5 +104,5 @@ jobs:
             echo "- Tag: \`$VERSION\`"
             echo "- Commit: \`$TARGET_SHA\`"
             echo
-            echo 'No package, GitHub Release, or CDN object was created.'
+            echo 'No package or GitHub Release was created.'
           } >> "$GITHUB_STEP_SUMMARY"
