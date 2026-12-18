@@ -24,6 +24,8 @@ const (
 var (
 	updateServerConfigMu   sync.Mutex
 	updateServerConfigPath = UpdateServerConfigFile
+
+	errInsecureUpdateServer = errors.New("custom update server must use https")
 )
 
 type UpdateServerConfig struct {
@@ -61,20 +63,11 @@ func (s *Service) SetUpdateServer(c *gin.Context) {
 		return
 	}
 
-	normalizedURL, err := normalizeUpdateServerURL(req.URL)
+	cfg, err := updateServerConfigFromRequest(*req.Enabled, req.URL)
 	if err != nil {
 		rsp.ErrRsp(c, -2, err.Error())
 		return
 	}
-	if *req.Enabled && normalizedURL == "" {
-		rsp.ErrRsp(c, -2, "update server URL is required")
-		return
-	}
-	if normalizedURL == "" {
-		normalizedURL = StableURL
-	}
-
-	cfg := UpdateServerConfig{Enabled: *req.Enabled, URL: normalizedURL}
 	if err := saveUpdateServerConfig(cfg); err != nil {
 		log.Errorf("failed to save update server config: %s", err)
 		rsp.ErrRsp(c, -3, "failed to save update server config")
@@ -87,21 +80,62 @@ func (s *Service) SetUpdateServer(c *gin.Context) {
 	})
 }
 
+// updateServerConfigFromRequest turns a settings request into the
+// configuration to store. Enabling needs a valid HTTPS URL. Switching the
+// custom server off always succeeds: the settings page sends back the stored
+// URL, which may be an http:// one saved by an older build, and that must not
+// stop the owner from turning it off.
+func updateServerConfigFromRequest(enabled bool, rawURL string) (UpdateServerConfig, error) {
+	normalizedURL, err := normalizeUpdateServerURL(rawURL)
+	if err != nil {
+		if enabled {
+			return UpdateServerConfig{}, err
+		}
+		normalizedURL = ""
+	}
+	if enabled && normalizedURL == "" {
+		return UpdateServerConfig{}, errors.New("update server URL is required")
+	}
+	if normalizedURL == "" || (!enabled && normalizedURL == legacyUpstreamURL) {
+		normalizedURL = StableURL
+	}
+	return UpdateServerConfig{Enabled: enabled, URL: normalizedURL}, nil
+}
+
 func resolveUpdateBaseURL() (string, error) {
 	cfg, err := loadUpdateServerConfig()
 	if err != nil {
 		return "", err
 	}
 	if cfg.Enabled {
+		// A configuration saved by an older build may still name an http://
+		// server. It keeps loading so the owner can see and replace it, but it
+		// is never used.
+		if !isHTTPSURL(cfg.URL) {
+			return "", errInsecureUpdateServer
+		}
 		return cfg.URL, nil
-	}
-	if isPreviewEnabled() {
-		return PreviewURL, nil
 	}
 	return StableURL, nil
 }
 
+func isHTTPSURL(raw string) bool {
+	parsed, err := url.Parse(raw)
+	return err == nil && parsed.Scheme == "https" && parsed.Host != ""
+}
+
+// normalizeUpdateServerURL validates a URL the owner is saving: HTTPS only.
 func normalizeUpdateServerURL(raw string) (string, error) {
+	return normalizeUpdateServerURLWith(raw, false)
+}
+
+// normalizeStoredUpdateServerURL validates a URL read back from disk. It also
+// accepts http:// so a configuration written by an older build still loads.
+func normalizeStoredUpdateServerURL(raw string) (string, error) {
+	return normalizeUpdateServerURLWith(raw, true)
+}
+
+func normalizeUpdateServerURLWith(raw string, allowHTTP bool) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return "", nil
@@ -111,7 +145,16 @@ func normalizeUpdateServerURL(raw string) (string, error) {
 	}
 
 	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+	if err != nil || parsed.Host == "" {
+		return "", errors.New("invalid update server URL")
+	}
+	switch parsed.Scheme {
+	case "https":
+	case "http":
+		if !allowHTTP {
+			return "", errors.New("update server URL must use https")
+		}
+	default:
 		return "", errors.New("invalid update server URL")
 	}
 	if parsed.RawQuery != "" || parsed.Fragment != "" {
@@ -146,11 +189,13 @@ func loadUpdateServerConfigFromPath(path string) (UpdateServerConfig, error) {
 		return UpdateServerConfig{}, fmt.Errorf("decode update server config: %w", err)
 	}
 
-	normalizedURL, err := normalizeUpdateServerURL(cfg.URL)
+	normalizedURL, err := normalizeStoredUpdateServerURL(cfg.URL)
 	if err != nil {
 		return UpdateServerConfig{}, err
 	}
-	if normalizedURL == "" {
+	// While the custom server is off, the stored URL is only what the settings
+	// page pre-fills. Do not offer the upstream server there.
+	if normalizedURL == "" || (!cfg.Enabled && normalizedURL == legacyUpstreamURL) {
 		normalizedURL = StableURL
 	}
 	cfg.URL = normalizedURL

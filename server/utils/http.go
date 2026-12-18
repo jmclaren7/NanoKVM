@@ -39,26 +39,37 @@ func NewAuthenticatedRequest(method string, rawURL string, body io.Reader) (*htt
 	return req, nil
 }
 
+const maxUpdateRedirects = 10
+
 func NewUpdateHTTPClient(timeout time.Duration) *http.Client {
 	return &http.Client{
 		Timeout:       timeout,
-		CheckRedirect: preserveBasicAuthRedirect,
+		CheckRedirect: checkUpdateRedirect,
 	}
 }
 
-func preserveBasicAuthRedirect(req *http.Request, via []*http.Request) error {
+// checkUpdateRedirect is the redirect policy for update requests: a bounded
+// number of hops, never from HTTPS down to plain HTTP, and Basic credentials
+// carried only to the host they were given for.
+func checkUpdateRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) == 0 {
 		return nil
 	}
+	if len(via) >= maxUpdateRedirects {
+		return fmt.Errorf("stopped after %d redirects", maxUpdateRedirects)
+	}
 
 	previous := via[len(via)-1]
+	if previous.URL.Scheme == "https" && req.URL.Scheme != "https" {
+		return errors.New("refusing redirect from https to an insecure URL")
+	}
+
 	authorization := previous.Header.Get("Authorization")
 	if authorization == "" {
 		return nil
 	}
 
-	if !sameUpdateHost(previous.URL, req.URL) ||
-		(previous.URL.Scheme == "https" && req.URL.Scheme != "https") {
+	if !sameUpdateHost(previous.URL, req.URL) {
 		return http.ErrUseLastResponse
 	}
 

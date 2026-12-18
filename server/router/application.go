@@ -16,9 +16,6 @@ func applicationRouter(r *gin.Engine) {
 	api.POST("/application/update", service.Update)                // update application
 	api.POST("/application/update/offline", service.OfflineUpdate) // update application offline
 
-	api.GET("/application/preview", service.GetPreview)  // get preview updates state
-	api.POST("/application/preview", service.SetPreview) // set preview updates state
-
 	api.GET("/application/update-server", service.GetUpdateServer)  // get custom update server
 	api.POST("/application/update-server", service.SetUpdateServer) // set custom update server
 }

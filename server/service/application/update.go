@@ -57,6 +57,9 @@ func update() error {
 	if err != nil {
 		return err
 	}
+	if err := ensureNotDowngrade(installedVersion(), latest.Version); err != nil {
+		return err
+	}
 	if err := prepareCacheForUpdate(); err != nil {
 		return err
 	}

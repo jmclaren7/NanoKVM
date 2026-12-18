@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -35,6 +37,8 @@ const (
 	maxLatestJSONSize = 64 * 1024
 )
 
+var errNoPublishedRelease = errors.New("no release has been published yet")
+
 var (
 	latestClient       = utils.NewUpdateHTTPClient(15 * time.Second)
 	packageNamePattern = regexp.MustCompile(`^nanokvm_[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz$`)
@@ -45,18 +49,18 @@ func (s *Service) GetVersion(c *gin.Context) {
 	var rsp proto.Response
 
 	// current version
-	currentVersion := "1.0.0"
-
-	versionFile := fmt.Sprintf("%s/version", AppDir)
-	if version, err := os.ReadFile(versionFile); err == nil {
-		currentVersion = strings.ReplaceAll(string(version), "\n", "")
-	}
+	currentVersion := installedVersion()
 
 	log.Debugf("current version: %s", currentVersion)
 
 	// latest version
 	latestVersion := ""
 	latest, err := getLatest()
+	if errors.Is(err, errNoPublishedRelease) {
+		// Nothing has been released yet: there is nothing newer to offer.
+		rsp.OkRspWithData(c, &proto.GetVersionRsp{Current: currentVersion})
+		return
+	}
 	if err != nil {
 		log.Errorf("failed to get latest version: %s", err)
 		rsp.ErrRsp(c, -1, "failed to query latest version")
@@ -68,6 +72,67 @@ func (s *Service) GetVersion(c *gin.Context) {
 		Current: currentVersion,
 		Latest:  latestVersion,
 	})
+}
+
+// installedVersion reports the version of the application on this device.
+func installedVersion() string {
+	return readInstalledVersion(AppDir)
+}
+
+func readInstalledVersion(appDir string) string {
+	version, err := os.ReadFile(filepath.Join(appDir, "version"))
+	if err != nil {
+		return "1.0.0"
+	}
+	return strings.ReplaceAll(string(version), "\n", "")
+}
+
+// versionCore returns the MAJOR.MINOR.PATCH numbers of a version, ignoring any
+// pre-release or build suffix.
+func versionCore(version string) ([3]uint64, bool) {
+	var core [3]uint64
+	version = strings.TrimSpace(version)
+	if cut := strings.IndexAny(version, "-+"); cut >= 0 {
+		version = version[:cut]
+	}
+	parts := strings.Split(version, ".")
+	if len(parts) != 3 {
+		return core, false
+	}
+	for index, part := range parts {
+		value, err := strconv.ParseUint(part, 10, 32)
+		if err != nil {
+			return core, false
+		}
+		core[index] = value
+	}
+	return core, true
+}
+
+// ensureNotDowngrade refuses an online update to a version older than the one
+// installed. An installed version that cannot be read as MAJOR.MINOR.PATCH is
+// not held against the update. Offline update is the way to go back on purpose.
+func ensureNotDowngrade(installed string, offered string) error {
+	installedCore, ok := versionCore(installed)
+	if !ok {
+		return nil
+	}
+	offeredCore, ok := versionCore(offered)
+	if !ok {
+		return errors.New("invalid latest version")
+	}
+	for index := range installedCore {
+		if offeredCore[index] > installedCore[index] {
+			return nil
+		}
+		if offeredCore[index] < installedCore[index] {
+			return fmt.Errorf(
+				"refusing to downgrade from %s to %s; use offline update to install an older version",
+				strings.TrimSpace(installed), offered,
+			)
+		}
+	}
+	return nil
 }
 
 func getLatest() (*Latest, error) {
@@ -107,6 +172,10 @@ func getLatest() (*Latest, error) {
 		return nil, err
 	}
 
+	if resp.StatusCode == http.StatusNotFound && baseURL == StableURL {
+		// GitHub answers 404 for releases/latest until a release is published.
+		return nil, errNoPublishedRelease
+	}
 	if resp.StatusCode != http.StatusOK {
 		log.Errorf("server responded with status code: %d", resp.StatusCode)
 		return nil, fmt.Errorf("status code %d", resp.StatusCode)

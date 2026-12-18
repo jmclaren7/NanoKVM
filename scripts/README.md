@@ -8,8 +8,8 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `build-in-container.sh` | Builds every riscv64 artifact (`kvm_system`, `libkvm.so`, `NanoKVM-Server`). Runs inside the `nanokvm-builder` image only. |
 | `package.sh` | Stages the package tree, creates the tarball, and writes `latest.json`. |
 | `compare-release.sh` | Diffs a freshly built package against the currently published one. Informational. |
-| `verify-release-assets.sh` | Checks the application package, `latest.json`, and `sha256.txt` before a release is staged. |
-| `verify-release-tag.sh` | Validates an annotated numeric tag whose commit is on `main`. |
+| `verify-release-assets.sh` | Checks the three GitHub Release assets before publishing or promotion. |
+| `verify-release-tag.sh` | Requires an annotated numeric tag whose commit is on `main`. |
 
 ## What the updater expects
 
@@ -20,8 +20,9 @@ The format is not arbitrary — it is fixed by the on-device updater in
   only directories and regular files under `nanokvm_<version>/`; links,
   special files, duplicate paths, and path traversal are rejected.
 - **`name` is the file name.** `version.go` builds the download URL as
-  `<base>/<name>`, where `<base>` is `https://cdn.sipeed.com/nanokvm` (or
-  `.../preview` when `/etc/kvm/preview_updates` exists).
+  `<base>/<name>`, where `<base>` is
+  `https://github.com/jmclaren7/NanoKVM/releases/latest/download` (the assets
+  of the GitHub Release marked "latest"), or the owner's custom HTTPS server.
 - **`sha512` is base64, not hex.** `update.go` compares against
   `base64(raw sha512 digest)`. A hex digest will fail verification on device.
 - **`/kvmapp/version`** is what the device reports as its installed version, so
@@ -52,31 +53,33 @@ make web                   # web/dist
 make package VERSION=2.4.4 # build/release/{nanokvm_2.4.4.tar.gz,latest.json}
 ```
 
-In CI, the **NanoKVM Full Image** workflow builds both the flashable SD image
-(`<date>_NanoKVM_<version>.img.xz`) and this application package.
+In CI this runs as the **NanoKVM Package** workflow. Pull requests and manual
+runs only create Actions artifacts. For a public release, run **NanoKVM Create
+Tag**, then run **NanoKVM Release** and choose prerelease, stable, or promotion.
+Publishing attaches three assets:
 
-- Every push to `main` refreshes the rolling `canary` prerelease on the GitHub
-  Releases page with both artifacts and their checksums.
-- Pushes to other branches and pull requests build the same outputs but only
-  upload them as Actions artifacts and never create or update a release.
-- Pushing a numeric version tag builds the same outputs and creates a **draft**
-  GitHub Release named after that tag. A maintainer can then edit the draft and
-  publish it from the Releases page. An existing release or draft for the tag
-  is never overwritten.
-
-A published release carries the flashable image, its `.sha256`, the application
-package, and these package assets:
+Publishing is one-shot: an existing Release or draft is an error, and only a
+published prerelease can be promoted.
 
 - `nanokvm_<version>.tar.gz`
 - `latest.json`
 - `sha256.txt`
-- `BUILD_INFO.txt` (provenance: source commit, workflow run, immutable builder
-  image digest, and both checksum encodings)
 
-Uploading the tarball and `latest.json` to the CDN is what actually offers the
-update to devices in the field, so that step stays manual. `sha256.txt` is only
-for users verifying a manual download and does not change the on-device
+The Actions artifact also includes `BUILD_INFO.txt` with the source commit,
+workflow run, immutable builder image digest, and both checksum encodings; that
+provenance file is not attached to the GitHub release. `sha256.txt` is only for
+users verifying a manual download and does not change the on-device
 `latest.json` contract.
+
+Devices take online updates from the assets of the GitHub Release marked
+"latest". So:
+
+- A **prerelease** is not offered to devices. Install it with offline update to
+  test it.
+- **Publishing stable**, or **promoting** a prerelease, marks the release latest
+  and offers it to every device running this fork from then on.
+- The device refuses an online update to a version lower than the one
+  installed, so release versions must only go up.
 
 ## Where each file in the package comes from
 
