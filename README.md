@@ -1,5 +1,8 @@
 # NanoKVM
 
+> [!NOTE]
+> **This is a fork of [sipeed/NanoKVM](https://github.com/sipeed/NanoKVM).** It removes the AI features, cleans up and secures the code, and adds a small set of selected features. See [FORK.md](FORK.md) for everything that differs from upstream and why.
+
 <div align="center">
   <br>
   <img src="https://wiki.sipeed.com/hardware/assets/NanoKVM/introduce/NanoKVM_3.png" alt="NanoKVM" style="margin: 20px 0;">
