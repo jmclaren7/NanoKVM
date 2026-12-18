@@ -137,7 +137,7 @@ jobs:
             '' \
             "    ${SHA512}" \
             '' \
-            'To offer this build over OTA, publish it through the separate CDN workflow.')
+            'Devices are offered this build as an online update only while it is the release marked latest. A prerelease is not offered until it is promoted; install it with offline update to test it.')
 
           STATE_ARGS=(--prerelease="$IS_PRERELEASE")
           if [ "$IS_PRERELEASE" = true ]; then
@@ -165,7 +165,11 @@ jobs:
             echo "- Commit: \`$SOURCE_SHA\`"
             echo "- Action: \`$RELEASE_ACTION\`"
             echo
-            echo 'No CDN object was uploaded.'
+            if [ "$RELEASE_ACTION" = publish-stable ]; then
+              echo 'This release is marked latest: devices are now offered it as an online update.'
+            else
+              echo 'Prerelease: devices are not offered it until it is promoted.'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   promote:
@@ -240,5 +244,6 @@ jobs:
             echo "- Commit: \`$SOURCE_SHA\`"
             echo '- Assets: unchanged and checksum-verified'
             echo
-            echo 'No package was rebuilt and no CDN object was uploaded.'
+            echo 'No package was rebuilt.'
+            echo 'This release is marked latest: devices are now offered it as an online update.'
           } >> "$GITHUB_STEP_SUMMARY"

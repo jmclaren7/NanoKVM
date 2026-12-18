@@ -5,9 +5,10 @@ name: NanoKVM Package
 # uniquely identified, short-lived test artifact. Release publication is a
 # separate, explicit workflow that calls this one for an existing tag.
 #
-# This workflow does NOT publish to cdn.sipeed.com. Uploading latest.json is what
-# actually offers the update to every device in the field, so that step stays
-# manual and deliberate.
+# This workflow does NOT publish anything. Devices take online updates from the
+# GitHub Release marked "latest" (see StableURL in
+# server/service/application/service.go), and only the NanoKVM Release workflow
+# creates or promotes a release.
 
 on:
   pull_request:
@@ -141,8 +142,13 @@ jobs:
       - name: Build frontend
         run: make web
 
+      # The builder image is private to this repository unless its package is
+      # made public, so pulls need a login. A pull request from another
+      # repository gets no usable token and can only pull a public image.
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
+        if: >-
+          github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -182,7 +188,7 @@ jobs:
             sleep 15
           done
           if [ "$ok" -ne 1 ]; then
-            echo "::error::could not pull $TAGGED_REF - run the 'Builder Image' workflow first and ensure PR builds can pull it without credentials"
+            echo "::error::could not pull $TAGGED_REF - run the 'Builder Image' workflow first; pull requests from other repositories also need the package to be public"
             exit 1
           fi
           RESOLVED_REF=$(docker image inspect --format='{{index .RepoDigests 0}}' "$TAGGED_REF")
@@ -263,7 +269,7 @@ jobs:
           {
             if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
               echo "> [!WARNING]"
-              echo "> PR TEST ONLY — DO NOT PUBLISH TO CDN"
+              echo "> PR TEST ONLY — DO NOT PUBLISH AS A RELEASE"
               echo
             fi
             echo "### nanokvm_${VERSION}.tar.gz"
@@ -279,7 +285,7 @@ jobs:
             if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
               echo "Upload only the inner tarball through NanoKVM's manual offline update UI."
             else
-              echo "Publishing to \`cdn.sipeed.com/nanokvm/\` is a separate manual step."
+              echo "Nothing was published. Use the NanoKVM Release workflow to publish a tag."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 

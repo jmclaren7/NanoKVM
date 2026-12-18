@@ -25,6 +25,8 @@ from upstream further than the goals above require.
 | 2026-12-18 | AI removal covers **PicoClaw only**. The MCP server stays. |
 | 2026-12-18 | Upstream is tracked by **rebasing** the fork's changes onto `upstream/main`. |
 | 2026-12-18 | Work is tracked in this repository's GitHub issues. Security issues are filed publicly, describing the weakness, its location and the fix, without step-by-step exploitation detail. |
+| 2026-12-18 | Devices take online updates from this repository's GitHub Releases. The "preview updates" channel is removed. |
+| 2026-12-18 | Release versions continue upstream's `MAJOR.MINOR.PATCH` numbering and start above the upstream base (2.5.4), for example 2.6.0. |
 
 ## Relationship to upstream
 
@@ -93,6 +95,41 @@ git push --force-with-lease origin main
 
 Rebasing rewrites `main`, so open pull requests have to be rebased afterwards.
 
+## Releases and updates
+
+- A device running this fork checks
+  `https://github.com/jmclaren7/NanoKVM/releases/latest/download/latest.json`,
+  the manifest attached to the GitHub Release marked "latest", and downloads
+  the package named there from the same place.
+- To release: run **NanoKVM Create Tag**, then **NanoKVM Release**.
+  - `publish-prerelease` is not offered to devices. Install it with offline
+    update to test it.
+  - `publish-stable` and `promote-stable` mark the release latest. From that
+    moment every device running the fork is offered it.
+- Versions must only go up. The device refuses an online update to a lower
+  version, and the settings page offers an update only when the release is
+  newer than what is installed. Offline update can still install any version.
+- A stock device moves to the fork by offline update of a fork package. After
+  that it follows the fork's releases.
+- Release tags must point at commits on `main`. Rebasing `main` onto upstream
+  leaves older tags outside it, so publish or promote a tag before the next
+  rebase, not after.
+- Update packages are not signed yet (issue #12). The package is checked
+  against the SHA-512 in the manifest, and both come from GitHub over HTTPS.
+
+## Workflows
+
+| Workflow | Runs on | Purpose |
+| --- | --- | --- |
+| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build. Fork addition. |
+| NanoKVM Package (`package.yml`) | pull requests that touch code, manual | Full riscv64 package build. Publishes nothing. |
+| Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder` used by the package build. |
+| NanoKVM Create Tag (`create-tag.yml`) | manual | Creates the annotated release tag. |
+| NanoKVM Release (`release.yml`) | manual | Publishes or promotes a GitHub Release. |
+
+One-time setup on the fork: enable Actions, then run **Builder Image** once.
+The package build fails until that image exists.
+
 ## Change register
 
 Every difference from upstream, in the order the commits sit on top of the
@@ -126,6 +163,81 @@ Entry template:
   title.
 - **Verify:** `README.md` opens with the fork note and the link to `FORK.md`
   resolves.
+
+### F-002 — Online update from the fork's releases
+
+- **Issue:** #11, and the first parts of #12.
+- **Status:** done
+- **Why:** upstream's updater installs upstream firmware, which would replace a
+  fork build and undo every change in this register.
+- **What:**
+  - The default update source is this repository's GitHub Release marked
+    latest, in the server and in the settings page.
+  - The preview-updates channel is removed: its API routes, its server file
+    and its switch in the settings page.
+  - The server refuses an online update to a lower version, a custom update
+    server that is not HTTPS, and a redirect from HTTPS to HTTP.
+  - "No release published yet" is reported as up to date, not as an error.
+  - The legacy updater script is no longer shipped, and the copy on a device
+    is deleted during install.
+- **Touches:**
+  - Edited: `server/service/application/service.go`, `version.go`,
+    `update.go`, `update_server.go`; `server/utils/http.go`;
+    `server/router/application.go`; `server/proto/application.go`;
+    `web/src/pages/desktop/menu/settings/update/index.tsx`,
+    `custom-server.tsx`, `offline.tsx`; `web/src/api/application.ts`;
+    `web/src/i18n/locales/en.ts` (one string);
+    `support/sg2002/kvm_system/main/lib/system_init/system_init.cpp` (one
+    line); `scripts/compare-release.sh`; `scripts/README.md`;
+    `server/README.md`.
+  - Deleted: `server/service/application/preview.go`,
+    `web/src/pages/desktop/menu/settings/update/preview.tsx`,
+    `kvmapp/system/update-nanokvm.py`.
+  - Added: `server/service/application/update_source_test.go`, tests in
+    `server/utils/http_test.go`.
+- **Left as is:** the unused `settings.update.preview*` strings in the locale
+  files, and "HTTP or HTTPS" in the non-English URL hint. Editing 24 locale
+  files costs more in rebase conflicts than it is worth.
+- **Carrying it forward:**
+  - If upstream changes `StableURL` or adds another update source, keep the
+    fork's URL. `TestStableURLIsTheForkReleaseFeed` fails if the upstream URL
+    comes back.
+  - If upstream restores `preview.go` or the preview routes, delete them again.
+  - `system_init.cpp` must not copy `update-nanokvm.py`: the file no longer
+    exists, and a failed copy aborts the install migration.
+  - If the hunks no longer apply, reimplement from the "What" list.
+- **Verify:** `scripts/ci/go-test.sh` passes;
+  `grep -rn cdn.sipeed.com server/service/application web/src` shows only the
+  `legacyUpstreamURL` constant and its test.
+
+### F-003 — Workflows for the fork
+
+- **Issue:** #32
+- **Status:** done
+- **Why:** upstream's workflows assume upstream's secrets and CDN, and nothing
+  ran the tests on pull requests.
+- **What:**
+  - Deleted the issue-tracker workflow, which posted issue contents to an API
+    defined by upstream's secrets.
+  - Added the Checks workflow, with a host stand-in for the riscv64-only
+    `libkvm.so` so every Go package can be tested on a build machine.
+  - The package build logs in to the container registry for pull requests
+    from this repository, so the builder image can stay private.
+  - Release notes, summaries and comments describe GitHub Releases as the
+    update source in place of the upstream CDN.
+- **Touches:**
+  - Deleted: `.github/workflows/issue-tracker.yml`.
+  - Added: `.github/workflows/checks.yml`, `scripts/ci/go-test.sh`,
+    `scripts/ci/libkvm_stub.c`.
+  - Edited: `.github/workflows/package.yml`, `release.yml`, `create-tag.yml`.
+- **Carrying it forward:**
+  - Delete `issue-tracker.yml` again if upstream changes it.
+  - When upstream changes `server/include/kvm_vision.h`, update
+    `scripts/ci/libkvm_stub.c` to match; the compiler reports any mismatch.
+  - The edits to the three upstream workflows are comments, messages and one
+    `if:` condition. On conflict, take upstream's version and re-apply them.
+- **Verify:** the Checks workflow is green on a pull request; `ls
+  .github/workflows` lists exactly the five files in the Workflows table.
 
 ## Backlog
 
@@ -189,8 +301,6 @@ Security findings came from reading the code. None was tested on a device.
 
 ### Suggested order
 
-1. #11 first: until it is done, the in-app updater replaces a fork build with
-   upstream firmware and undoes everything else.
-2. #32, so pull requests get checks before larger changes land.
-3. #6 (PicoClaw removal), in its step order.
-4. The high-severity security issues, starting with #7, #8 and #10.
+1. #11 and #32 are done (F-002 and F-003 above).
+2. #6 (PicoClaw removal), in its step order.
+3. The high-severity security issues, starting with #7, #8 and #10.

@@ -20,8 +20,9 @@ The format is not arbitrary — it is fixed by the on-device updater in
   only directories and regular files under `nanokvm_<version>/`; links,
   special files, duplicate paths, and path traversal are rejected.
 - **`name` is the file name.** `version.go` builds the download URL as
-  `<base>/<name>`, where `<base>` is `https://cdn.sipeed.com/nanokvm` (or
-  `.../preview` when `/etc/kvm/preview_updates` exists).
+  `<base>/<name>`, where `<base>` is
+  `https://github.com/jmclaren7/NanoKVM/releases/latest/download` (the assets
+  of the GitHub Release marked "latest"), or the owner's custom HTTPS server.
 - **`sha512` is base64, not hex.** `update.go` compares against
   `base64(raw sha512 digest)`. A hex digest will fail verification on device.
 - **`/kvmapp/version`** is what the device reports as its installed version, so
@@ -66,10 +67,19 @@ published prerelease can be promoted.
 
 The Actions artifact also includes `BUILD_INFO.txt` with the source commit,
 workflow run, immutable builder image digest, and both checksum encodings; that
-provenance file is not attached to the GitHub release. Uploading the tarball and
-`latest.json` to the CDN is what actually offers the update to devices in the
-field, so that step stays manual. `sha256.txt` is only for users verifying a
-manual download and does not change the on-device `latest.json` contract.
+provenance file is not attached to the GitHub release. `sha256.txt` is only for
+users verifying a manual download and does not change the on-device
+`latest.json` contract.
+
+Devices take online updates from the assets of the GitHub Release marked
+"latest". So:
+
+- A **prerelease** is not offered to devices. Install it with offline update to
+  test it.
+- **Publishing stable**, or **promoting** a prerelease, marks the release latest
+  and offers it to every device running this fork from then on.
+- The device refuses an online update to a version lower than the one
+  installed, so release versions must only go up.
 
 ## Where each file in the package comes from
 

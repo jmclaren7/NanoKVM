@@ -1,8 +1,14 @@
 package application
 
 const (
-	StableURL  = "https://cdn.sipeed.com/nanokvm"
-	PreviewURL = "https://cdn.sipeed.com/nanokvm/preview"
+	// StableURL is where this fork publishes its update packages: the assets
+	// of the GitHub Release marked "latest". The release workflow attaches
+	// latest.json and nanokvm_<version>.tar.gz to every release.
+	StableURL = "https://github.com/jmclaren7/NanoKVM/releases/latest/download"
+
+	// legacyUpstreamURL is the upstream vendor's update server. It is kept only
+	// to recognise it in a stored configuration; nothing is fetched from it.
+	legacyUpstreamURL = "https://cdn.sipeed.com/nanokvm"
 
 	AppDir    = "/kvmapp"
 	BackupDir = "/root/old"
