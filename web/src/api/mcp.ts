@@ -3,7 +3,6 @@ import { http } from '@/lib/http.ts';
 export type MCPConfig = {
   enabled: boolean;
   apiKey: string;
-  controlMode: 'off' | 'mcp' | 'picoclaw';
   transitioning: boolean;
 };
 

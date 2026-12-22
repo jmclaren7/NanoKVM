@@ -295,6 +295,43 @@ Entry template:
 - **Verify:** `govulncheck ./...` in `server/` and `pnpm audit` in `web/`
   report nothing; `grep -rn "from 'websocket'" web/src` finds nothing.
 
+### F-005 — PicoClaw removed from the web UI
+
+- **Issue:** #2 (step 1 of #6)
+- **Status:** done
+- **Why:** goal 1. This is the first of four steps. Until #3, #4 and #5 are
+  done the server still contains PicoClaw, with no UI to stop or uninstall it,
+  so do not publish a release between them.
+- **What:**
+  - The chat sidebar, its menu entry and icon, the action overlay, the keyboard
+    pause while the agent has control, and the API, state and storage modules
+    behind them.
+  - The `ai` permission and the AI control mode in the UI. The MCP settings
+    page needs only "enabled" and "transitioning" from the server.
+  - The confirmation for turning MCP on shows the existing security warning in
+    place of the text about stopping PicoClaw.
+  - In every locale file: the `picoclaw` namespace, the two `ai` permission
+    strings and `settings.mcp.enableConfirmDesc`.
+  - The `react-markdown` and `remark-gfm` packages.
+- **Touches:**
+  - Deleted: `web/src/pages/desktop/picoclaw/`,
+    `web/src/pages/desktop/menu/picoclaw/`, `web/src/api/picoclaw.ts`,
+    `web/src/jotai/picoclaw.ts`, `web/src/jotai/ai-control.ts`,
+    `web/src/lib/picoclaw-gateway.ts`, `web/src/lib/picoclaw-storage.ts`, and
+    two icons only PicoClaw used.
+  - Edited: `index.tsx` in `web/src/pages/desktop/`, its `menu/`, `keyboard/`
+    and `menu/settings/mcp/`; `menu/settings/appearance/menu-icons.tsx`;
+    `web/src/api/auth.ts`, `mcp.ts`; `web/src/lib/permissions.ts`;
+    `web/src/mocks/browser.ts`; `web/src/assets/styles/index.css`; all 24
+    locale files; `web/package.json` and the lockfile.
+- **Carrying it forward:**
+  - When upstream changes a deleted file, delete it again.
+  - In the locale files, take upstream's version and remove the keys listed
+    above again.
+  - `web/src/pages/desktop/index.tsx` no longer has a splitter; the screen
+    fills the window directly.
+- **Verify:** `grep -rni picoclaw web/src web/package.json` finds nothing.
+
 ## Backlog
 
 Planned work lives in

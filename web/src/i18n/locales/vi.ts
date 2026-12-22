@@ -492,7 +492,6 @@ const vi = {
         regenerateConfirmTitle: 'Tạo lại khóa API MCP?',
         regenerateConfirmDesc: 'Khóa hiện tại sẽ ngừng hoạt động ngay lập tức.',
         enableConfirmTitle: 'Bật điều khiển MCP bên ngoài?',
-        enableConfirmDesc: 'Bật MCP sẽ dừng PicoClaw và đóng tất cả phiên PicoClaw đang hoạt động.',
         failed: 'Thao tác MCP không thành công',
         copyFailed: 'Sao chép thất bại. Vui lòng sao chép thủ công.',
         okBtn: 'Xác nhận',
@@ -814,7 +813,6 @@ const vi = {
           update: 'Cập nhật hệ thống',
           mcp: 'Dịch vụ MCP',
           tailscale: 'Tailscale',
-          ai: 'Trợ lý AI',
           effectConsoleView:
             'Hiển thị màn hình của máy đích và đặt chế độ video, độ phân giải, tốc độ khung hình và chất lượng mà mọi người xem dùng chung.',
           effectConsoleControl: 'Gửi dữ liệu bàn phím và chuột tới máy đích.',
@@ -832,8 +830,6 @@ const vi = {
           effectMcp:
             'Cấp một khóa API áp dụng cho toàn thiết bị, điều khiển bàn phím, chuột và ảnh chụp màn hình ngoài phiên web; bản sao khóa vẫn hoạt động sau khi thu hồi quyền trừ khi khóa được tạo lại, việc này sẽ được đề xuất khi gỡ quyền.',
           effectTailscale: 'Kết nối thiết bị này vào một mạng VPN.',
-          effectAi:
-            'Điều khiển thiết bị qua giao diện cục bộ mà các quyền khác không giới hạn, nên tương đương toàn quyền điều khiển thiết bị.',
           fullControlWarning: 'Các quyền này tương đương toàn quyền điều khiển thiết bị:',
           emptyWarning: 'Tài khoản này sẽ không có chức năng nào và chỉ có thể đăng nhập.',
           impliedBy: 'Được {{name}} bao gồm',
@@ -842,171 +838,6 @@ const vi = {
           adminAll: 'Quản trị viên có mọi quyền',
           catalogFailed: 'Không tải được danh sách quyền. Hãy đóng hộp thoại và thử lại.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Trợ lý',
-      empty: 'Mở bảng điều khiển và bắt đầu một nhiệm vụ.',
-      inputPlaceholder: 'Mô tả những gì bạn muốn PicoClaw làm',
-      newConversation: 'Cuộc trò chuyện mới',
-      processing: 'Đang xử lý...',
-      agent: {
-        defaultTitle: 'Trợ lý chung',
-        defaultDescription: 'Trợ giúp chung về trò chuyện, tìm kiếm và không gian làm việc.',
-        kvmTitle: 'Điều khiển từ xa',
-        kvmDescription: 'Vận hành máy chủ từ xa thông qua NanoKVM.',
-        switched: 'Vai trò đại lý đã chuyển đổi',
-        switchFailed: 'Chuyển đổi vai trò đại lý không thành công'
-      },
-      send: 'Gửi',
-      cancel: 'Hủy',
-      status: {
-        connecting: 'Đang kết nối với cổng...',
-        connected: 'Phiên PicoClaw đã kết nối',
-        disconnected: 'Phiên PicoClaw đã ngắt kết nối',
-        stopped: 'Đã gửi yêu cầu dừng',
-        runtimeStarted: 'Runtime PicoClaw đã bắt đầu',
-        runtimeStartFailed: 'Không khởi động được runtime PicoClaw',
-        runtimeStopped: 'Runtime PicoClaw đã dừng',
-        runtimeStopFailed: 'Không dừng được runtime PicoClaw',
-        controlSwitchedToMCP: 'Quyền điều khiển đã chuyển sang dịch vụ MCP bên ngoài'
-      },
-      connection: {
-        runtime: {
-          checking: 'Đang kiểm tra',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime đã sẵn sàng',
-          stopped: 'Đã dừng runtime',
-          blockedByMCP: 'Điều khiển MCP bên ngoài đang hoạt động',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime không khả dụng',
-          configError: 'Lỗi cấu hình'
-        },
-        transport: {
-          connecting: 'Đang kết nối',
-          connected: 'Đã kết nối',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Nhàn rỗi',
-          busy: 'Bận'
-        }
-      },
-      message: {
-        toolAction: 'Hành động',
-        observation: 'Quan sát',
-        screenshot: 'Ảnh chụp màn hình'
-      },
-      overlay: {
-        locked: 'PicoClaw đang điều khiển thiết bị. Việc nhập thủ công bị tạm dừng.'
-      },
-      control: {
-        picoclaw: 'Điều khiển thiết bị: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Điều khiển thiết bị: MCP bên ngoài',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Điều khiển thiết bị: tắt',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Cấp quyền điều khiển',
-        release: 'Nhả',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'Đã cấp quyền điều khiển PicoClaw',
-        released: 'Đã nhả quyền điều khiển PicoClaw',
-        grantFailed: 'Không thể cấp quyền điều khiển PicoClaw',
-        releaseFailed: 'Không thể nhả quyền điều khiển PicoClaw',
-        grantConfirmTitle: 'Chuyển điều khiển thiết bị sang PicoClaw?',
-        grantConfirmDesc: 'Các thao tác ghi thiết bị của MCP bên ngoài sẽ bị gián đoạn.'
-      },
-      install: {
-        install: 'Cài đặt PicoClaw',
-        installing: 'Đang cài đặt PicoClaw',
-        success: 'PicoClaw cài đặt thành công',
-        failed: 'Không cài đặt được PicoClaw',
-        uninstalling: 'Đang gỡ cài đặt runtime...',
-        uninstalled: 'Đã gỡ cài đặt thành công runtime.',
-        uninstallFailed: 'Gỡ cài đặt không thành công.',
-        requiredTitle: 'PicoClaw chưa được cài đặt',
-        requiredDescription: 'Cài đặt PicoClaw trước khi bắt đầu runtime PicoClaw.',
-        progressDescription: 'PicoClaw đang được tải xuống và cài đặt.',
-        stages: {
-          preparing: 'Đang chuẩn bị',
-          downloading: 'Đang tải xuống',
-          extracting: 'Đang giải nén',
-          verifying: 'Đang xác minh',
-          installing: 'Đang cài đặt',
-          installed: 'Đã cài đặt',
-          install_timeout: 'Đã hết thời gian',
-          install_failed: 'Không thành công'
-        }
-      },
-      model: {
-        requiredTitle: 'Cần có cấu hình mô hình',
-        requiredDescription:
-          'Định cấu hình mô hình PicoClaw trước khi sử dụng trò chuyện PicoClaw.',
-        docsTitle: 'Hướng dẫn cấu hình',
-        docsDesc: 'Các mô hình và giao thức được hỗ trợ',
-        menuLabel: 'Cấu hình mô hình',
-        modelIdentifier: 'Định danh mô hình',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'Khóa API',
-        apiKeyPlaceholder: 'Nhập khóa API của mô hình',
-        save: 'Lưu',
-        saving: 'Đang lưu',
-        saved: 'Đã lưu cấu hình mô hình',
-        saveFailed: 'Không lưu được cấu hình mô hình',
-        invalid: 'Bắt buộc nhập mã định danh mô hình, API Base URL và khóa API'
-      },
-      uninstall: {
-        menuLabel: 'Gỡ cài đặt',
-        confirmTitle: 'Gỡ cài đặt PicoClaw',
-        confirmContent:
-          'Bạn có chắc chắn muốn gỡ cài đặt PicoClaw không? Thao tác này sẽ xóa tệp thực thi và tất cả các tệp cấu hình.',
-        confirmOk: 'Gỡ cài đặt',
-        confirmCancel: 'Hủy'
-      },
-      history: {
-        title: 'Lịch sử',
-        loading: 'Đang tải phiên...',
-        emptyTitle: 'Chưa có lịch sử',
-        emptyDescription: 'Các phiên PicoClaw trước đó sẽ xuất hiện ở đây.',
-        loadFailed: 'Không tải được lịch sử phiên',
-        deleteFailed: 'Không xóa được phiên',
-        deleteConfirmTitle: 'Xóa phiên',
-        deleteConfirmContent: 'Bạn có chắc chắn muốn xóa "{{title}}" không?',
-        deleteConfirmOk: 'Xóa',
-        deleteConfirmCancel: 'Hủy',
-        messageCount_one: '{{count}} tin nhắn',
-        messageCount_other: '{{count}} tin nhắn',
-        messageCount: '{{count}} tin nhắn'
-      },
-      config: {
-        startRuntime: 'Bắt đầu PicoClaw',
-        stopRuntime: 'Dừng PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Chuyển quyền điều khiển sang PicoClaw?',
-        enableConfirmDesc: 'Khởi động PicoClaw sẽ tắt dịch vụ MCP bên ngoài.',
-        enableConfirmOk: 'Bắt đầu PicoClaw',
-        enableConfirmCancel: 'Hủy',
-        title: 'Bắt đầu PicoClaw',
-        description: 'Bắt đầu runtime để sử dụng trợ lý PicoClaw.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

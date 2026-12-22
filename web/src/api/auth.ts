@@ -14,8 +14,7 @@ export type Permission =
   | 'network'
   | 'update'
   | 'mcp'
-  | 'tailscale'
-  | 'ai';
+  | 'tailscale';
 
 // Group names the party a grant reaches: the console this account watches, the
 // machine behind it, the media library on this device, the device itself, or

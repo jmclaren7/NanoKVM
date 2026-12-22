@@ -504,8 +504,6 @@ const nl = {
         regenerateConfirmTitle: 'MCP API-sleutel opnieuw genereren?',
         regenerateConfirmDesc: 'De huidige sleutel werkt dan onmiddellijk niet meer.',
         enableConfirmTitle: 'Externe MCP-bediening inschakelen?',
-        enableConfirmDesc:
-          'Als MCP wordt ingeschakeld, stopt PicoClaw en worden alle actieve PicoClaw-sessies gesloten.',
         failed: 'MCP-bewerking mislukt',
         copyFailed: 'Kopiëren mislukt. Kopieer handmatig.',
         okBtn: 'Bevestigen',
@@ -830,7 +828,6 @@ const nl = {
           update: 'Systeemupdate',
           mcp: 'MCP-dienst',
           tailscale: 'Tailscale',
-          ai: 'AI-assistent',
           effectConsoleView:
             'Toont het scherm van de doelmachine en stelt de videomodus, resolutie, framesnelheid en kwaliteit in die alle kijkers delen.',
           effectConsoleControl: 'Stuurt toetsenbord- en muisinvoer naar de doelmachine.',
@@ -849,8 +846,6 @@ const nl = {
           effectMcp:
             'Geeft een apparaatbrede API-sleutel uit die toetsenbord, muis en schermafbeeldingen buiten de websessie bestuurt; een kopie blijft na intrekking werken tenzij de sleutel opnieuw wordt gegenereerd, wat wordt aangeboden bij het verwijderen van de toestemming.',
           effectTailscale: 'Voegt dit apparaat toe aan een VPN-mesh.',
-          effectAi:
-            'Bestuurt het apparaat via een lokale interface die de andere rechten niet beperken, dus dit staat gelijk aan volledige apparaatcontrole.',
           fullControlWarning: 'Deze rechten komen neer op volledige apparaatcontrole:',
           emptyWarning: 'Dit account heeft dan geen enkele functie en kan alleen inloggen.',
           impliedBy: 'Inbegrepen via {{name}}',
@@ -860,171 +855,6 @@ const nl = {
           catalogFailed:
             'De rechtenlijst kon niet worden geladen. Sluit dit venster en probeer het opnieuw.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Assistent',
-      empty: 'Open het paneel en start een taak om te beginnen.',
-      inputPlaceholder: 'Beschrijf wat u wilt dat de PicoClaw doet',
-      newConversation: 'Nieuw gesprek',
-      processing: 'Verwerken...',
-      agent: {
-        defaultTitle: 'Algemene assistent',
-        defaultDescription: 'Algemene hulp bij chatten, zoeken en werkruimte.',
-        kvmTitle: 'Bediening op afstand',
-        kvmDescription: 'Bedien de externe host via NanoKVM.',
-        switched: 'Agentrol gewijzigd',
-        switchFailed: 'Kan agentrol niet wisselen'
-      },
-      send: 'Verzenden',
-      cancel: 'Annuleren',
-      status: {
-        connecting: 'Verbinden met gateway...',
-        connected: 'PicoClaw-sessie verbonden',
-        disconnected: 'PicoClaw-sessie gesloten',
-        stopped: 'Stopverzoek verzonden',
-        runtimeStarted: 'PicoClaw runtime gestart',
-        runtimeStartFailed: 'Kan PicoClaw runtime niet starten',
-        runtimeStopped: 'PicoClaw runtime gestopt',
-        runtimeStopFailed: 'Kan PicoClaw runtime niet stoppen',
-        controlSwitchedToMCP: 'Bediening overgeschakeld naar de externe MCP-service'
-      },
-      connection: {
-        runtime: {
-          checking: 'Controleren',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime gereed',
-          stopped: 'Runtime gestopt',
-          blockedByMCP: 'Externe MCP-bediening is actief',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime niet beschikbaar',
-          configError: 'Configuratiefout'
-        },
-        transport: {
-          connecting: 'Verbinden',
-          connected: 'Verbonden',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Inactief',
-          busy: 'Bezet'
-        }
-      },
-      message: {
-        toolAction: 'Actie',
-        observation: 'Observatie',
-        screenshot: 'Schermafbeelding'
-      },
-      overlay: {
-        locked: 'PicoClaw bestuurt het apparaat. Handmatige invoer is gepauzeerd.'
-      },
-      control: {
-        picoclaw: 'Apparaatbediening: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Apparaatbediening: externe MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Apparaatbediening: uit',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Bediening geven',
-        release: 'Vrijgeven',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'PicoClaw-bediening gegeven',
-        released: 'PicoClaw-bediening vrijgegeven',
-        grantFailed: 'Kan PicoClaw-bediening niet geven',
-        releaseFailed: 'Kan PicoClaw-bediening niet vrijgeven',
-        grantConfirmTitle: 'Apparaatbediening overschakelen naar PicoClaw?',
-        grantConfirmDesc: 'Schrijfacties van de externe MCP naar het apparaat worden onderbroken.'
-      },
-      install: {
-        install: 'PicoClaw installeren',
-        installing: 'PicoClaw installeren',
-        success: 'PicoClaw is succesvol geïnstalleerd',
-        failed: 'Kan PicoClaw niet installeren',
-        uninstalling: 'Runtime verwijderen...',
-        uninstalled: 'Runtime is succesvol verwijderd.',
-        uninstallFailed: 'Verwijderen mislukt.',
-        requiredTitle: 'PicoClaw is niet geïnstalleerd',
-        requiredDescription: 'Installeer PicoClaw voordat u de runtime van PicoClaw start.',
-        progressDescription: 'PicoClaw wordt gedownload en geïnstalleerd.',
-        stages: {
-          preparing: 'Voorbereiden',
-          downloading: 'Downloaden',
-          extracting: 'Uitpakken',
-          verifying: 'Verifiëren',
-          installing: 'Installeren',
-          installed: 'Geïnstalleerd',
-          install_timeout: 'Time-out',
-          install_failed: 'Mislukt'
-        }
-      },
-      model: {
-        requiredTitle: 'Modelconfiguratie is vereist',
-        requiredDescription: 'Configureer het PicoClaw-model voordat u PicoClaw chat gebruikt.',
-        docsTitle: 'Configuratiehandleiding',
-        docsDesc: 'Ondersteunde modellen en protocollen',
-        menuLabel: 'Model configureren',
-        modelIdentifier: 'Modelidentificatie',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API-sleutel',
-        apiKeyPlaceholder: 'Voer de API-sleutel van het model in',
-        save: 'Opslaan',
-        saving: 'Opslaan',
-        saved: 'Modelconfiguratie opgeslagen',
-        saveFailed: 'Kan de modelconfiguratie niet opslaan',
-        invalid: 'Model-ID, API Base URL en API-sleutel zijn vereist'
-      },
-      uninstall: {
-        menuLabel: 'Verwijderen',
-        confirmTitle: 'PicoClaw verwijderen',
-        confirmContent:
-          'Weet u zeker dat u PicoClaw wilt verwijderen? Hiermee worden het uitvoerbare bestand en alle configuratiebestanden verwijderd.',
-        confirmOk: 'Verwijderen',
-        confirmCancel: 'Annuleren'
-      },
-      history: {
-        title: 'Geschiedenis',
-        loading: 'Sessies laden...',
-        emptyTitle: 'Nog geen geschiedenis',
-        emptyDescription: 'Eerdere PicoClaw sessies verschijnen hier.',
-        loadFailed: 'Kan de sessiegeschiedenis niet laden',
-        deleteFailed: 'Kan sessie niet verwijderen',
-        deleteConfirmTitle: 'Sessie verwijderen',
-        deleteConfirmContent: 'Weet u zeker dat u "{{title}}" wilt verwijderen?',
-        deleteConfirmOk: 'Verwijderen',
-        deleteConfirmCancel: 'Annuleren',
-        messageCount_one: '{{count}} bericht',
-        messageCount_other: '{{count}} berichten',
-        messageCount: '{{count}} berichten'
-      },
-      config: {
-        startRuntime: 'Start PicoClaw',
-        stopRuntime: 'Stop PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Bediening overschakelen naar PicoClaw?',
-        enableConfirmDesc:
-          'Bij het starten van PicoClaw wordt de externe MCP-service uitgeschakeld.',
-        enableConfirmOk: 'PicoClaw starten',
-        enableConfirmCancel: 'Annuleren',
-        title: 'Start PicoClaw',
-        description: 'Start de runtime om de PicoClaw assistent te gaan gebruiken.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

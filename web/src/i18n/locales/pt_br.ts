@@ -498,8 +498,6 @@ const pt_br = {
         regenerateConfirmTitle: 'Gerar novamente a chave de API MCP?',
         regenerateConfirmDesc: 'A chave atual deixará de funcionar imediatamente.',
         enableConfirmTitle: 'Habilitar o controle MCP externo?',
-        enableConfirmDesc:
-          'Habilitar o MCP interromperá o PicoClaw e fechará todas as sessões ativas do PicoClaw.',
         failed: 'Falha na operação MCP',
         copyFailed: 'Falha ao copiar. Copie manualmente.',
         okBtn: 'Confirmar',
@@ -820,7 +818,6 @@ const pt_br = {
           update: 'Atualização do sistema',
           mcp: 'Serviço MCP',
           tailscale: 'Tailscale',
-          ai: 'Assistente de IA',
           effectConsoleView:
             'Mostra a tela de destino e define o modo de vídeo, a resolução, a taxa de quadros e a qualidade compartilhados por todos os espectadores.',
           effectConsoleControl: 'Envia entrada de teclado e mouse para a máquina de destino.',
@@ -838,8 +835,6 @@ const pt_br = {
           effectMcp:
             'Emite uma chave de API de todo o dispositivo que controla teclado, mouse e capturas fora da sessão web; uma cópia continua válida após revogar a permissão, a menos que a chave seja regenerada, o que é oferecido ao remover a permissão.',
           effectTailscale: 'Conecta este dispositivo a uma malha VPN.',
-          effectAi:
-            'Controla o dispositivo por uma interface local que as outras permissões não limitam, então equivale ao controle total do dispositivo.',
           fullControlWarning: 'Estas permissões equivalem ao controle total do dispositivo:',
           emptyWarning: 'Esta conta não terá nenhuma função e só poderá entrar.',
           impliedBy: 'Incluído por {{name}}',
@@ -849,170 +844,6 @@ const pt_br = {
           catalogFailed:
             'Não foi possível carregar a lista de permissões. Feche esta janela e tente novamente.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Assistente',
-      empty: 'Abra o painel e inicie uma tarefa para começar.',
-      inputPlaceholder: 'Descreva o que você deseja que PicoClaw faça',
-      newConversation: 'Nova conversa',
-      processing: 'Processando...',
-      agent: {
-        defaultTitle: 'Assistente geral',
-        defaultDescription: 'Ajuda geral sobre bate-papo, pesquisa e espaço de trabalho.',
-        kvmTitle: 'Controle remoto',
-        kvmDescription: 'Opera o host remoto por meio de NanoKVM.',
-        switched: 'Função de agente trocada',
-        switchFailed: 'Falha ao mudar de função de agente'
-      },
-      send: 'Enviar',
-      cancel: 'Cancelar',
-      status: {
-        connecting: 'Conectando ao gateway...',
-        connected: 'Sessão PicoClaw conectada',
-        disconnected: 'Sessão PicoClaw desconectada',
-        stopped: 'Solicitação de parada enviada',
-        runtimeStarted: 'Runtime do PicoClaw iniciado',
-        runtimeStartFailed: 'Falha ao iniciar o runtime do PicoClaw',
-        runtimeStopped: 'Runtime do PicoClaw interrompido',
-        runtimeStopFailed: 'Falha ao parar o runtime do PicoClaw',
-        controlSwitchedToMCP: 'Controle transferido para o serviço MCP externo'
-      },
-      connection: {
-        runtime: {
-          checking: 'Verificando',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime pronto',
-          stopped: 'Runtime interrompido',
-          blockedByMCP: 'O controle MCP externo está ativo',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime indisponível',
-          configError: 'Erro de configuração'
-        },
-        transport: {
-          connecting: 'Conectando',
-          connected: 'Conectado',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Inativo',
-          busy: 'Ocupado'
-        }
-      },
-      message: {
-        toolAction: 'Ação',
-        observation: 'Observação',
-        screenshot: 'Captura de tela'
-      },
-      overlay: {
-        locked: 'PicoClaw está controlando o dispositivo. A entrada manual está pausada.'
-      },
-      control: {
-        picoclaw: 'Controle do dispositivo: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Controle do dispositivo: MCP externo',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Controle do dispositivo: desativado',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Conceder controle',
-        release: 'Liberar',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'Controle do PicoClaw concedido',
-        released: 'Controle do PicoClaw liberado',
-        grantFailed: 'Falha ao conceder controle ao PicoClaw',
-        releaseFailed: 'Falha ao liberar controle do PicoClaw',
-        grantConfirmTitle: 'Alternar controle do dispositivo para PicoClaw?',
-        grantConfirmDesc: 'As gravações de dispositivo do MCP externo serão interrompidas.'
-      },
-      install: {
-        install: 'Instalar PicoClaw',
-        installing: 'Instalando PicoClaw',
-        success: 'PicoClaw instalado com sucesso',
-        failed: 'Falha ao instalar PicoClaw',
-        uninstalling: 'Desinstalando o runtime...',
-        uninstalled: 'Runtime desinstalado com sucesso.',
-        uninstallFailed: 'Falha na desinstalação.',
-        requiredTitle: 'PicoClaw não está instalado',
-        requiredDescription: 'Instale o PicoClaw antes de iniciar o runtime do PicoClaw.',
-        progressDescription: 'PicoClaw está sendo baixado e instalado.',
-        stages: {
-          preparing: 'Preparando',
-          downloading: 'Baixando',
-          extracting: 'Extraindo',
-          verifying: 'Verificando',
-          installing: 'Instalando',
-          installed: 'Instalado',
-          install_timeout: 'Tempo limite esgotado',
-          install_failed: 'Falhou'
-        }
-      },
-      model: {
-        requiredTitle: 'A configuração do modelo é necessária',
-        requiredDescription: 'Configure o modelo PicoClaw antes de usar o chat PicoClaw.',
-        docsTitle: 'Guia de configuração',
-        docsDesc: 'Modelos e protocolos suportados',
-        menuLabel: 'Configurar modelo',
-        modelIdentifier: 'Identificador do modelo',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'Chave API',
-        apiKeyPlaceholder: 'Insira a chave API do modelo',
-        save: 'Salvar',
-        saving: 'Salvando',
-        saved: 'Configuração do modelo salva',
-        saveFailed: 'Falha ao salvar a configuração do modelo',
-        invalid: 'Identificador do modelo, API Base URL e chave API são obrigatórios'
-      },
-      uninstall: {
-        menuLabel: 'Desinstalar',
-        confirmTitle: 'Desinstalar PicoClaw',
-        confirmContent:
-          'Tem certeza de que deseja desinstalar PicoClaw? Isso excluirá o executável e todos os arquivos de configuração.',
-        confirmOk: 'Desinstalar',
-        confirmCancel: 'Cancelar'
-      },
-      history: {
-        title: 'Histórico',
-        loading: 'Carregando sessões...',
-        emptyTitle: 'Ainda sem histórico',
-        emptyDescription: 'As sessões anteriores de PicoClaw aparecerão aqui.',
-        loadFailed: 'Falha ao carregar o histórico da sessão',
-        deleteFailed: 'Falha ao excluir sessão',
-        deleteConfirmTitle: 'Excluir sessão',
-        deleteConfirmContent: 'Tem certeza de que deseja excluir "{{title}}"?',
-        deleteConfirmOk: 'Excluir',
-        deleteConfirmCancel: 'Cancelar',
-        messageCount_one: '{{count}} mensagem',
-        messageCount_other: '{{count}} mensagens',
-        messageCount: '{{count}} mensagens'
-      },
-      config: {
-        startRuntime: 'Iniciar PicoClaw',
-        stopRuntime: 'Parar PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Transferir o controle para o PicoClaw?',
-        enableConfirmDesc: 'Iniciar o PicoClaw desabilitará o serviço MCP externo.',
-        enableConfirmOk: 'Iniciar PicoClaw',
-        enableConfirmCancel: 'Cancelar',
-        title: 'Iniciar PicoClaw',
-        description: 'Inicie o runtime para começar a usar o assistente PicoClaw.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

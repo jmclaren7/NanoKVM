@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Alert, Button, Divider, message, Modal, Switch } from 'antd';
-import { useSetAtom } from 'jotai';
 import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, RefreshCcwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/mcp.ts';
 import type { MCPConfig } from '@/api/mcp.ts';
 import { getBaseUrl } from '@/lib/service.ts';
-import { aiControlStatusAtom, normalizeAIControlStatus } from '@/jotai/ai-control.ts';
 
 function maskKey(key: string) {
   if (!key) return '-';
@@ -60,11 +58,9 @@ async function writeClipboardText(text: string) {
 export const MCP = () => {
   const { t } = useTranslation();
   const [modal, contextHolder] = Modal.useModal();
-  const setAIControlStatus = useSetAtom(aiControlStatusAtom);
   const [config, setConfig] = useState<MCPConfig>({
     enabled: false,
     apiKey: '',
-    controlMode: 'picoclaw',
     transitioning: false
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -77,17 +73,6 @@ export const MCP = () => {
 
   const endpoint = useMemo(() => `${getBaseUrl('http')}/api/mcp`, []);
   const displayKey = isKeyVisible ? config.apiKey || '-' : maskKey(config.apiKey);
-
-  const syncConfig = useCallback(
-    (nextConfig: MCPConfig) => {
-      setConfig(nextConfig);
-      const nextControlStatus = normalizeAIControlStatus(nextConfig, 'mcp_config');
-      if (nextControlStatus) {
-        setAIControlStatus(nextControlStatus);
-      }
-    },
-    [setAIControlStatus]
-  );
 
   const updateLoading = useCallback((loading: boolean) => {
     isLoadingRef.current = loading;
@@ -112,7 +97,7 @@ export const MCP = () => {
             return;
           }
           if (silent && actionVersion !== actionVersionRef.current) return;
-          syncConfig(rsp.data);
+          setConfig(rsp.data);
           if (!rsp.data.enabled) setIsKeyVisible(false);
         })
         .catch(() => {
@@ -123,7 +108,7 @@ export const MCP = () => {
           else updateLoading(false);
         });
     },
-    [syncConfig, t, updateLoading]
+    [t, updateLoading]
   );
 
   useEffect(() => {
@@ -143,7 +128,7 @@ export const MCP = () => {
           message.error(responseMessage(rsp) || t('settings.mcp.failed'));
           return;
         }
-        syncConfig(rsp.data);
+        setConfig(rsp.data);
         if (!enabled) setIsKeyVisible(false);
       })
       .catch(() => message.error(t('settings.mcp.failed')))
@@ -159,7 +144,7 @@ export const MCP = () => {
     modal.confirm({
       title: t('settings.mcp.enableConfirmTitle'),
       content: (
-        <span className="text-sm text-neutral-400">{t('settings.mcp.enableConfirmDesc')}</span>
+        <span className="text-sm text-neutral-400">{t('settings.mcp.securityWarning')}</span>
       ),
       okText: t('settings.mcp.okBtn'),
       cancelText: t('settings.mcp.cancelBtn'),
@@ -201,7 +186,7 @@ export const MCP = () => {
             message.error(responseMessage(rsp) || t('settings.mcp.failed'));
             return;
           }
-          syncConfig(rsp.data);
+          setConfig(rsp.data);
           setIsKeyVisible(false);
         } catch {
           message.error(t('settings.mcp.failed'));

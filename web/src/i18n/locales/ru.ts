@@ -495,8 +495,6 @@ const ru = {
         regenerateConfirmTitle: 'Создать новый ключ API MCP?',
         regenerateConfirmDesc: 'Текущий ключ немедленно перестанет работать.',
         enableConfirmTitle: 'Включить внешнее управление MCP?',
-        enableConfirmDesc:
-          'Включение MCP остановит PicoClaw и закроет все активные сеансы PicoClaw.',
         failed: 'Операция MCP завершилась с ошибкой',
         copyFailed: 'Не удалось скопировать. Скопируйте вручную.',
         okBtn: 'Подтвердить',
@@ -819,7 +817,6 @@ const ru = {
           update: 'Обновление системы',
           mcp: 'Служба MCP',
           tailscale: 'Tailscale',
-          ai: 'ИИ-ассистент',
           effectConsoleView:
             'Показывает экран целевой машины и задаёт режим видео, разрешение, частоту кадров и качество, общие для всех зрителей.',
           effectConsoleControl: 'Передаёт ввод с клавиатуры и мыши на целевую машину.',
@@ -838,8 +835,6 @@ const ru = {
           effectMcp:
             'Выдаёт ключ API, действующий на всё устройство: он управляет клавиатурой, мышью и снимками экрана вне веб-сеанса; копия ключа работает и после отзыва разрешения, если ключ не создать заново — это предлагается при снятии разрешения.',
           effectTailscale: 'Подключает это устройство к сети VPN.',
-          effectAi:
-            'Управляет устройством через локальный интерфейс, который не ограничивается остальными разрешениями, поэтому это фактически полный контроль над устройством.',
           fullControlWarning: 'Эти разрешения означают полный контроль над устройством:',
           emptyWarning: 'У этой учётной записи не будет никаких функций, только вход.',
           impliedBy: 'Включено разрешением {{name}}',
@@ -848,170 +843,6 @@ const ru = {
           adminAll: 'Администраторы имеют все разрешения',
           catalogFailed: 'Не удалось загрузить список разрешений. Закройте окно и попробуйте снова.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Ассистент',
-      empty: 'Откройте панель и запустите задачу для начала.',
-      inputPlaceholder: 'Опишите, что вы хотите от PicoClaw.',
-      newConversation: 'Новый разговор',
-      processing: 'Обработка...',
-      agent: {
-        defaultTitle: 'Универсальный помощник',
-        defaultDescription: 'Общая помощь в чате, поиске и рабочей области.',
-        kvmTitle: 'Удалённое управление',
-        kvmDescription: 'Управляйте удаленным хостом через NanoKVM.',
-        switched: 'Роль агента изменена',
-        switchFailed: 'Не удалось переключить роль агента.'
-      },
-      send: 'Отправить',
-      cancel: 'Отмена',
-      status: {
-        connecting: 'Подключение к шлюзу...',
-        connected: 'Сеанс PicoClaw подключен',
-        disconnected: 'Сеанс PicoClaw отключен',
-        stopped: 'Запрос на остановку отправлен',
-        runtimeStarted: 'Runtime PicoClaw запущен',
-        runtimeStartFailed: 'Не удалось запустить runtime PicoClaw',
-        runtimeStopped: 'Runtime PicoClaw остановлен',
-        runtimeStopFailed: 'Не удалось остановить runtime PicoClaw',
-        controlSwitchedToMCP: 'Управление переключено на внешнюю службу MCP'
-      },
-      connection: {
-        runtime: {
-          checking: 'Проверка',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime готов',
-          stopped: 'Runtime остановлен',
-          blockedByMCP: 'Внешнее управление MCP активно',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime недоступен',
-          configError: 'Ошибка конфигурации'
-        },
-        transport: {
-          connecting: 'Подключение',
-          connected: 'Подключено',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Простой',
-          busy: 'Занят'
-        }
-      },
-      message: {
-        toolAction: 'Действие',
-        observation: 'Наблюдение',
-        screenshot: 'Скриншот'
-      },
-      overlay: {
-        locked: 'PicoClaw управляет устройством. Ручной ввод приостановлен.'
-      },
-      control: {
-        picoclaw: 'Управление устройством: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Управление устройством: внешний MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Управление устройством: выкл.',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Передать управление',
-        release: 'Освободить',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'Управление PicoClaw предоставлено',
-        released: 'Управление PicoClaw освобождено',
-        grantFailed: 'Не удалось предоставить управление PicoClaw',
-        releaseFailed: 'Не удалось освободить управление PicoClaw',
-        grantConfirmTitle: 'Переключить управление устройством на PicoClaw?',
-        grantConfirmDesc: 'Записи устройства внешним MCP будут прерваны.'
-      },
-      install: {
-        install: 'Установить PicoClaw',
-        installing: 'Установка PicoClaw',
-        success: 'PicoClaw успешно установлен',
-        failed: 'Не удалось установить PicoClaw',
-        uninstalling: 'Удаление runtime...',
-        uninstalled: 'Runtime успешно удален.',
-        uninstallFailed: 'Не удалось удалить.',
-        requiredTitle: 'PicoClaw не установлен',
-        requiredDescription: 'Установите PicoClaw перед запуском runtime PicoClaw.',
-        progressDescription: 'PicoClaw загружается и устанавливается.',
-        stages: {
-          preparing: 'Подготовка',
-          downloading: 'Загрузка',
-          extracting: 'Распаковка',
-          verifying: 'Проверка',
-          installing: 'Установка',
-          installed: 'Установлено',
-          install_timeout: 'Время ожидания истекло',
-          install_failed: 'Ошибка'
-        }
-      },
-      model: {
-        requiredTitle: 'Требуется конфигурация модели',
-        requiredDescription: 'Настройте модель PicoClaw перед использованием чата PicoClaw.',
-        docsTitle: 'Руководство по настройке',
-        docsDesc: 'Поддерживаемые модели и протоколы',
-        menuLabel: 'Настройка модели',
-        modelIdentifier: 'Идентификатор модели',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API-ключ',
-        apiKeyPlaceholder: 'Введите API-ключ модели',
-        save: 'Сохранить',
-        saving: 'Сохранение',
-        saved: 'Конфигурация модели сохранена.',
-        saveFailed: 'Не удалось сохранить конфигурацию модели.',
-        invalid: 'Требуются идентификатор модели, API Base URL и API-ключ'
-      },
-      uninstall: {
-        menuLabel: 'Удалить',
-        confirmTitle: 'Удалить PicoClaw',
-        confirmContent:
-          'Вы уверены, что хотите удалить PicoClaw? Это приведет к удалению исполняемого файла и всех файлов конфигурации.',
-        confirmOk: 'Удалить',
-        confirmCancel: 'Отмена'
-      },
-      history: {
-        title: 'История',
-        loading: 'Загрузка сеансов...',
-        emptyTitle: 'Пока нет истории',
-        emptyDescription: 'Здесь появятся предыдущие сеансы PicoClaw.',
-        loadFailed: 'Не удалось загрузить историю сеансов.',
-        deleteFailed: 'Не удалось удалить сеанс.',
-        deleteConfirmTitle: 'Удалить сеанс',
-        deleteConfirmContent: 'Вы уверены, что хотите удалить «{{title}}»?',
-        deleteConfirmOk: 'Удалить',
-        deleteConfirmCancel: 'Отмена',
-        messageCount_one: '{{count}} сообщение',
-        messageCount_other: '{{count}} сообщения',
-        messageCount: '{{count}} сообщения'
-      },
-      config: {
-        startRuntime: 'Запустить PicoClaw',
-        stopRuntime: 'Остановить PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Переключить управление на PicoClaw?',
-        enableConfirmDesc: 'Запуск PicoClaw отключит внешнюю службу MCP.',
-        enableConfirmOk: 'Запустить PicoClaw',
-        enableConfirmCancel: 'Отмена',
-        title: 'Запустить PicoClaw',
-        description: 'Запустите runtime, чтобы начать использовать помощник PicoClaw.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

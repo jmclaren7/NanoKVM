@@ -494,8 +494,6 @@ const tr = {
         regenerateConfirmTitle: 'MCP API anahtarı yeniden oluşturulsun mu?',
         regenerateConfirmDesc: 'Geçerli anahtar hemen çalışmayı durduracaktır.',
         enableConfirmTitle: 'Harici MCP kontrolü etkinleştirilsin mi?',
-        enableConfirmDesc:
-          'MCP etkinleştirildiğinde PicoClaw durdurulur ve tüm etkin PicoClaw oturumları kapatılır.',
         failed: 'MCP işlemi başarısız oldu',
         copyFailed: 'Kopyalama başarısız. Elle kopyalayın.',
         okBtn: 'Onayla',
@@ -818,7 +816,6 @@ const tr = {
           update: 'Sistem güncellemesi',
           mcp: 'MCP hizmeti',
           tailscale: 'Tailscale',
-          ai: 'Yapay zekâ asistanı',
           effectConsoleView:
             'Hedef ekranı gösterir ve tüm izleyicilerin paylaştığı video modunu, çözünürlüğü, kare hızını ve kaliteyi ayarlar.',
           effectConsoleControl: 'Klavye ve fare girdisini hedef makineye gönderir.',
@@ -837,8 +834,6 @@ const tr = {
           effectMcp:
             'Cihaz genelinde geçerli bir API anahtarı verir; bu anahtar web oturumu dışında klavye, fare ve ekran görüntüsünü yönetir. İzin kaldırıldıktan sonra kopyalanmış anahtar, yeniden üretilmedikçe çalışır; izin kaldırılırken yeniden üretme önerilir.',
           effectTailscale: 'Bu cihazı bir VPN ağına bağlar.',
-          effectAi:
-            'Cihazı, diğer izinlerin sınırlamadığı yerel bir arayüz üzerinden yönetir; bu nedenle cihaz üzerinde tam denetim anlamına gelir.',
           fullControlWarning: 'Bu izinler cihaz üzerinde tam denetim anlamına gelir:',
           emptyWarning: 'Bu hesabın hiçbir özelliği olmayacak ve yalnızca oturum açabilecek.',
           impliedBy: '{{name}} tarafından içerilir',
@@ -847,170 +842,6 @@ const tr = {
           adminAll: 'Yöneticiler tüm izinlere sahiptir',
           catalogFailed: 'İzin listesi yüklenemedi. Bu pencereyi kapatıp yeniden deneyin.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Asistan',
-      empty: 'Paneli açın ve başlamak için bir görevi başlatın.',
-      inputPlaceholder: "PicoClaw'nin ne yapmasını istediğinizi açıklayın",
-      newConversation: 'Yeni görüşme',
-      processing: 'İşleniyor...',
-      agent: {
-        defaultTitle: 'Genel Asistan',
-        defaultDescription: 'Genel sohbet, arama ve çalışma alanı yardımı.',
-        kvmTitle: 'Uzaktan Kontrol',
-        kvmDescription: 'Uzak ana bilgisayarı NanoKVM aracılığıyla çalıştırın.',
-        switched: 'Temsilci rolü değiştirildi',
-        switchFailed: 'Temsilci rolü değiştirilemedi'
-      },
-      send: 'Gönder',
-      cancel: 'İptal',
-      status: {
-        connecting: 'Ağ geçidine bağlanılıyor...',
-        connected: 'PicoClaw oturumu bağlandı',
-        disconnected: 'PicoClaw oturumu bağlantısı kesildi',
-        stopped: 'Durdurma isteği gönderildi',
-        runtimeStarted: 'PicoClaw runtime başlatıldı',
-        runtimeStartFailed: 'PicoClaw runtime başlatılamadı',
-        runtimeStopped: 'PicoClaw runtime durduruldu',
-        runtimeStopFailed: 'PicoClaw runtime durdurulamadı',
-        controlSwitchedToMCP: 'Kontrol harici MCP hizmetine geçirildi'
-      },
-      connection: {
-        runtime: {
-          checking: 'Kontrol ediliyor',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime hazır',
-          stopped: 'Runtime durduruldu',
-          blockedByMCP: 'Harici MCP kontrolü etkin',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime mevcut değil',
-          configError: 'Yapılandırma hatası'
-        },
-        transport: {
-          connecting: 'Bağlanıyor',
-          connected: 'Bağlandı',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Boşta',
-          busy: 'Meşgul'
-        }
-      },
-      message: {
-        toolAction: 'Eylem',
-        observation: 'Gözlem',
-        screenshot: 'Ekran Görüntüsü'
-      },
-      overlay: {
-        locked: 'PicoClaw cihazı kontrol ediyor. Manuel giriş duraklatıldı.'
-      },
-      control: {
-        picoclaw: 'Cihaz kontrolü: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Cihaz kontrolü: harici MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Cihaz kontrolü: kapalı',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Kontrol ver',
-        release: 'Bırak',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'PicoClaw kontrolü verildi',
-        released: 'PicoClaw kontrolü bırakıldı',
-        grantFailed: 'PicoClaw kontrolü verilemedi',
-        releaseFailed: 'PicoClaw kontrolü bırakılamadı',
-        grantConfirmTitle: "Cihaz kontrolü PicoClaw'a geçirilsin mi?",
-        grantConfirmDesc: 'Harici MCP cihaz yazmaları kesintiye uğrayacak.'
-      },
-      install: {
-        install: 'Yükle PicoClaw',
-        installing: 'PicoClaw yükleniyor',
-        success: 'PicoClaw başarıyla yüklendi',
-        failed: 'PicoClaw yüklenemedi',
-        uninstalling: 'Runtime kaldırılıyor...',
-        uninstalled: 'Runtime başarıyla kaldırıldı.',
-        uninstallFailed: 'Kaldırma başarısız oldu.',
-        requiredTitle: 'PicoClaw kurulu değil',
-        requiredDescription: "PicoClaw runtime'ı başlatmadan önce PicoClaw'ı yükleyin.",
-        progressDescription: 'PicoClaw indiriliyor ve kuruluyor.',
-        stages: {
-          preparing: 'Hazırlanıyor',
-          downloading: 'İndiriliyor',
-          extracting: 'Çıkarılıyor',
-          verifying: 'Doğrulanıyor',
-          installing: 'Yükleniyor',
-          installed: 'Yüklendi',
-          install_timeout: 'Zaman Aşımı',
-          install_failed: 'Başarısız'
-        }
-      },
-      model: {
-        requiredTitle: 'Model yapılandırması gerekli',
-        requiredDescription: 'PicoClaw sohbetini kullanmadan önce PicoClaw modelini yapılandırın.',
-        docsTitle: 'Yapılandırma Kılavuzu',
-        docsDesc: 'Desteklenen modeller ve protokoller',
-        menuLabel: 'Modeli yapılandır',
-        modelIdentifier: 'Model Tanımlayıcı',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API Anahtarı',
-        apiKeyPlaceholder: 'Model API anahtarını girin',
-        save: 'Kaydet',
-        saving: 'Kaydediliyor',
-        saved: 'Model yapılandırması kaydedildi',
-        saveFailed: 'Model yapılandırması kaydedilemedi',
-        invalid: 'Model tanımlayıcı, API Base URL ve API anahtarı gereklidir'
-      },
-      uninstall: {
-        menuLabel: 'Kaldırma',
-        confirmTitle: 'Kaldırma PicoClaw',
-        confirmContent:
-          "PicoClaw'yi kaldırmak istediğinizden emin misiniz? Bu, yürütülebilir dosyayı ve tüm yapılandırma dosyalarını siler.",
-        confirmOk: 'Kaldırma',
-        confirmCancel: 'İptal'
-      },
-      history: {
-        title: 'Geçmiş',
-        loading: 'Oturumlar yükleniyor...',
-        emptyTitle: 'Henüz geçmiş yok',
-        emptyDescription: 'Önceki PicoClaw oturumlar burada görünecek.',
-        loadFailed: 'Oturum geçmişi yüklenemedi',
-        deleteFailed: 'Oturum silinemedi',
-        deleteConfirmTitle: 'Oturumu sil',
-        deleteConfirmContent: '"{{title}}" silmek istediğinizden emin misiniz?',
-        deleteConfirmOk: 'Sil',
-        deleteConfirmCancel: 'İptal',
-        messageCount_one: '{{count}} mesaj',
-        messageCount_other: '{{count}} mesaj',
-        messageCount: '{{count}} mesaj'
-      },
-      config: {
-        startRuntime: "PicoClaw'ı Başlat",
-        stopRuntime: "PicoClaw'ı Durdur"
-      },
-      start: {
-        enableConfirmTitle: "Kontrol PicoClaw'a geçirilsin mi?",
-        enableConfirmDesc: "PicoClaw'ı başlatmak harici MCP hizmetini devre dışı bırakır.",
-        enableConfirmOk: "PicoClaw'ı Başlat",
-        enableConfirmCancel: 'İptal',
-        title: "PicoClaw'ı Başlat",
-        description: "PicoClaw yardımcısını kullanmaya başlamak için runtime'ı başlatın.",
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

@@ -496,8 +496,6 @@ const ca = {
         regenerateConfirmTitle: 'Voleu tornar a generar la clau API MCP?',
         regenerateConfirmDesc: 'La clau actual deixarà de funcionar immediatament.',
         enableConfirmTitle: 'Voleu activar el control MCP extern?',
-        enableConfirmDesc:
-          'En activar MCP, PicoClaw s’aturarà i es tancarà qualsevol sessió activa de PicoClaw.',
         failed: 'L’operació MCP ha fallat',
         copyFailed: 'La còpia ha fallat. Copieu-ho manualment.',
         okBtn: 'Confirma',
@@ -819,7 +817,6 @@ const ca = {
           update: 'Actualització del sistema',
           mcp: 'Servei MCP',
           tailscale: 'Tailscale',
-          ai: 'Assistent d’IA',
           effectConsoleView:
             'Mostra la pantalla de destí i defineix el mode de vídeo, la resolució, els fps i la qualitat que comparteixen tots els espectadors.',
           effectConsoleControl: 'Envia entrada de teclat i ratolí a la màquina de destí.',
@@ -839,8 +836,6 @@ const ca = {
           effectMcp:
             'Emet una clau API de tot el dispositiu que controla teclat, ratolí i captures fora de la sessió web; una còpia continua funcionant després de revocar el permís si no es regenera la clau, cosa que s’ofereix en retirar el permís.',
           effectTailscale: 'Uneix aquest dispositiu a una malla VPN.',
-          effectAi:
-            'Controla el dispositiu mitjançant una interfície local que els altres permisos no limiten, així que equival al control total del dispositiu.',
           fullControlWarning: 'Aquests permisos equivalen al control total del dispositiu:',
           emptyWarning: 'Aquest compte no tindrà cap funció i només podrà iniciar sessió.',
           impliedBy: 'Inclòs per {{name}}',
@@ -850,170 +845,6 @@ const ca = {
           catalogFailed:
             'No s’ha pogut carregar la llista de permisos. Tanqueu aquest diàleg i torneu-ho a provar.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Assistent',
-      empty: 'Obriu el tauler i inicieu una tasca per començar.',
-      inputPlaceholder: 'Descriu què vols que faci el PicoClaw',
-      newConversation: 'Nova conversa',
-      processing: "S'està processant...",
-      agent: {
-        defaultTitle: 'Assistent general',
-        defaultDescription: 'Ajuda general de xat, cerca i espai de treball.',
-        kvmTitle: 'Control remot',
-        kvmDescription: "Opera l'amfitrió remot mitjançant NanoKVM.",
-        switched: "Rol d'agent canviat",
-        switchFailed: "No s'ha pogut canviar la funció d'agent"
-      },
-      send: 'Envia',
-      cancel: 'Cancel·la',
-      status: {
-        connecting: "S'està connectant a la passarel·la...",
-        connected: 'Sessió de PicoClaw connectada',
-        disconnected: 'Sessió de PicoClaw tancada',
-        stopped: "S'ha enviat la sol·licitud d'aturada",
-        runtimeStarted: "Temps d'execució de PicoClaw iniciat",
-        runtimeStartFailed: "No s'ha pogut iniciar el temps d'execució de PicoClaw",
-        runtimeStopped: "Temps d'execució de PicoClaw aturat",
-        runtimeStopFailed: "No s'ha pogut aturar el temps d'execució de PicoClaw",
-        controlSwitchedToMCP: 'El control ha canviat al servei MCP extern'
-      },
-      connection: {
-        runtime: {
-          checking: 'Comprovació',
-          restoring: 'Restoring PicoClaw',
-          ready: "Temps d'execució a punt",
-          stopped: "El temps d'execució s'ha aturat",
-          blockedByMCP: 'El control MCP extern està actiu',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: "Temps d'execució no disponible",
-          configError: 'Error de configuració'
-        },
-        transport: {
-          connecting: 'En connexió',
-          connected: 'Connectat',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Inactiu',
-          busy: 'Ocupat'
-        }
-      },
-      message: {
-        toolAction: 'Acció',
-        observation: 'Observació',
-        screenshot: 'Captura de pantalla'
-      },
-      overlay: {
-        locked: "PicoClaw està controlant el dispositiu. L'entrada manual està en pausa."
-      },
-      control: {
-        picoclaw: 'Control del dispositiu: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Control del dispositiu: MCP extern',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Control del dispositiu: desactivat',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Concedeix control',
-        release: 'Allibera',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'Control de PicoClaw concedit',
-        released: 'Control de PicoClaw alliberat',
-        grantFailed: "No s'ha pogut concedir el control a PicoClaw",
-        releaseFailed: "No s'ha pogut alliberar el control de PicoClaw",
-        grantConfirmTitle: 'Vols canviar el control del dispositiu a PicoClaw?',
-        grantConfirmDesc: "Les escriptures del dispositiu MCP extern s'interrompran."
-      },
-      install: {
-        install: 'Instal·la PicoClaw',
-        installing: 'Instal·lant PicoClaw',
-        success: 'PicoClaw instal·lat correctament',
-        failed: "No s'ha pogut instal·lar PicoClaw",
-        uninstalling: "S'està desinstal·lant el temps d'execució...",
-        uninstalled: "El temps d'execució s'ha desinstal·lat correctament.",
-        uninstallFailed: 'La desinstal·lació ha fallat.',
-        requiredTitle: 'PicoClaw no està instal·lat',
-        requiredDescription: "Instal·leu PicoClaw abans d'iniciar el temps d'execució de PicoClaw.",
-        progressDescription: "PicoClaw s'està baixant i instal·lant.",
-        stages: {
-          preparing: 'Preparant',
-          downloading: "S'està baixant",
-          extracting: 'Extracció',
-          verifying: 'Verificant',
-          installing: 'Instal·lant',
-          installed: 'Instal·lat',
-          install_timeout: 'Temps esgotat',
-          install_failed: 'Ha fallat'
-        }
-      },
-      model: {
-        requiredTitle: 'La configuració del model és necessària',
-        requiredDescription: "Configura el model PicoClaw abans d'utilitzar el xat PicoClaw.",
-        docsTitle: 'Guia de configuració',
-        docsDesc: 'Models i protocols compatibles',
-        menuLabel: 'Configura el model',
-        modelIdentifier: 'Identificador del model',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'Clau API',
-        apiKeyPlaceholder: 'Introduïu la clau API del model',
-        save: 'Desa',
-        saving: 'Desa',
-        saved: "S'ha desat la configuració del model",
-        saveFailed: "No s'ha pogut desar la configuració del model",
-        invalid: "Cal indicar l'identificador del model, l'API Base URL i la clau API"
-      },
-      uninstall: {
-        menuLabel: 'Desinstal·la',
-        confirmTitle: 'Desinstal·la PicoClaw',
-        confirmContent:
-          "Esteu segur que voleu desinstal·lar PicoClaw? Això suprimirà l'executable i tots els fitxers de configuració.",
-        confirmOk: 'Desinstal·la',
-        confirmCancel: 'Cancel·la'
-      },
-      history: {
-        title: 'Historial',
-        loading: 'Carregant sessions...',
-        emptyTitle: 'Encara no hi ha historial',
-        emptyDescription: 'Les sessions anteriors de PicoClaw apareixeran aquí.',
-        loadFailed: "No s'ha pogut carregar l'historial de sessions",
-        deleteFailed: "No s'ha pogut suprimir la sessió",
-        deleteConfirmTitle: 'Suprimeix la sessió',
-        deleteConfirmContent: 'Esteu segur que voleu suprimir "{{title}}"?',
-        deleteConfirmOk: 'Esborra',
-        deleteConfirmCancel: 'Cancel·la',
-        messageCount_one: '{{count}} missatge',
-        messageCount_other: '{{count}} missatges',
-        messageCount: '{{count}} missatges'
-      },
-      config: {
-        startRuntime: 'Inici PicoClaw',
-        stopRuntime: 'Atura PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Voleu canviar el control a PicoClaw?',
-        enableConfirmDesc: 'En iniciar PicoClaw es desactivarà el servei MCP extern.',
-        enableConfirmOk: 'Inicia PicoClaw',
-        enableConfirmCancel: 'Cancel·la',
-        title: 'Inici PicoClaw',
-        description: "Inicieu el temps d'execució per començar a utilitzar l'assistent PicoClaw.",
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

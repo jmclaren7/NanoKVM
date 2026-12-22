@@ -501,8 +501,6 @@ const hu = {
         regenerateConfirmTitle: 'Újragenerálja az MCP API-kulcsot?',
         regenerateConfirmDesc: 'A jelenlegi kulcs azonnal érvényét veszti.',
         enableConfirmTitle: 'Engedélyezi a külső MCP-vezérlést?',
-        enableConfirmDesc:
-          'Az MCP engedélyezése leállítja a PicoClaw-t, és bezár minden aktív PicoClaw-munkamenetet.',
         failed: 'Az MCP-művelet sikertelen',
         copyFailed: 'A másolás sikertelen. Másolja kézzel.',
         okBtn: 'Megerősítés',
@@ -823,7 +821,6 @@ const hu = {
           update: 'Rendszerfrissítés',
           mcp: 'MCP szolgáltatás',
           tailscale: 'Tailscale',
-          ai: 'AI-asszisztens',
           effectConsoleView:
             'Megjeleníti a célgép képernyőjét, és beállítja a minden néző által közösen használt videómódot, felbontást, képsebességet és minőséget.',
           effectConsoleControl: 'Billentyűzet- és egérbevitelt küld a célgépnek.',
@@ -843,8 +840,6 @@ const hu = {
           effectMcp:
             'Eszközszintű API-kulcsot ad ki, amely a webes munkameneten kívül vezérli a billentyűzetet, az egeret és a képernyőképeket; egy másolat az engedély visszavonása után is működik, hacsak nem generálják újra a kulcsot, amit az engedély eltávolításakor felajánlunk.',
           effectTailscale: 'Csatlakoztatja ezt az eszközt egy VPN-hálózathoz.',
-          effectAi:
-            'Olyan helyi felületen keresztül vezérli az eszközt, amelyet a többi engedély nem korlátoz, így gyakorlatilag teljes eszközvezérlést jelent.',
           fullControlWarning: 'Ezek az engedélyek teljes eszközvezérlést jelentenek:',
           emptyWarning: 'Ennek a fióknak nem lesz semmilyen funkciója, csak bejelentkezni tud.',
           impliedBy: 'A(z) {{name}} tartalmazza',
@@ -853,171 +848,6 @@ const hu = {
           adminAll: 'Az adminisztrátorok minden engedéllyel rendelkeznek',
           catalogFailed: 'Az engedélylista nem tölthető be. Zárja be az ablakot, és próbálja újra.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Asszisztens',
-      empty: 'Nyissa meg a panelt, és indítsa el a feladatot.',
-      inputPlaceholder: 'Írja le, mit szeretne tenni az PicoClaw-val',
-      newConversation: 'Új beszélgetés',
-      processing: 'Feldolgozás...',
-      agent: {
-        defaultTitle: 'Általános asszisztens',
-        defaultDescription: 'Általános csevegési, keresési és munkaterületi súgó.',
-        kvmTitle: 'Távoli vezérlés',
-        kvmDescription: 'Működtesse a távoli gazdagépet az NanoKVM segítségével.',
-        switched: 'Ügynöki szerepkör megváltozott',
-        switchFailed: 'Nem sikerült váltani az ügynöki szerepkört'
-      },
-      send: 'Küldés',
-      cancel: 'Mégse',
-      status: {
-        connecting: 'Csatlakozás az átjáróhoz...',
-        connected: 'PicoClaw munkamenet csatlakoztatva',
-        disconnected: 'PicoClaw munkamenet lezárva',
-        stopped: 'Leállítási kérés elküldve',
-        runtimeStarted: 'PicoClaw Runtime elindult',
-        runtimeStartFailed: 'Nem sikerült elindítani a PicoClaw Runtime-ot',
-        runtimeStopped: 'PicoClaw Runtime leállt',
-        runtimeStopFailed: 'Nem sikerült leállítani a PicoClaw Runtime-ot',
-        controlSwitchedToMCP: 'A vezérlés átkerült a külső MCP-szolgáltatáshoz'
-      },
-      connection: {
-        runtime: {
-          checking: 'Ellenőrzés',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime kész',
-          stopped: 'Runtime leállt',
-          blockedByMCP: 'A külső MCP-vezérlés aktív',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime nem érhető el',
-          configError: 'Konfigurációs hiba'
-        },
-        transport: {
-          connecting: 'Csatlakozás',
-          connected: 'Csatlakoztatva',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Üresjárat',
-          busy: 'Elfoglalt'
-        }
-      },
-      message: {
-        toolAction: 'Akció',
-        observation: 'Megfigyelés',
-        screenshot: 'Képernyőkép'
-      },
-      overlay: {
-        locked: 'PicoClaw vezérli az eszközt. A kézi bevitel szünetel.'
-      },
-      control: {
-        picoclaw: 'Eszközvezérlés: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Eszközvezérlés: külső MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Eszközvezérlés: kikapcsolva',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Vezérlés átadása',
-        release: 'Vezérlés feloldása',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'PicoClaw-vezérlés megadva',
-        released: 'PicoClaw-vezérlés feloldva',
-        grantFailed: 'Nem sikerült megadni a PicoClaw-vezérlést',
-        releaseFailed: 'Nem sikerült feloldani a PicoClaw-vezérlést',
-        grantConfirmTitle: 'Átváltja az eszközvezérlést PicoClaw-ra?',
-        grantConfirmDesc: 'A külső MCP eszközírásai megszakadnak.'
-      },
-      install: {
-        install: 'PicoClaw telepítése',
-        installing: 'PicoClaw telepítése folyamatban',
-        success: 'PicoClaw sikeresen telepítve',
-        failed: 'Nem sikerült telepíteni PicoClaw',
-        uninstalling: 'Runtime eltávolítása...',
-        uninstalled: 'A Runtime sikeresen eltávolítva.',
-        uninstallFailed: 'Az eltávolítás nem sikerült.',
-        requiredTitle: 'PicoClaw nincs telepítve',
-        requiredDescription:
-          'Telepítse a PicoClaw alkalmazást a PicoClaw Runtime elindítása előtt.',
-        progressDescription: 'PicoClaw letöltése és telepítése folyamatban van.',
-        stages: {
-          preparing: 'Felkészülés',
-          downloading: 'Letöltés',
-          extracting: 'Kibontás',
-          verifying: 'Ellenőrzés',
-          installing: 'Telepítés folyamatban',
-          installed: 'Telepítve',
-          install_timeout: 'Időtúllépés',
-          install_failed: 'Sikertelen'
-        }
-      },
-      model: {
-        requiredTitle: 'Modellkonfiguráció szükséges',
-        requiredDescription: 'A PicoClaw chat használata előtt konfigurálja az PicoClaw modellt.',
-        docsTitle: 'Konfigurációs útmutató',
-        docsDesc: 'Támogatott modellek és protokollok',
-        menuLabel: 'Modell konfigurálása',
-        modelIdentifier: 'Modellazonosító',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API-kulcs',
-        apiKeyPlaceholder: 'Adja meg a modell API-kulcsát',
-        save: 'Mentés',
-        saving: 'Mentés',
-        saved: 'A modell konfigurációja mentve',
-        saveFailed: 'Nem sikerült menteni a modellkonfigurációt',
-        invalid: 'A modellazonosító, az API Base URL és az API-kulcs megadása kötelező'
-      },
-      uninstall: {
-        menuLabel: 'Eltávolítás',
-        confirmTitle: 'Eltávolítás PicoClaw',
-        confirmContent:
-          'Biztosan eltávolítja a következőt: PicoClaw? Ezzel törli a végrehajtható fájlt és az összes konfigurációs fájlt.',
-        confirmOk: 'Eltávolítás',
-        confirmCancel: 'Mégse'
-      },
-      history: {
-        title: 'Előzmények',
-        loading: 'Munkamenetek betöltése...',
-        emptyTitle: 'Még nincs előzmény',
-        emptyDescription: 'A korábbi PicoClaw munkamenetek itt jelennek meg.',
-        loadFailed: 'Nem sikerült betölteni a munkamenet-előzményeket',
-        deleteFailed: 'Nem sikerült törölni a munkamenetet',
-        deleteConfirmTitle: 'Munkamenet törlése',
-        deleteConfirmContent: 'Biztos, hogy törölni szeretné a következőt: "{{title}}"?',
-        deleteConfirmOk: 'Törlés',
-        deleteConfirmCancel: 'Mégse',
-        messageCount_one: '{{count}} üzenet',
-        messageCount_other: '{{count}} üzenet',
-        messageCount: '{{count}} üzenet'
-      },
-      config: {
-        startRuntime: 'PicoClaw indítása',
-        stopRuntime: 'PicoClaw leállítása'
-      },
-      start: {
-        enableConfirmTitle: 'Átváltja a vezérlést a PicoClaw-ra?',
-        enableConfirmDesc: 'A PicoClaw indítása letiltja a külső MCP-szolgáltatást.',
-        enableConfirmOk: 'PicoClaw indítása',
-        enableConfirmCancel: 'Mégse',
-        title: 'PicoClaw indítása',
-        description: 'Indítsa el a Runtime-ot a PicoClaw segéd használatának megkezdéséhez.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {
