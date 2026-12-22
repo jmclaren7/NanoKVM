@@ -117,21 +117,13 @@ func TestAPIKeyMiddleware(t *testing.T) {
 
 func TestSetConfigAPI(t *testing.T) {
 	useTestConfig(t)
-	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModePicoclaw)
-	preemptLeasesCalled := false
-	stopRuntimeCalled := false
+	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModeOff)
 	releaseCalled := false
 	gin.SetMode(gin.TestMode)
-	service := NewServiceWithPreempt(control, func() error {
-		preemptLeasesCalled = true
-		return nil
-	}, func() error {
-		stopRuntimeCalled = true
-		return nil
-	}, func() error {
+	service := NewService(control, func() error {
 		releaseCalled = true
 		return nil
-	}, nil)
+	})
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest(http.MethodPost, "/api/mcp/config", strings.NewReader(`{"enabled":true}`))
@@ -152,7 +144,7 @@ func TestSetConfigAPI(t *testing.T) {
 	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
 		t.Fatal(err)
 	}
-	if response.Code != 0 || !response.Data.Enabled || response.Data.APIKey == "" || response.Data.ControlMode != string(controlmode.ModeMCP) || !preemptLeasesCalled || !stopRuntimeCalled || !releaseCalled {
+	if response.Code != 0 || !response.Data.Enabled || response.Data.APIKey == "" || response.Data.ControlMode != string(controlmode.ModeMCP) || !releaseCalled {
 		t.Fatalf("unexpected response: %+v", response)
 	}
 
@@ -166,84 +158,9 @@ func TestSetConfigAPI(t *testing.T) {
 	}
 }
 
-func TestSetConfigEnablePreemptFailureDoesNotEnableMCP(t *testing.T) {
-	useTestConfig(t)
-	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModePicoclaw)
-	wantErr := errors.New("picoclaw stop failed")
-	service := NewServiceWithPreempt(control, func() error {
-		return wantErr
-	}, func() error {
-		t.Fatal("runtime stop should not run when soft preempt fails")
-		return nil
-	}, func() error {
-		t.Fatal("release should not run when preempt fails")
-		return nil
-	}, nil)
-
-	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/mcp/config", strings.NewReader(`{"enabled":true}`))
-	c.Request.Header.Set("Content-Type", "application/json")
-	service.SetConfig(c)
-
-	if control.Current() != controlmode.ModePicoclaw {
-		t.Fatalf("mode after failed preempt = %q, want picoclaw", control.Current())
-	}
-	var response struct {
-		Code int    `json:"code"`
-		Msg  string `json:"msg"`
-	}
-	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
-		t.Fatal(err)
-	}
-	if response.Code != -2 || !strings.Contains(response.Msg, wantErr.Error()) {
-		t.Fatalf("response = %+v, want preempt failure", response)
-	}
-}
-
-func TestSetConfigEnableCleanupFailureFailsClosed(t *testing.T) {
-	useTestConfig(t)
-	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModePicoclaw)
-	wantErr := errors.New("picoclaw stop failed")
-	preemptCalled := false
-	releaseCalled := false
-	service := NewServiceWithPreempt(control, func() error {
-		preemptCalled = true
-		return nil
-	}, func() error {
-		return wantErr
-	}, func() error {
-		releaseCalled = true
-		return nil
-	}, nil)
-
-	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
-	c.Request = httptest.NewRequest(http.MethodPost, "/api/mcp/config", strings.NewReader(`{"enabled":true}`))
-	c.Request.Header.Set("Content-Type", "application/json")
-	service.SetConfig(c)
-
-	if control.Current() != controlmode.ModeOff {
-		t.Fatalf("mode after failed destructive cleanup = %q, want off", control.Current())
-	}
-	if !preemptCalled || !releaseCalled {
-		t.Fatalf("preemptCalled=%v releaseCalled=%v, want both true", preemptCalled, releaseCalled)
-	}
-	var response struct {
-		Code int    `json:"code"`
-		Msg  string `json:"msg"`
-	}
-	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
-		t.Fatal(err)
-	}
-	if response.Code != -2 || !strings.Contains(response.Msg, wantErr.Error()) {
-		t.Fatalf("response = %+v, want cleanup failure", response)
-	}
-}
-
 func TestSetConfigEnableReleaseFailureFailsClosed(t *testing.T) {
 	useTestConfig(t)
-	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModePicoclaw)
+	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModeOff)
 	service := NewService(control, func() error { return errors.New("release failed") })
 
 	recorder := httptest.NewRecorder()
@@ -254,6 +171,16 @@ func TestSetConfigEnableReleaseFailureFailsClosed(t *testing.T) {
 
 	if control.Current() != controlmode.ModeOff {
 		t.Fatalf("mode after failed enable = %q, want off", control.Current())
+	}
+	var response struct {
+		Code int    `json:"code"`
+		Msg  string `json:"msg"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if response.Code != -2 || !strings.Contains(response.Msg, "release failed") {
+		t.Fatalf("response = %+v, want the release failure", response)
 	}
 	cfg, err := loadConfig()
 	if err != nil || cfg.APIKey == "" {

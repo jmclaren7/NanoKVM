@@ -10,21 +10,12 @@ import (
 	"NanoKVM-Server/service/hid"
 	mcpservice "NanoKVM-Server/service/mcp"
 	"NanoKVM-Server/service/mcp/capture/kvm"
-	"NanoKVM-Server/service/picoclaw"
 
 	"github.com/gin-gonic/gin"
 )
 
-func mcpRouter(r *gin.Engine, control *controlmode.Manager, picoclawService *picoclaw.Service) {
-	service := mcpservice.NewServiceWithPreempt(
-		control,
-		picoclawService.PreemptControlLeasesForMCP,
-		picoclawService.StopRuntimeForMCP,
-		hid.ReleaseAllHIDStateBestEffort,
-		func(status controlmode.Status) {
-			picoclawService.PublishControlModeChangedFrom(status, "mcp_config")
-		},
-	)
+func mcpRouter(r *gin.Engine, control *controlmode.Manager) {
+	service := mcpservice.NewService(control, hid.ReleaseAllHIDStateBestEffort)
 	auth.APIKeyRotator = mcpservice.RotateAPIKey
 
 	management := r.Group("/api/mcp").Use(

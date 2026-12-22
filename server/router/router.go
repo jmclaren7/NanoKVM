@@ -7,7 +7,6 @@ import (
 
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/controlmode"
-	"NanoKVM-Server/service/picoclaw"
 	"NanoKVM-Server/service/ws"
 	"NanoKVM-Server/webcache"
 
@@ -37,7 +36,6 @@ func web(r *gin.Engine) {
 
 func server(r *gin.Engine) {
 	control := controlmode.GetManager()
-	picoclawService := picoclaw.NewService(control)
 
 	auth.SessionNotifier = ws.GetManager().NotifyUser
 
@@ -48,16 +46,8 @@ func server(r *gin.Engine) {
 	storageRouter(r)
 	networkRouter(r)
 	hidRouter(r)
-	controlRouter(r, control, picoclawService)
-	mcpRouter(r, control, picoclawService)
-	picoclawRouter(r, picoclawService)
+	mcpRouter(r, control)
 	wsRouter(r)
 	downloadRouter(r)
 	extensionsRouter(r)
-}
-
-func LoopbackHTTPAllowedPaths() []string {
-	paths := PicoclawLoopbackHTTPAllowedPaths()
-	paths = append(paths, HIDLoopbackHTTPAllowedPaths()...)
-	return paths
 }

@@ -19,10 +19,13 @@ const defaultActivityWaitTimeout = 30 * time.Second
 type Mode string
 
 const (
-	ModeOff      Mode = "off"
-	ModeMCP      Mode = "mcp"
-	ModePicoclaw Mode = "picoclaw"
+	ModeOff Mode = "off"
+	ModeMCP Mode = "mcp"
 )
+
+// legacyModePicoclaw is what older builds stored, and used by default, for the
+// on-device agent this fork removed. It is read as off.
+const legacyModePicoclaw = "picoclaw"
 
 var ErrModeConflict = errors.New("AI control mode conflict")
 
@@ -57,7 +60,7 @@ var (
 
 func GetManager() *Manager {
 	defaultManagerOnce.Do(func() {
-		defaultManager = NewManager(ModeFile, ModePicoclaw)
+		defaultManager = NewManager(ModeFile, ModeOff)
 	})
 	return defaultManager
 }
@@ -106,17 +109,6 @@ func (m *Manager) Require(expected Mode) error {
 	return m.RequireWrite(expected)
 }
 
-func (m *Manager) RequireMode(expected Mode) error {
-	status, err := m.Status()
-	if err != nil {
-		return err
-	}
-	if status.Mode != expected {
-		return fmt.Errorf("%w: current=%s expected=%s", ErrModeConflict, status.Mode, expected)
-	}
-	return nil
-}
-
 func (m *Manager) AcquireWrite(expected Mode) (func(), error) {
 	if err := m.RequireWrite(expected); err != nil {
 		return nil, err
@@ -127,10 +119,6 @@ func (m *Manager) AcquireWrite(expected Mode) (func(), error) {
 		return nil, err
 	}
 	return release, nil
-}
-
-func (m *Manager) Acquire(expected Mode) (func(), error) {
-	return m.AcquireWrite(expected)
 }
 
 // AcquireStable holds the current control mode stable while a non-AI input
@@ -339,28 +327,8 @@ func (m *Manager) SwitchToMCP(preempt func() error) error {
 	return m.Switch(ModeMCP, preempt)
 }
 
-func (m *Manager) SwitchToMCPWithPreempt(preempt func() error) error {
-	return m.Switch(ModeMCP, preempt)
-}
-
-func (m *Manager) SwitchToPicoclaw(preempt func() error) error {
-	return m.Switch(ModePicoclaw, preempt)
-}
-
-func (m *Manager) SwitchToPicoclawWithPreempt(preempt func() error) error {
-	return m.Switch(ModePicoclaw, preempt)
-}
-
 func (m *Manager) SwitchOff(preempt func() error) error {
 	return m.Switch(ModeOff, preempt)
-}
-
-func (m *Manager) SwitchOffIf(expected Mode, preempt func() error) (bool, error) {
-	return m.SwitchIf(expected, ModeOff, preempt)
-}
-
-func (m *Manager) SwitchOffIfWithPreempt(expected Mode, preempt func() error) (bool, error) {
-	return m.SwitchIf(expected, ModeOff, preempt)
 }
 
 func callModeTransitionHook(hook func() error) (err error) {
@@ -449,6 +417,18 @@ func (m *Manager) loadLocked() error {
 	}
 
 	mode := Mode(strings.TrimSpace(string(data)))
+	if mode == legacyModePicoclaw {
+		// Not an error the user can act on: rewrite the file and carry on. If it
+		// cannot be written now, off still applies and a later change replaces it.
+		if err := m.saveLocked(ModeOff); err != nil {
+			log.WithError(err).Warn("failed to replace the legacy AI control mode")
+			m.mode = ModeOff
+			m.loaded = true
+			m.cacheModeFileInfoLocked(info, data)
+		}
+		m.lastError = ""
+		return nil
+	}
 	if !validMode(mode) {
 		m.mode = ModeOff
 		m.loaded = true
@@ -538,7 +518,7 @@ func (m *Manager) cacheModeFileInfoLocked(info os.FileInfo, data []byte) {
 
 func validMode(mode Mode) bool {
 	switch mode {
-	case ModeOff, ModeMCP, ModePicoclaw:
+	case ModeOff, ModeMCP:
 		return true
 	default:
 		return false

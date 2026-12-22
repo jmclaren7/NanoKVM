@@ -35,7 +35,6 @@ const (
 	// Service grants.
 	PermMcp       Permission = "mcp"
 	PermTailscale Permission = "tailscale"
-	PermAi        Permission = "ai"
 )
 
 // Group names the party a grant reaches. The account editor renders one section
@@ -64,8 +63,7 @@ const (
 	// RiskInfo is a grant that stays within the feature it names.
 	RiskInfo Risk = "info"
 	// RiskWarn is a grant that amounts to full device control: a root shell,
-	// the AI loopback, an API key that drives input outside the web session, and
-	// a package install whose checksum the uploader supplies.
+	// an API key that drives input outside the web session, and a package install whose checksum the uploader supplies.
 	RiskWarn Risk = "warn"
 )
 
@@ -140,12 +138,6 @@ var permissionCatalog = []Descriptor{
 		Permission: PermTailscale,
 		Group:      GroupServices,
 		Risk:       RiskInfo,
-		Implies:    []Permission{PermConsoleView},
-	},
-	{
-		Permission: PermAi,
-		Group:      GroupServices,
-		Risk:       RiskWarn,
 		Implies:    []Permission{PermConsoleView},
 	},
 }
