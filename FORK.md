@@ -35,9 +35,13 @@ from upstream further than the goals above require.
 | Upstream | `https://github.com/sipeed/NanoKVM` (`main`) |
 | Fork | `https://github.com/jmclaren7/NanoKVM` (`main`) |
 | Current upstream base | `4e247e4` — `fix(deps): bump vulnerable dependencies to patched releases` (2026-12-14) |
+| Picked since that base | `30acbd7` — `fix(web): prevent auto calibration from cropping dark desktops` (2026-12-21) |
+| Upstream last reviewed | 2026-12-22, up to `30acbd7` |
 
-The fork's `main` is always *upstream `main` plus the fork's commits on top*.
-Update the "Current upstream base" row every time the fork is rebased.
+The fork's `main` is always *upstream `main` plus the fork's commits on top*,
+apart from upstream commits picked between two rebases, which are listed above.
+Update the "Current upstream base" row every time the fork is rebased, and
+clear the "Picked since that base" row.
 
 ## How changes are made
 
@@ -94,6 +98,21 @@ git push --force-with-lease origin main
 ```
 
 Rebasing rewrites `main`, so open pull requests have to be rebased afterwards.
+
+### Picking single upstream commits
+
+When upstream has only a few small commits, take them through a pull request
+instead of rewriting `main`:
+
+1. Review each commit as in step 2 above.
+2. `git cherry-pick -x <commit>` in upstream order, without changing it.
+3. Add the commit to "Picked since that base" and update "Upstream last
+   reviewed".
+4. Merge with **Rebase and merge**, which keeps upstream's author and leaves
+   the picked commit separate. The next `git rebase upstream/main` then skips
+   it, because upstream already has the same change.
+
+A picked commit is upstream's change, so it gets no change-register entry.
 
 ## Releases and updates
 
