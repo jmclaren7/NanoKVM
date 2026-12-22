@@ -51,7 +51,7 @@ func TestManualInputPreemptsMCPWithoutSwitchingMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	releaseMode, err := control.Acquire(controlmode.ModeMCP)
+	releaseMode, err := control.AcquireWrite(controlmode.ModeMCP)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func TestAbsoluteMouseHeldStateSurvivesRelativeReport(t *testing.T) {
 
 func TestBlockedActiveSessionStillAllowsReleaseReport(t *testing.T) {
 	coordinator := newCoordinator(defaultManualCooldown, time.Now)
-	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModePicoclaw)
+	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModeOff)
 	manual := NewManualSession(control, coordinator)
 	defer manual.Close()
 
@@ -373,7 +373,7 @@ func TestBlockedActiveSessionStillAllowsReleaseReport(t *testing.T) {
 func TestBlockedActiveSessionFailedReleaseClearsHeldReport(t *testing.T) {
 	now := time.Unix(325, 0)
 	coordinator := newCoordinator(time.Second, func() time.Time { return now })
-	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModePicoclaw)
+	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModeOff)
 	manual := NewManualSession(control, coordinator)
 	defer manual.Close()
 

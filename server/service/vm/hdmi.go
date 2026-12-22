@@ -257,16 +257,6 @@ func updateHdmiViewerSnapshotLocked(source string, count int, version uint64) {
 	}
 }
 
-// AcquireHdmiCaptureLease prevents idle shutdown for a long-lived task.
-// Read leases additionally return wake errors and wait for capture readiness.
-func AcquireHdmiCaptureLease() func() {
-	release, err := acquireHdmiCaptureLease()
-	if err != nil {
-		log.WithError(err).Error("resume HDMI for capture task")
-	}
-	return release
-}
-
 // AcquireHdmiCaptureLeaseForRead serializes screenshot readers and waits for
 // both confirmed CSI and capture configuration of that exact kernel snapshot.
 // The bounded wait is cancellable and never holds hdmiMutex across a wait.

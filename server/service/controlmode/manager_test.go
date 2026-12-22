@@ -9,10 +9,13 @@ import (
 	"time"
 )
 
-func TestManagerDefaultsToPicoclaw(t *testing.T) {
-	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModePicoclaw)
-	if got := manager.Current(); got != ModePicoclaw {
-		t.Fatalf("mode = %q, want %q", got, ModePicoclaw)
+func TestManagerDefaultsToOff(t *testing.T) {
+	if got := GetManager().defaultMode; got != ModeOff {
+		t.Fatalf("device default mode = %q, want %q", got, ModeOff)
+	}
+	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModeOff)
+	if got := manager.Current(); got != ModeOff {
+		t.Fatalf("mode = %q, want %q", got, ModeOff)
 	}
 }
 
@@ -26,7 +29,7 @@ func TestSwitchPreemptsBeforeWaitingForActiveWrite(t *testing.T) {
 	preempted := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		done <- manager.Switch(ModePicoclaw, func() error {
+		done <- manager.Switch(ModeOff, func() error {
 			close(preempted)
 			return nil
 		})
@@ -50,14 +53,14 @@ func TestSwitchPreemptsBeforeWaitingForActiveWrite(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("switch did not resume after active write was released")
 	}
-	if got := manager.Current(); got != ModePicoclaw {
-		t.Fatalf("mode = %q, want picoclaw", got)
+	if got := manager.Current(); got != ModeOff {
+		t.Fatalf("mode = %q, want off", got)
 	}
 }
 
 func TestSwitchRunsCleanupAfterActiveWritesDrain(t *testing.T) {
-	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModePicoclaw)
-	release, err := manager.AcquireWrite(ModePicoclaw)
+	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModeOff)
+	release, err := manager.AcquireWrite(ModeOff)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +98,7 @@ func TestSwitchRunsCleanupAfterActiveWritesDrain(t *testing.T) {
 
 func TestSwitchCleanupFailureFailsClosed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "mode")
-	manager := NewManager(path, ModePicoclaw)
+	manager := NewManager(path, ModeOff)
 	wantErr := errors.New("hid release failed")
 
 	if err := manager.SwitchWithCleanup(ModeMCP, nil, func() error { return wantErr }); !errors.Is(err, wantErr) {
@@ -114,13 +117,13 @@ func TestSwitchCleanupFailureFailsClosed(t *testing.T) {
 }
 
 func TestSwitchIfKeepsDifferentMode(t *testing.T) {
-	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModePicoclaw)
+	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModeOff)
 	switched, err := manager.SwitchIf(ModeMCP, ModeOff, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if switched || manager.Current() != ModePicoclaw {
-		t.Fatalf("switched=%v mode=%q, want unchanged picoclaw", switched, manager.Current())
+	if switched || manager.Current() != ModeOff {
+		t.Fatalf("switched=%v mode=%q, want unchanged off", switched, manager.Current())
 	}
 }
 
@@ -137,7 +140,7 @@ func TestSwitchTimeoutDoesNotLeaveManagerTransitioning(t *testing.T) {
 		t.Fatalf("mode = %q, want MCP", status.Mode)
 	}
 
-	err = manager.SwitchWithCleanup(ModePicoclaw, nil, func() error {
+	err = manager.SwitchWithCleanup(ModeOff, nil, func() error {
 		cleanupCalled = true
 		return nil
 	})
@@ -156,7 +159,7 @@ func TestSwitchTimeoutDoesNotLeaveManagerTransitioning(t *testing.T) {
 	}
 
 	release()
-	if err := manager.Switch(ModePicoclaw, nil); err != nil {
+	if err := manager.Switch(ModeOff, nil); err != nil {
 		t.Fatalf("switch after lease release failed: %v", err)
 	}
 }
@@ -166,7 +169,7 @@ func TestInvalidModeFailsClosed(t *testing.T) {
 	if err := os.WriteFile(path, []byte("invalid\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	manager := NewManager(path, ModePicoclaw)
+	manager := NewManager(path, ModeOff)
 	status, err := manager.Status()
 	if err != nil {
 		t.Fatal(err)
@@ -184,7 +187,7 @@ func TestStatusReloadsExternallyModifiedModeFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("off\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	manager := NewManager(path, ModePicoclaw)
+	manager := NewManager(path, ModeOff)
 	if got := manager.Current(); got != ModeOff {
 		t.Fatalf("initial mode = %q, want off", got)
 	}
@@ -198,5 +201,50 @@ func TestStatusReloadsExternallyModifiedModeFile(t *testing.T) {
 	}
 	if got := manager.Current(); got != ModeMCP {
 		t.Fatalf("mode after external write = %q, want MCP", got)
+	}
+}
+
+func TestLegacyPicoclawModeIsMigratedToOff(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mode")
+	if err := os.WriteFile(path, []byte("picoclaw\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	manager := NewManager(path, ModeOff)
+	status, err := manager.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.Mode != ModeOff || status.LastError != "" {
+		t.Fatalf("status = %+v, want off without an error", status)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "off\n" {
+		t.Fatalf("mode file = %q, want it rewritten to off", data)
+	}
+	if err := manager.SwitchToMCP(nil); err != nil {
+		t.Fatalf("switch to MCP after migration: %v", err)
+	}
+}
+
+func TestLegacyPicoclawModeIsOffWhenItCannotBeRewritten(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can write to a read-only directory")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "mode")
+	if err := os.WriteFile(path, []byte("picoclaw\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	manager := NewManager(path, ModeOff)
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	status, err := manager.Status()
+	if err != nil || status.Mode != ModeOff || status.LastError != "" {
+		t.Fatalf("status = %+v err = %v, want off without an error", status, err)
 	}
 }

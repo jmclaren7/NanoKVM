@@ -4,9 +4,7 @@ import (
 	"NanoKVM-Server/common"
 	"NanoKVM-Server/service/stream"
 	"NanoKVM-Server/service/vm"
-	"bytes"
 	"fmt"
-	"image/jpeg"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -23,9 +21,6 @@ type Streamer struct {
 	clients        map[*gin.Context]bool
 	clientSnapshot atomic.Pointer[[]*gin.Context]
 	running        int32
-	frameMutex     sync.RWMutex
-	latestFrame    LatestFrame
-	cacheRefs      int32
 	viewerVersion  uint64
 }
 
@@ -146,10 +141,6 @@ func (s *Streamer) streamFrames(screen *common.Screen, acquire func(uint16, uint
 			continue
 		}
 
-		if s.frameCacheEnabled() {
-			s.setLatestFrame(data)
-		}
-
 		for _, client := range clients {
 			if err := writeFrame(client, data); err != nil {
 				log.Errorf("failed to write mjpeg frame for client %s: %s", client.Request.RemoteAddr, err)
@@ -159,75 +150,6 @@ func (s *Streamer) streamFrames(screen *common.Screen, acquire func(uint16, uint
 
 		stream.GetFrameRateCounter().Update()
 	}
-}
-
-func (s *Streamer) setLatestFrame(data []byte) {
-	size, err := jpeg.DecodeConfig(bytes.NewReader(data))
-	if err != nil {
-		return
-	}
-	frameCopy := append([]byte(nil), data...)
-
-	s.frameMutex.Lock()
-	defer s.frameMutex.Unlock()
-
-	s.latestFrame = LatestFrame{
-		Data:       frameCopy,
-		Width:      uint16(size.Width),
-		Height:     uint16(size.Height),
-		CapturedAt: time.Now(),
-	}
-}
-
-func (s *Streamer) clearLatestFrame() {
-	s.frameMutex.Lock()
-	defer s.frameMutex.Unlock()
-
-	s.latestFrame = LatestFrame{}
-}
-
-func (s *Streamer) enableLatestFrameCache() {
-	atomic.AddInt32(&s.cacheRefs, 1)
-}
-
-func (s *Streamer) disableLatestFrameCache() {
-	for {
-		current := atomic.LoadInt32(&s.cacheRefs)
-		if current <= 0 {
-			return
-		}
-
-		if atomic.CompareAndSwapInt32(&s.cacheRefs, current, current-1) {
-			if current == 1 {
-				s.clearLatestFrame()
-			}
-			return
-		}
-	}
-}
-
-func (s *Streamer) frameCacheEnabled() bool {
-	return atomic.LoadInt32(&s.cacheRefs) > 0
-}
-
-func (s *Streamer) getLatestFrame() (LatestFrame, bool) {
-	if !s.frameCacheEnabled() {
-		return LatestFrame{}, false
-	}
-
-	s.frameMutex.RLock()
-	defer s.frameMutex.RUnlock()
-
-	if len(s.latestFrame.Data) == 0 {
-		return LatestFrame{}, false
-	}
-
-	return LatestFrame{
-		Data:       append([]byte(nil), s.latestFrame.Data...),
-		Width:      s.latestFrame.Width,
-		Height:     s.latestFrame.Height,
-		CapturedAt: s.latestFrame.CapturedAt,
-	}, true
 }
 
 func writeFrame(c *gin.Context, data []byte) (err error) {

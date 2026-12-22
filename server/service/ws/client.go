@@ -3,13 +3,11 @@ package ws
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"NanoKVM-Server/service/controlmode"
 	"NanoKVM-Server/service/hid"
 	"NanoKVM-Server/service/inputcontrol"
-	"NanoKVM-Server/service/picoclaw"
 	"NanoKVM-Server/service/vm/jiggler"
 
 	"github.com/gorilla/websocket"
@@ -118,15 +116,9 @@ func (c *Client) queueManualReport(queue chan hid.QueuedReport, kind inputcontro
 	ctx, cancel := context.WithTimeout(context.Background(), manualPreemptTimeout)
 	defer cancel()
 
-	reservation, err := c.manual.ReserveWithCooldown(ctx, kind, held, startCooldown, func(mode controlmode.Mode) bool {
-		return mode != controlmode.ModePicoclaw || !picoclaw.GetSessionLock().BlocksManualInput()
-	})
+	reservation, err := c.manual.ReserveWithCooldown(ctx, kind, held, startCooldown, nil)
 	if err != nil {
-		if errors.Is(err, inputcontrol.ErrManualInputBlocked) {
-			log.Debug("manual HID input dropped while PicoClaw session holds control")
-		} else {
-			log.Errorf("manual HID input failed to acquire control: %s", err)
-		}
+		log.Errorf("manual HID input failed to acquire control: %s", err)
 		return
 	}
 

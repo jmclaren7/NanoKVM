@@ -37,10 +37,6 @@ func main() {
 }
 
 func initialize() {
-	if err := config.EnsurePicoclawInternalToken(); err != nil {
-		log.Fatalf("failed to initialize picoclaw internal token: %v", err)
-	}
-
 	logger.Init()
 
 	// init screen parameters
@@ -103,25 +99,7 @@ func run() {
 			}
 		}()
 
-		if needsLoopbackHTTP {
-			go func() {
-				if err := middleware.ListenAndServeLoopbackHTTPRedirect(
-					loopbackHTTPAddr,
-					httpsPortStr,
-					r,
-					router.LoopbackHTTPAllowedPaths()...,
-				); err != nil {
-					panic("start loopback http server failed")
-				}
-			}()
-		}
-
-		if err := middleware.ListenAndServeLoopbackHTTPRedirect(
-			httpAddr,
-			httpsPortStr,
-			r,
-			router.LoopbackHTTPAllowedPaths()...,
-		); err != nil {
+		if err := middleware.ListenAndServeHTTPSRedirect(httpAddr, httpsPortStr); err != nil {
 			panic("start http server failed")
 		}
 	} else {
