@@ -1,9 +1,6 @@
 allowBuilds:
-  bufferutil: true
-  es5-ext: true
   esbuild: true
   msw: true
-  utf-8-validate: true
 
 overrides:
   '@babel/core@7': 7.29.6
@@ -12,3 +9,4 @@ overrides:
   esbuild@0.27: 0.28.1
   js-yaml@4: 4.3.2
   postcss-selector-parser@6: 6.1.5
+  semver@6: 6.3.2

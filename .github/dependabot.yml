@@ -1,0 +1,39 @@
+version: 2
+
+# One grouped pull request per ecosystem each month. Security updates and alerts
+# are switched on separately, in the repository's security settings.
+updates:
+  - package-ecosystem: gomod
+    directory: /server
+    schedule:
+      interval: monthly
+    groups:
+      go:
+        patterns: ['*']
+    ignore:
+      # gin 1.11+ links an HTTP/3 stack and validator 10.30 defeats dead-code
+      # removal. Together they grow the server binary by more than half on a
+      # device with 256 MB of memory. Measure before raising either.
+      - dependency-name: github.com/gin-gonic/gin
+        versions: ['>=1.11.0']
+      - dependency-name: github.com/go-playground/validator/v10
+        versions: ['>10.20.0']
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    groups:
+      web:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
