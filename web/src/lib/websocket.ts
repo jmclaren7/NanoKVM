@@ -1,9 +1,9 @@
-import { ICloseEvent, IMessageEvent, w3cwebsocket as W3cWebSocket } from 'websocket';
-
 import { notifyAuthExpired, notifyAuthRefresh } from '@/lib/auth-events.ts';
 import { getBaseUrl } from '@/lib/service.ts';
 
-type MessageHandler = (message: IMessageEvent) => void;
+// The MessageEvent enum below shadows the browser's type of the same name.
+type WsMessage = globalThis.MessageEvent;
+type MessageHandler = (message: WsMessage) => void;
 type SendData = number[] | ArrayBuffer | Uint8Array;
 
 export enum MessageEvent {
@@ -41,7 +41,7 @@ const DEFAULT_OPTIONS: Required<WsClientOptions> = {
 
 export class WsClient {
   private readonly options: Required<WsClientOptions>;
-  private instance: W3cWebSocket | null = null;
+  private instance: WebSocket | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempts = 0;
@@ -73,7 +73,7 @@ export class WsClient {
     this.shouldReconnect = false;
     this.cleanup();
 
-    if (this.instance && this.instance.readyState === W3cWebSocket.OPEN) {
+    if (this.instance && this.instance.readyState === WebSocket.OPEN) {
       this.instance.close();
     }
 
@@ -121,7 +121,7 @@ export class WsClient {
       return false;
     }
 
-    if (data instanceof ArrayBuffer || (data as unknown) instanceof Uint8Array) {
+    if (data instanceof ArrayBuffer || data instanceof Uint8Array) {
       this.instance.send(data);
     } else {
       this.instance.send(JSON.stringify(data));
@@ -131,13 +131,13 @@ export class WsClient {
   }
 
   public get isConnected(): boolean {
-    return this.instance?.readyState === W3cWebSocket.OPEN;
+    return this.instance?.readyState === WebSocket.OPEN;
   }
 
   private createConnection(): void {
     this.cleanup();
 
-    this.instance = new W3cWebSocket(this.options.url);
+    this.instance = new WebSocket(this.options.url);
     this.instance.binaryType = 'arraybuffer';
 
     this.instance.onopen = this.handleOpen.bind(this);
@@ -151,7 +151,7 @@ export class WsClient {
     this.startHeartbeat();
   }
 
-  private handleClose(event: ICloseEvent): void {
+  private handleClose(event: CloseEvent): void {
     this.stopHeartbeat();
 
     if (event.code === 4401) {
@@ -170,11 +170,11 @@ export class WsClient {
     this.scheduleReconnect();
   }
 
-  private handleError(error: Error): void {
+  private handleError(error: Event): void {
     console.error('[WebSocket] Error:', error);
   }
 
-  private handleMessage(message: IMessageEvent): void {
+  private handleMessage(message: WsMessage): void {
     try {
       const data = JSON.parse(message.data as string);
 

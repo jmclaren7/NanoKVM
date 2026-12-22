@@ -140,7 +140,7 @@ A picked commit is upstream's change, so it gets no change-register entry.
 
 | Workflow | Runs on | Purpose |
 | --- | --- | --- |
-| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build. Fork addition. |
+| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`. Fork addition. |
 | NanoKVM Package (`package.yml`) | pull requests that touch code, manual | Full riscv64 package build. Publishes nothing. |
 | Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder` used by the package build. |
 | NanoKVM Create Tag (`create-tag.yml`) | manual | Creates the annotated release tag. |
@@ -258,6 +258,43 @@ Entry template:
 - **Verify:** the Checks workflow is green on a pull request; `ls
   .github/workflows` lists exactly the five files in the Workflows table.
 
+### F-004 — Go toolchain, dependency updates and vulnerability scanning
+
+- **Issue:** #37
+- **Status:** done
+- **Why:** releases were built with Go 1.25.0, which has known vulnerabilities
+  in code the server calls, and nothing checked for new ones.
+- **What:**
+  - Go 1.27.5 in `server/go.mod` and in the builder image, whose Go download
+    is now checked against its published SHA-256.
+  - Newer Go modules: `golang.org/x/*`, the `pion` WebRTC stack, `viper`,
+    `protobuf`, the `gin-gonic/contrib` and `rs/cors` wrappers, `gin` 1.10.1.
+  - Newer web packages: `vite`, `semver`, `react-i18next`.
+  - The `websocket` npm package is gone. In a browser it only returned the
+    native `WebSocket`, which the code now uses directly.
+  - The Checks workflow runs `govulncheck` and `pnpm audit`, and Dependabot
+    proposes grouped updates once a month.
+- **Held back on purpose:** `gin` below 1.11 and `validator` at 10.20.0. The
+  newer releases grew the server binary from 18 MB to 31 MB, too much for a
+  device with 256 MB of memory, and fix no known vulnerability.
+- **Touches:**
+  - Edited: `server/go.mod`, `server/go.sum`, `docker/Dockerfile`,
+    `web/package.json`, `web/pnpm-lock.yaml`, `web/pnpm-workspace.yaml`,
+    `web/src/lib/websocket.ts`,
+    `web/src/pages/desktop/screen/h264-webrtc.tsx`,
+    `.github/workflows/checks.yml`.
+  - Added: `.github/dependabot.yml`.
+- **Carrying it forward:**
+  - Expect conflicts in `go.mod`, `go.sum`, `package.json` and the lockfile
+    whenever upstream changes a dependency. Keep the newer version of each
+    entry, then regenerate with `go mod tidy` and `pnpm install`.
+  - Keep `GO_VERSION` in `docker/Dockerfile` equal to the `go` line in
+    `server/go.mod`, and update both hashes with it.
+  - If upstream uses the `websocket` package in a new place, switch it to the
+    native `WebSocket`.
+- **Verify:** `govulncheck ./...` in `server/` and `pnpm audit` in `web/`
+  report nothing; `grep -rn "from 'websocket'" web/src` finds nothing.
+
 ## Backlog
 
 Planned work lives in
@@ -320,6 +357,6 @@ Security findings came from reading the code. None was tested on a device.
 
 ### Suggested order
 
-1. #11 and #32 are done (F-002 and F-003 above).
+1. #11, #32 and #37 are done (F-002 to F-004 above).
 2. #6 (PicoClaw removal), in its step order.
 3. The high-severity security issues, starting with #7, #8 and #10.

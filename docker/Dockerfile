@@ -34,7 +34,16 @@ RUN wget -O /tmp/host-tools.tar.gz https://sophon-file.sophon.cn/sophon-prod-s3/
 FROM base_apt AS golang
 
 USER root
-RUN bash -c 'wget -O /tmp/go.tar.gz https://go.dev/dl/go1.25.0.linux-$([ `uname -m` == "x86_64" ] && echo "amd64" || uname -m).tar.gz' \
+# Keep GO_VERSION in step with the go line in server/go.mod. The hashes are the
+# ones published on https://go.dev/dl/.
+RUN set -eu; GO_VERSION=1.27.5; arch="$(dpkg --print-architecture)"; \
+    case "$arch" in \
+        amd64) sha256=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91 ;; \
+        arm64) sha256=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb ;; \
+        *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    wget -O /tmp/go.tar.gz "https://go.dev/dl/go$GO_VERSION.linux-$arch.tar.gz" \
+    && echo "$sha256  /tmp/go.tar.gz" | sha256sum -c - \
     && tar -C /usr/local -zxvf /tmp/go.tar.gz \
     && export PATH=$PATH:/usr/local/go/bin \
     && echo "Installed golang" &&  go version

@@ -1,8 +1,8 @@
 name: Checks
 
 # Fast checks for every pull request: Go vet and tests for the server, lint and
-# build for the web UI. The full riscv64 package build is the separate
-# NanoKVM Package workflow.
+# build for the web UI, and known-vulnerability scans of both. The full riscv64
+# package build is the separate NanoKVM Package workflow.
 
 on:
   pull_request:
@@ -71,3 +71,40 @@ jobs:
       - name: Build
         working-directory: web
         run: pnpm build
+
+  # Fails when a published advisory affects a dependency, so it can turn red
+  # without a code change. Go findings count only if the server calls the
+  # affected code.
+  vulnerabilities:
+    name: Known vulnerabilities (govulncheck, pnpm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Scan the server
+        working-directory: server
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+      - name: Set up Node
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Scan the web UI
+        if: ${{ !cancelled() }}
+        working-directory: web
+        run: |
+          npm install --global pnpm@11
+          pnpm audit
