@@ -70,6 +70,8 @@ AppInitResult new_app_init(void)
 	if(!init_command("mkdir -p /etc/kvm /kvmapp/kvm")) return APP_INIT_FAILED;
 	// The legacy updater pulled unverified upstream firmware; drop the copy older builds installed.
 	system("rm -f /etc/kvm/update-nanokvm.py");
+	// Not fatal: a leftover file must not keep the KVM from starting.
+	system("/kvmapp/system/remove-picoclaw.sh");
 	system("rm -f /etc/init.d/S02udisk");
 	if(!init_command("cp -f /kvmapp/system/init.d/S00kmod /etc/init.d/")) return APP_INIT_FAILED;
 	if(!init_command("cp -f /kvmapp/system/init.d/S01fs /etc/init.d/")) return APP_INIT_FAILED;

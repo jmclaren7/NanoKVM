@@ -299,9 +299,8 @@ Entry template:
 
 - **Issue:** #2 (step 1 of #6)
 - **Status:** done
-- **Why:** goal 1. This is the first of four steps. Until #3, #4 and #5 are
-  done the server still contains PicoClaw, with no UI to stop or uninstall it,
-  so do not publish a release between them.
+- **Why:** goal 1. This is the first of four steps; F-006 and F-007 are the
+  rest. Do not publish a release from a commit between them.
 - **What:**
   - The chat sidebar, its menu entry and icon, the action overlay, the keyboard
     pause while the agent has control, and the API, state and storage modules
@@ -337,8 +336,7 @@ Entry template:
 - **Issue:** #3 and #4 (steps 2 and 3 of #6). One pull request for both, as an
   exception to the rule above: #3 alone would have needed temporary code to keep
   the PicoClaw package compiling until #4 deleted it.
-- **Status:** done. The device package still ships PicoClaw's files until #5, so
-  do not publish a release before that.
+- **Status:** done
 - **Why:** goal 1. The agent ran as root, acted on what the target's screen
   showed, and sent screenshots to an outside model.
 - **What:**
@@ -377,8 +375,41 @@ Entry template:
   - Keep `legacyModePicoclaw` in `controlmode/manager.go`: devices upgraded from
     upstream firmware have that value stored.
 - **Verify:** `scripts/ci/go-test.sh` passes, and `grep -rnil picoclaw server`
-  lists only `service/controlmode/manager.go`, its test, and
-  `hardware/lontium/README.md` (removed in #5).
+  lists only `service/controlmode/manager.go` and its test.
+
+### F-007 — PicoClaw removed from the package and from devices
+
+- **Issue:** #5 (step 4 of #6)
+- **Status:** done. Not yet tried on a device.
+- **Why:** goal 1. An updated device would otherwise keep running the agent,
+  with no UI left to stop it, and keep the model API keys it stored.
+- **What:**
+  - The package no longer ships the agent profiles, the `kvm-control` skill or
+    the `S96picoclaw` init script.
+  - `kvmapp/system/remove-picoclaw.sh` stops the agent and deletes the program,
+    its data in `/root/.picoclaw` (settings, API keys, chat history,
+    screenshots), its state in `/etc/kvm`, its init script, and the copies the
+    updater keeps in `/root/old`.
+  - `kvm_system` runs that script in its install migration, once per installed
+    package. A failure is not fatal: the KVM starts anyway, and the next update
+    tries again.
+- **Touches:**
+  - Deleted: `kvmapp/picoclaw/`, `kvmapp/system/init.d/S96picoclaw`.
+  - Added: `kvmapp/system/remove-picoclaw.sh`.
+  - Edited: `support/sg2002/kvm_system/main/lib/system_init/system_init.cpp`
+    (two lines), `scripts/package.sh` (a comment),
+    `server/hardware/lontium/README.md` (one line), `CHANGELOG.md` (a new
+    section at the top).
+- **Carrying it forward:**
+  - When upstream changes a deleted file, delete it again.
+  - If upstream's PicoClaw starts storing files elsewhere, add the paths to the
+    script: a stock device that moves to the fork may have them.
+  - The script can go once no device moves to the fork from a build that had
+    PicoClaw.
+- **Verify:** `git grep -il picoclaw` lists only `CHANGELOG.md`, `FORK.md`,
+  `kvmapp/system/remove-picoclaw.sh`, `system_init.cpp`, and
+  `controlmode/manager.go` with its test. On a device that ran PicoClaw, after
+  an update, `pidof picoclaw` prints nothing and `/root/.picoclaw` is gone.
 
 ## Backlog
 
