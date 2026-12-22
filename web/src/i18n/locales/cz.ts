@@ -496,8 +496,6 @@ const cz = {
         regenerateConfirmTitle: 'Vygenerovat nový MCP API klíč?',
         regenerateConfirmDesc: 'Aktuální klíč přestane okamžitě fungovat.',
         enableConfirmTitle: 'Povolit externí ovládání MCP?',
-        enableConfirmDesc:
-          'Povolením MCP se zastaví PicoClaw a ukončí se všechny aktivní relace PicoClaw.',
         failed: 'Operace MCP se nezdařila',
         copyFailed: 'Kopírování se nezdařilo. Zkopírujte ručně.',
         okBtn: 'Potvrdit',
@@ -817,7 +815,6 @@ const cz = {
           update: 'Aktualizace systému',
           mcp: 'Služba MCP',
           tailscale: 'Tailscale',
-          ai: 'AI asistent',
           effectConsoleView:
             'Zobrazuje obrazovku cílového počítače a nastavuje režim videa, rozlišení, snímkovou frekvenci a kvalitu, které sdílí všichni diváci.',
           effectConsoleControl: 'Posílá vstup z klávesnice a myši cílovému počítači.',
@@ -835,8 +832,6 @@ const cz = {
           effectMcp:
             'Vydává API klíč platný pro celé zařízení, který ovládá klávesnici, myš a snímky obrazovky mimo webové sezení; kopie funguje i po odebrání oprávnění, pokud klíč znovu nevygenerujete, což se nabízí při odebrání oprávnění.',
           effectTailscale: 'Připojuje toto zařízení do VPN sítě.',
-          effectAi:
-            'Ovládá zařízení přes lokální rozhraní, které ostatní oprávnění neomezují, takže jde prakticky o plnou kontrolu nad zařízením.',
           fullControlWarning: 'Tato oprávnění představují plnou kontrolu nad zařízením:',
           emptyWarning: 'Tento účet nebude mít žádné funkce a bude se moci jen přihlásit.',
           impliedBy: 'Zahrnuto díky {{name}}',
@@ -845,170 +840,6 @@ const cz = {
           adminAll: 'Administrátoři mají všechna oprávnění',
           catalogFailed: 'Seznam oprávnění se nepodařilo načíst. Zavřete dialog a zkuste to znovu.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw asistent',
-      empty: 'Otevřete panel a spusťte úlohu.',
-      inputPlaceholder: 'Popište, co chcete, aby PicoClaw dělal',
-      newConversation: 'Nová konverzace',
-      processing: 'Zpracovává se...',
-      agent: {
-        defaultTitle: 'Obecný asistent',
-        defaultDescription: 'Obecná nápověda pro chat, vyhledávání a pracovní prostor.',
-        kvmTitle: 'Vzdálené ovládání',
-        kvmDescription: 'Ovládejte vzdáleného hostitele prostřednictvím NanoKVM.',
-        switched: 'Role agenta změněna',
-        switchFailed: 'Přepnutí role agenta se nezdařilo'
-      },
-      send: 'Odeslat',
-      cancel: 'Zrušit',
-      status: {
-        connecting: 'Připojování k bráně...',
-        connected: 'Relace PicoClaw připojena',
-        disconnected: 'Relace PicoClaw uzavřena',
-        stopped: 'Požadavek na zastavení byl odeslán',
-        runtimeStarted: 'Spuštěno běhové prostředí PicoClaw',
-        runtimeStartFailed: 'Selhalo spuštění běhového prostředí PicoClaw',
-        runtimeStopped: 'Běhové prostředí PicoClaw zastaveno',
-        runtimeStopFailed: 'Zastavení běhového prostředí PicoClaw se nezdařilo',
-        controlSwitchedToMCP: 'Ovládání bylo přepnuto na externí službu MCP'
-      },
-      connection: {
-        runtime: {
-          checking: 'Kontrola',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Běhové prostředí připraveno',
-          stopped: 'Běhové prostředí zastaveno',
-          blockedByMCP: 'Externí ovládání MCP je aktivní',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Běhové prostředí není k dispozici',
-          configError: 'Chyba konfigurace'
-        },
-        transport: {
-          connecting: 'Připojování',
-          connected: 'Připojeno',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Nečinný',
-          busy: 'Zaneprázdněn'
-        }
-      },
-      message: {
-        toolAction: 'Akce',
-        observation: 'Pozorování',
-        screenshot: 'Snímek obrazovky'
-      },
-      overlay: {
-        locked: 'PicoClaw ovládá zařízení. Ruční zadávání je pozastaveno.'
-      },
-      control: {
-        picoclaw: 'Ovládání zařízení: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Ovládání zařízení: externí MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Ovládání zařízení: vypnuto',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Předat ovládání',
-        release: 'Uvolnit',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'Ovládání PicoClaw povoleno',
-        released: 'Ovládání PicoClaw uvolněno',
-        grantFailed: 'Nepodařilo se předat ovládání PicoClaw',
-        releaseFailed: 'Nepodařilo se uvolnit ovládání PicoClaw',
-        grantConfirmTitle: 'Přepnout ovládání zařízení na PicoClaw?',
-        grantConfirmDesc: 'Zápisy zařízení z externího MCP budou přerušeny.'
-      },
-      install: {
-        install: 'Nainstalovat PicoClaw',
-        installing: 'Instalace PicoClaw',
-        success: 'PicoClaw úspěšně nainstalováno',
-        failed: 'Nepodařilo se nainstalovat PicoClaw',
-        uninstalling: 'Odinstalování běhového prostředí...',
-        uninstalled: 'Běhové prostředí bylo úspěšně odinstalováno.',
-        uninstallFailed: 'Odinstalace se nezdařila.',
-        requiredTitle: 'PicoClaw není nainstalováno',
-        requiredDescription: 'Nainstalujte PicoClaw před spuštěním běhového prostředí PicoClaw.',
-        progressDescription: 'PicoClaw se stahuje a instaluje.',
-        stages: {
-          preparing: 'Příprava',
-          downloading: 'Stahování',
-          extracting: 'Extrakce',
-          verifying: 'Ověřování',
-          installing: 'Instalace probíhá',
-          installed: 'Instalováno',
-          install_timeout: 'Vypršel časový limit',
-          install_failed: 'Selhalo'
-        }
-      },
-      model: {
-        requiredTitle: 'Je vyžadována konfigurace modelu',
-        requiredDescription: 'Před použitím chatu PicoClaw nakonfigurujte model PicoClaw.',
-        docsTitle: 'Průvodce konfigurací',
-        docsDesc: 'Podporované modely a protokoly',
-        menuLabel: 'Konfigurace modelu',
-        modelIdentifier: 'Identifikátor modelu',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'Klíč API',
-        apiKeyPlaceholder: 'Zadejte klíč API modelu',
-        save: 'Uložit',
-        saving: 'Ukládání',
-        saved: 'Konfigurace modelu uložena',
-        saveFailed: 'Nepodařilo se uložit konfiguraci modelu',
-        invalid: 'Identifikátor modelu, API Base URL a klíč API jsou povinné'
-      },
-      uninstall: {
-        menuLabel: 'Odinstalovat',
-        confirmTitle: 'Odinstalovat PicoClaw',
-        confirmContent:
-          'Opravdu chcete odinstalovat PicoClaw? Tím smažete spustitelný soubor a všechny konfigurační soubory.',
-        confirmOk: 'Odinstalovat',
-        confirmCancel: 'Zrušit'
-      },
-      history: {
-        title: 'Historie',
-        loading: 'Načítání relací...',
-        emptyTitle: 'Zatím žádná historie',
-        emptyDescription: 'Zde se zobrazí předchozí relace PicoClaw.',
-        loadFailed: 'Nepodařilo se načíst historii relace',
-        deleteFailed: 'Smazání relace se nezdařilo',
-        deleteConfirmTitle: 'Smazat relaci',
-        deleteConfirmContent: 'Opravdu chcete smazat "{{title}}"?',
-        deleteConfirmOk: 'Smazat',
-        deleteConfirmCancel: 'Zrušit',
-        messageCount_one: '{{count}} zpráva',
-        messageCount_other: '{{count}} zpráv',
-        messageCount: '{{count}} zpráv'
-      },
-      config: {
-        startRuntime: 'Spustit PicoClaw',
-        stopRuntime: 'Zastavit PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Přepnout ovládání na PicoClaw?',
-        enableConfirmDesc: 'Spuštěním PicoClaw se deaktivuje externí služba MCP.',
-        enableConfirmOk: 'Spustit PicoClaw',
-        enableConfirmCancel: 'Zrušit',
-        title: 'Spustit PicoClaw',
-        description: 'Spusťte běhové prostředí a začněte používat asistenta PicoClaw.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

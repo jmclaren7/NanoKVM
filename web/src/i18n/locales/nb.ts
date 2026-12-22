@@ -494,8 +494,6 @@ const nb = {
         regenerateConfirmTitle: 'Generere MCP API-nøkkelen på nytt?',
         regenerateConfirmDesc: 'Den gjeldende nøkkelen slutter å virke umiddelbart.',
         enableConfirmTitle: 'Aktivere ekstern MCP-styring?',
-        enableConfirmDesc:
-          'Aktivering av MCP stopper PicoClaw og lukker alle aktive PicoClaw-økter.',
         failed: 'MCP-operasjonen mislyktes',
         copyFailed: 'Kopiering mislyktes. Kopier manuelt.',
         okBtn: 'Bekreft',
@@ -816,7 +814,6 @@ const nb = {
           update: 'Systemoppdatering',
           mcp: 'MCP-tjeneste',
           tailscale: 'Tailscale',
-          ai: 'AI-assistent',
           effectConsoleView:
             'Viser målmaskinens skjerm og setter videomodus, oppløsning, bildefrekvens og kvalitet som alle seere deler.',
           effectConsoleControl: 'Sender tastatur- og musinndata til målmaskinen.',
@@ -836,8 +833,6 @@ const nb = {
           effectMcp:
             'Utsteder en API-nøkkel for hele enheten som styrer tastatur, mus og skjermbilder utenfor nettsesjonen; en kopi virker fortsatt etter at tillatelsen er trukket tilbake med mindre nøkkelen genereres på nytt, noe som tilbys når tillatelsen fjernes.',
           effectTailscale: 'Kobler denne enheten til et VPN-nett.',
-          effectAi:
-            'Styrer enheten via et lokalt grensesnitt som de andre tillatelsene ikke begrenser, så dette tilsvarer full kontroll over enheten.',
           fullControlWarning: 'Disse tillatelsene tilsvarer full kontroll over enheten:',
           emptyWarning: 'Denne kontoen får ingen funksjoner og kan bare logge inn.',
           impliedBy: 'Inkludert av {{name}}',
@@ -846,170 +841,6 @@ const nb = {
           adminAll: 'Administratorer har alle tillatelser',
           catalogFailed: 'Tillatelseslisten kunne ikke lastes. Lukk dialogen og prøv igjen.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Assistent',
-      empty: 'Åpne panelet og start en oppgave for å begynne.',
-      inputPlaceholder: 'Beskriv hva du vil at PicoClaw skal gjøre',
-      newConversation: 'Ny samtale',
-      processing: 'Behandler...',
-      agent: {
-        defaultTitle: 'Generell assistent',
-        defaultDescription: 'Generell chat-, søk- og arbeidsområdehjelp.',
-        kvmTitle: 'Fjernstyring',
-        kvmDescription: 'Betjen den eksterne verten gjennom NanoKVM.',
-        switched: 'Agentrolle byttet',
-        switchFailed: 'Kunne ikke bytte agentrolle'
-      },
-      send: 'Send',
-      cancel: 'Avbryt',
-      status: {
-        connecting: 'Kobler til gateway...',
-        connected: 'PicoClaw-økt tilkoblet',
-        disconnected: 'PicoClaw-økt frakoblet',
-        stopped: 'Stoppforespørsel sendt',
-        runtimeStarted: 'PicoClaw runtime startet',
-        runtimeStartFailed: 'Kunne ikke starte PicoClaw runtime',
-        runtimeStopped: 'PicoClaw runtime stoppet',
-        runtimeStopFailed: 'Kunne ikke stoppe PicoClaw runtime',
-        controlSwitchedToMCP: 'Styringen er byttet til den eksterne MCP-tjenesten'
-      },
-      connection: {
-        runtime: {
-          checking: 'Kontrollerer',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime klar',
-          stopped: 'Runtime stoppet',
-          blockedByMCP: 'Ekstern MCP-styring er aktiv',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime utilgjengelig',
-          configError: 'Konfigurasjonsfeil'
-        },
-        transport: {
-          connecting: 'Kobler til',
-          connected: 'Tilkoblet',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Inaktiv',
-          busy: 'Opptatt'
-        }
-      },
-      message: {
-        toolAction: 'Handling',
-        observation: 'Observasjon',
-        screenshot: 'Skjermbilde'
-      },
-      overlay: {
-        locked: 'PicoClaw kontrollerer enheten. Manuell inntasting er satt på pause.'
-      },
-      control: {
-        picoclaw: 'Enhetsstyring: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Enhetsstyring: ekstern MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Enhetsstyring: av',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Gi styring',
-        release: 'Frigi',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'PicoClaw-styring gitt',
-        released: 'PicoClaw-styring frigitt',
-        grantFailed: 'Kunne ikke gi PicoClaw styring',
-        releaseFailed: 'Kunne ikke frigi PicoClaw styring',
-        grantConfirmTitle: 'Bytte enhetsstyring til PicoClaw?',
-        grantConfirmDesc: 'Eksterne MCP-enhetsskrivinger blir avbrutt.'
-      },
-      install: {
-        install: 'Installer PicoClaw',
-        installing: 'Installerer PicoClaw',
-        success: 'PicoClaw installert vellykket',
-        failed: 'Kunne ikke installere PicoClaw',
-        uninstalling: 'Avinstallerer runtime...',
-        uninstalled: 'Runtime ble avinstallert.',
-        uninstallFailed: 'Avinstallering mislyktes.',
-        requiredTitle: 'PicoClaw er ikke installert',
-        requiredDescription: 'Installer PicoClaw før du starter PicoClaw runtime.',
-        progressDescription: 'PicoClaw blir lastet ned og installert.',
-        stages: {
-          preparing: 'Forbereder',
-          downloading: 'Laster ned',
-          extracting: 'Pakker ut',
-          verifying: 'Verifiserer',
-          installing: 'Installerer',
-          installed: 'Installert',
-          install_timeout: 'Tidsavbrudd',
-          install_failed: 'Mislyktes'
-        }
-      },
-      model: {
-        requiredTitle: 'Modellkonfigurasjon er nødvendig',
-        requiredDescription: 'Konfigurer PicoClaw-modellen før du bruker PicoClaw chat.',
-        docsTitle: 'Konfigurasjonsveiledning',
-        docsDesc: 'Støttede modeller og protokoller',
-        menuLabel: 'Konfigurer modell',
-        modelIdentifier: 'Modellidentifikator',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API-nøkkel',
-        apiKeyPlaceholder: 'Skriv inn modellens API-nøkkel',
-        save: 'Lagre',
-        saving: 'Lagrer',
-        saved: 'Modellkonfigurasjon lagret',
-        saveFailed: 'Kunne ikke lagre modellkonfigurasjonen',
-        invalid: 'Modellidentifikator, API Base URL og API-nøkkel kreves'
-      },
-      uninstall: {
-        menuLabel: 'Avinstaller',
-        confirmTitle: 'Avinstaller PicoClaw',
-        confirmContent:
-          'Er du sikker på at du vil avinstallere PicoClaw? Dette vil slette den kjørbare filen og alle konfigurasjonsfilene.',
-        confirmOk: 'Avinstaller',
-        confirmCancel: 'Avbryt'
-      },
-      history: {
-        title: 'Historikk',
-        loading: 'Laster inn økter...',
-        emptyTitle: 'Ingen historikk ennå',
-        emptyDescription: 'Tidligere PicoClaw økter vil vises her.',
-        loadFailed: 'Kunne ikke laste inn økthistorikk',
-        deleteFailed: 'Kunne ikke slette økten',
-        deleteConfirmTitle: 'Slett økt',
-        deleteConfirmContent: 'Er du sikker på at du vil slette "{{title}}"?',
-        deleteConfirmOk: 'Slett',
-        deleteConfirmCancel: 'Avbryt',
-        messageCount_one: '{{count}} melding',
-        messageCount_other: '{{count}} meldinger',
-        messageCount: '{{count}} meldinger'
-      },
-      config: {
-        startRuntime: 'Start PicoClaw',
-        stopRuntime: 'Stopp PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Bytte styringen til PicoClaw?',
-        enableConfirmDesc: 'Når PicoClaw startes, deaktiveres den eksterne MCP-tjenesten.',
-        enableConfirmOk: 'Start PicoClaw',
-        enableConfirmCancel: 'Avbryt',
-        title: 'Start PicoClaw',
-        description: 'Start runtime for å begynne å bruke PicoClaw-assistenten.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

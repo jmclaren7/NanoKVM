@@ -488,8 +488,6 @@ const ko = {
         regenerateConfirmTitle: 'MCP API 키를 다시 생성하시겠습니까?',
         regenerateConfirmDesc: '현재 키는 즉시 작동을 중지합니다.',
         enableConfirmTitle: '외부 MCP 제어를 활성화하시겠습니까?',
-        enableConfirmDesc:
-          'MCP를 활성화하면 PicoClaw가 중지되고 활성 PicoClaw 세션이 모두 닫힙니다.',
         failed: 'MCP 작업에 실패했습니다',
         copyFailed: '복사에 실패했습니다. 수동으로 복사하세요.',
         okBtn: '확인',
@@ -807,7 +805,6 @@ const ko = {
           update: '시스템 업데이트',
           mcp: 'MCP 서비스',
           tailscale: 'Tailscale',
-          ai: 'AI 어시스턴트',
           effectConsoleView:
             '대상 화면을 표시하고 모든 시청자가 공유하는 비디오 모드, 해상도, 프레임 속도, 화질을 설정합니다.',
           effectConsoleControl: '키보드와 마우스 입력을 대상 머신으로 보냅니다.',
@@ -825,8 +822,6 @@ const ko = {
           effectMcp:
             '장치 전체에 유효한 API 키를 발급하여 웹 세션 밖에서 키보드, 마우스, 스크린샷을 제어합니다. 이 권한을 취소해도 복사된 키는 재생성하지 않는 한 유효합니다(권한을 제거할 때 재생성 여부를 묻습니다).',
           effectTailscale: '이 장치를 VPN 메시에 연결합니다.',
-          effectAi:
-            '다른 권한의 제한을 받지 않는 로컬 인터페이스로 장치를 제어하므로 사실상 완전한 장치 제어 권한입니다.',
           fullControlWarning: '이 권한들은 장치에 대한 완전한 제어 권한에 해당합니다:',
           emptyWarning: '이 계정은 어떤 기능도 없이 로그인만 할 수 있습니다.',
           impliedBy: '{{name}}에 포함됨',
@@ -835,169 +830,6 @@ const ko = {
           adminAll: '관리자는 모든 권한을 가집니다',
           catalogFailed: '권한 목록을 불러오지 못했습니다. 창을 닫고 다시 시도하세요.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw 어시스턴트',
-      empty: '패널을 열고 작업을 시작하세요.',
-      inputPlaceholder: 'PicoClaw가 무엇을 하기를 원하는지 설명하세요',
-      newConversation: '새 대화',
-      processing: '처리 중...',
-      agent: {
-        defaultTitle: '일반 어시스턴트',
-        defaultDescription: '일반 대화, 검색, 작업 공간 지원.',
-        kvmTitle: '원격 제어',
-        kvmDescription: 'NanoKVM을 통한 원격 호스트 제어.',
-        switched: '에이전트 역할 변경됨',
-        switchFailed: '에이전트 역할 변경에 실패했습니다'
-      },
-      send: '전송',
-      cancel: '취소',
-      status: {
-        connecting: '게이트웨이 연결 중...',
-        connected: 'PicoClaw 세션이 연결되었습니다',
-        disconnected: 'PicoClaw 세션이 종료되었습니다',
-        stopped: '중지 요청이 전송되었습니다',
-        runtimeStarted: 'PicoClaw 런타임이 시작되었습니다',
-        runtimeStartFailed: 'PicoClaw 런타임 시작에 실패했습니다',
-        runtimeStopped: 'PicoClaw 런타임이 중지되었습니다',
-        runtimeStopFailed: 'PicoClaw 런타임 중지에 실패했습니다',
-        controlSwitchedToMCP: '제어가 외부 MCP 서비스로 전환되었습니다'
-      },
-      connection: {
-        runtime: {
-          checking: '확인 중',
-          restoring: 'Restoring PicoClaw',
-          ready: '런타임 준비됨',
-          stopped: '런타임 중지됨',
-          blockedByMCP: '외부 MCP 제어가 활성화되어 있습니다',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: '런타임 사용 불가',
-          configError: '구성 에러'
-        },
-        transport: {
-          connecting: '연결 중',
-          connected: '연결됨',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: '대기',
-          busy: '작업 중'
-        }
-      },
-      message: {
-        toolAction: '동작',
-        observation: '관찰',
-        screenshot: '스크린샷'
-      },
-      overlay: {
-        locked: 'PicoClaw가 기기를 제어하고 있습니다. 수동 입력이 일시 중지됩니다.'
-      },
-      control: {
-        picoclaw: '장치 제어: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: '장치 제어: 외부 MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: '장치 제어: 꺼짐',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: '제어 권한 부여',
-        release: '해제',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'PicoClaw 제어 권한이 부여되었습니다',
-        released: 'PicoClaw 제어가 해제되었습니다',
-        grantFailed: 'PicoClaw 제어 권한 부여에 실패했습니다',
-        releaseFailed: 'PicoClaw 제어 해제에 실패했습니다',
-        grantConfirmTitle: '장치 제어를 PicoClaw로 전환할까요?',
-        grantConfirmDesc: '외부 MCP 장치 쓰기가 중단됩니다.'
-      },
-      install: {
-        install: 'PicoClaw 설치',
-        installing: 'PicoClaw 설치 중',
-        success: 'PicoClaw가 성공적으로 설치되었습니다',
-        failed: 'PicoClaw 설치에 실패했습니다',
-        uninstalling: '런타임 삭제 중...',
-        uninstalled: '런타임 삭제에 성공했습니다.',
-        uninstallFailed: '삭제에 실패했습니다.',
-        requiredTitle: 'PicoClaw가 설치되지 않았습니다',
-        requiredDescription: 'PicoClaw 런타임을 시작하기 전에 PicoClaw를 설치하세요.',
-        progressDescription: 'PicoClaw가 다운로드되고 설치되고 있습니다.',
-        stages: {
-          preparing: '준비 중',
-          downloading: '다운로드 중',
-          extracting: '압축 해제 중',
-          verifying: '검증 중',
-          installing: '설치 중',
-          installed: '설치 완료',
-          install_timeout: '시간 초과',
-          install_failed: '실패'
-        }
-      },
-      model: {
-        requiredTitle: '모델 구성이 필요합니다',
-        requiredDescription: 'PicoClaw 채팅을 사용하기 전에 PicoClaw 모델을 구성하세요.',
-        docsTitle: '구성 가이드',
-        docsDesc: '지원하는 모델과 프로트콜',
-        menuLabel: '모델 구성',
-        modelIdentifier: '모델 식별자',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API 키',
-        apiKeyPlaceholder: '모델 API 키를 입력하세요',
-        save: '저장',
-        saving: '저장 중',
-        saved: '모델 구성이 저장되었습니다',
-        saveFailed: '모델 구성 저장에 실패했습니다',
-        invalid: '모델 식별자, API Base URL, API 키가 필요합니다'
-      },
-      uninstall: {
-        menuLabel: '제거',
-        confirmTitle: 'PicoClaw 제거',
-        confirmContent: 'PicoClaw를 정말로 제거할까요? 실행 파일과 모든 구성 파일이 삭제됩니다.',
-        confirmOk: '제거',
-        confirmCancel: '취소'
-      },
-      history: {
-        title: '기록',
-        loading: '기록 불러오는 중...',
-        emptyTitle: '기록 없음',
-        emptyDescription: '이전 PicoClaw 세션은 여기에 표시됩니다.',
-        loadFailed: '세션 기록을 불러오지 못했습니다',
-        deleteFailed: '세션 삭제에 실패했습니다',
-        deleteConfirmTitle: '세션 삭제',
-        deleteConfirmContent: '정말로 "{{title}}"를 삭제할까요?',
-        deleteConfirmOk: '삭제',
-        deleteConfirmCancel: '취소',
-        messageCount_one: '{{count}}개의 메시지',
-        messageCount_other: '{{count}}개의 메시지',
-        messageCount: '{{count}}개의 메시지'
-      },
-      config: {
-        startRuntime: 'PicoClaw 시작',
-        stopRuntime: 'PicoClaw 중지'
-      },
-      start: {
-        enableConfirmTitle: '제어를 PicoClaw로 전환하시겠습니까?',
-        enableConfirmDesc: 'PicoClaw를 시작하면 외부 MCP 서비스가 비활성화됩니다.',
-        enableConfirmOk: 'PicoClaw 시작',
-        enableConfirmCancel: '취소',
-        title: 'PicoClaw 시작',
-        description: '런타임을 시작하여 PicoClaw 어시스턴트 사용을 시작하세요.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

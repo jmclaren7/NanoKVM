@@ -496,7 +496,6 @@ const uk = {
         regenerateConfirmTitle: 'Створити новий ключ API MCP?',
         regenerateConfirmDesc: 'Поточний ключ негайно припинить працювати.',
         enableConfirmTitle: 'Увімкнути зовнішнє керування MCP?',
-        enableConfirmDesc: 'Увімкнення MCP зупинить PicoClaw і закриє всі активні сеанси PicoClaw.',
         failed: 'Операція MCP завершилася помилкою',
         copyFailed: 'Не вдалося скопіювати. Скопіюйте вручну.',
         okBtn: 'Підтвердити',
@@ -817,7 +816,6 @@ const uk = {
           update: 'Оновлення системи',
           mcp: 'Сервіс MCP',
           tailscale: 'Tailscale',
-          ai: 'ШІ-асистент',
           effectConsoleView:
             'Показує екран цільової машини й задає режим відео, роздільну здатність, частоту кадрів і якість, спільні для всіх глядачів.',
           effectConsoleControl: 'Передає введення з клавіатури та миші на цільову машину.',
@@ -835,8 +833,6 @@ const uk = {
           effectMcp:
             'Видає ключ API, чинний для всього пристрою: він керує клавіатурою, мишею та знімками екрана поза вебсеансом; копія ключа працює і після відкликання дозволу, якщо ключ не створити заново — це пропонується під час зняття дозволу.',
           effectTailscale: 'Підключає цей пристрій до мережі VPN.',
-          effectAi:
-            'Керує пристроєм через локальний інтерфейс, який не обмежується іншими дозволами, тому це фактично повний контроль над пристроєм.',
           fullControlWarning: 'Ці дозволи означають повний контроль над пристроєм:',
           emptyWarning: 'Цей обліковий запис не матиме жодних функцій і зможе лише входити.',
           impliedBy: 'Включено дозволом {{name}}',
@@ -846,170 +842,6 @@ const uk = {
           catalogFailed:
             'Не вдалося завантажити список дозволів. Закрийте вікно й спробуйте ще раз.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Помічник',
-      empty: 'Для початку відкрийте панель і запустіть завдання.',
-      inputPlaceholder: 'Опишіть, що ви хочете, щоб PicoClaw зробив',
-      newConversation: 'Нова розмова',
-      processing: 'Обробка...',
-      agent: {
-        defaultTitle: 'Загальний помічник',
-        defaultDescription: 'Загальна довідка щодо чату, пошуку та робочої області.',
-        kvmTitle: 'Віддалене керування',
-        kvmDescription: 'Керуйте віддаленим хостом через NanoKVM.',
-        switched: 'Роль агента змінена',
-        switchFailed: 'Не вдалося змінити роль агента'
-      },
-      send: 'Надіслати',
-      cancel: 'Скасувати',
-      status: {
-        connecting: 'Підключення до шлюзу...',
-        connected: 'Сеанс PicoClaw підключено',
-        disconnected: 'Сеанс PicoClaw відключено',
-        stopped: 'Запит на зупинку надіслано',
-        runtimeStarted: 'Runtime PicoClaw запущено',
-        runtimeStartFailed: 'Не вдалося запустити runtime PicoClaw',
-        runtimeStopped: 'Runtime PicoClaw зупинено',
-        runtimeStopFailed: 'Не вдалося зупинити runtime PicoClaw',
-        controlSwitchedToMCP: 'Керування перемкнено на зовнішню службу MCP'
-      },
-      connection: {
-        runtime: {
-          checking: 'Перевірка',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime готовий',
-          stopped: 'Runtime зупинено',
-          blockedByMCP: 'Зовнішнє керування MCP активне',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime недоступний',
-          configError: 'Помилка конфігурації'
-        },
-        transport: {
-          connecting: 'Підключення',
-          connected: 'Підключено',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Бездіяльність',
-          busy: 'Зайнятий'
-        }
-      },
-      message: {
-        toolAction: 'Дія',
-        observation: 'Спостереження',
-        screenshot: 'Скріншот'
-      },
-      overlay: {
-        locked: 'PicoClaw керує пристроєм. Ручне введення призупинено.'
-      },
-      control: {
-        picoclaw: 'Керування пристроєм: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Керування пристроєм: зовнішній MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Керування пристроєм: вимкнено',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Надати керування',
-        release: 'Звільнити',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'Керування PicoClaw надано',
-        released: 'Керування PicoClaw звільнено',
-        grantFailed: 'Не вдалося надати керування PicoClaw',
-        releaseFailed: 'Не вдалося звільнити керування PicoClaw',
-        grantConfirmTitle: 'Перемкнути керування пристроєм на PicoClaw?',
-        grantConfirmDesc: 'Записи пристрою зовнішнім MCP буде перервано.'
-      },
-      install: {
-        install: 'Встановити PicoClaw',
-        installing: 'Встановлення PicoClaw',
-        success: 'PicoClaw успішно встановлено',
-        failed: 'Не вдалося встановити PicoClaw',
-        uninstalling: 'Видалення runtime...',
-        uninstalled: 'Runtime успішно видалено.',
-        uninstallFailed: 'Помилка видалення.',
-        requiredTitle: 'PicoClaw не встановлено',
-        requiredDescription: 'Встановіть PicoClaw перед запуском runtime PicoClaw.',
-        progressDescription: 'PicoClaw завантажується та встановлюється.',
-        stages: {
-          preparing: 'Підготовка',
-          downloading: 'Завантаження',
-          extracting: 'Розпакування',
-          verifying: 'Перевірка',
-          installing: 'Встановлення',
-          installed: 'Встановлено',
-          install_timeout: 'Час очікування минув',
-          install_failed: 'Помилка'
-        }
-      },
-      model: {
-        requiredTitle: 'Потрібна конфігурація моделі',
-        requiredDescription: 'Налаштуйте модель PicoClaw перед використанням чату PicoClaw.',
-        docsTitle: 'Керівництво з налаштування',
-        docsDesc: 'Підтримувані моделі та протоколи',
-        menuLabel: 'Налаштувати модель',
-        modelIdentifier: 'Ідентифікатор моделі',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API-ключ',
-        apiKeyPlaceholder: 'Введіть API-ключ моделі',
-        save: 'Зберегти',
-        saving: 'Збереження',
-        saved: 'Конфігурацію моделі збережено',
-        saveFailed: 'Не вдалося зберегти конфігурацію моделі',
-        invalid: 'Потрібні ідентифікатор моделі, API Base URL і API-ключ'
-      },
-      uninstall: {
-        menuLabel: 'Видалити',
-        confirmTitle: 'Видалити PicoClaw',
-        confirmContent:
-          'Ви впевнені, що хочете видалити PicoClaw? Це призведе до видалення виконуваного файлу та всіх конфігураційних файлів.',
-        confirmOk: 'Видалити',
-        confirmCancel: 'Скасувати'
-      },
-      history: {
-        title: 'Історія',
-        loading: 'Завантаження сеансів...',
-        emptyTitle: 'Історії ще немає',
-        emptyDescription: 'Попередні PicoClaw сесії відображатимуться тут.',
-        loadFailed: 'Не вдалося завантажити історію сеансу',
-        deleteFailed: 'Не вдалося видалити сеанс',
-        deleteConfirmTitle: 'Видалити сеанс',
-        deleteConfirmContent: 'Ви впевнені, що хочете видалити "{{title}}"?',
-        deleteConfirmOk: 'Видалити',
-        deleteConfirmCancel: 'Скасувати',
-        messageCount_one: '{{count}} повідомлення',
-        messageCount_other: '{{count}} повідомлень',
-        messageCount: '{{count}} повідомлень'
-      },
-      config: {
-        startRuntime: 'Запустити PicoClaw',
-        stopRuntime: 'Зупинити PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Перемкнути керування на PicoClaw?',
-        enableConfirmDesc: 'Запуск PicoClaw вимкне зовнішню службу MCP.',
-        enableConfirmOk: 'Запустити PicoClaw',
-        enableConfirmCancel: 'Скасувати',
-        title: 'Запустити PicoClaw',
-        description: 'Запустіть runtime, щоб почати використовувати помічника PicoClaw.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

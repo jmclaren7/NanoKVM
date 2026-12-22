@@ -483,8 +483,6 @@ const th = {
         regenerateConfirmTitle: 'สร้างคีย์ API ของ MCP ใหม่หรือไม่?',
         regenerateConfirmDesc: 'คีย์ปัจจุบันจะหยุดทำงานทันที',
         enableConfirmTitle: 'เปิดใช้งานการควบคุม MCP ภายนอกหรือไม่?',
-        enableConfirmDesc:
-          'การเปิดใช้งาน MCP จะหยุด PicoClaw และปิดเซสชัน PicoClaw ที่ใช้งานอยู่ทั้งหมด',
         failed: 'การดำเนินการ MCP ล้มเหลว',
         copyFailed: 'คัดลอกไม่สำเร็จ โปรดคัดลอกด้วยตนเอง',
         okBtn: 'ยืนยัน',
@@ -803,7 +801,6 @@ const th = {
           update: 'อัปเดตระบบ',
           mcp: 'บริการ MCP',
           tailscale: 'Tailscale',
-          ai: 'ผู้ช่วย AI',
           effectConsoleView:
             'แสดงหน้าจอของเครื่องเป้าหมาย และกำหนดโหมดวิดีโอ ความละเอียด เฟรมเรต และคุณภาพที่ผู้ชมทุกคนใช้ร่วมกัน',
           effectConsoleControl: 'ส่งอินพุตคีย์บอร์ดและเมาส์ไปยังเครื่องเป้าหมาย',
@@ -820,8 +817,6 @@ const th = {
           effectMcp:
             'ออกคีย์ API ระดับอุปกรณ์ที่ควบคุมคีย์บอร์ด เมาส์ และการจับภาพหน้าจอนอกเซสชันเว็บ สำเนาคีย์ยังใช้ได้หลังเพิกถอนสิทธิ์เว้นแต่จะสร้างคีย์ใหม่ ซึ่งจะมีตัวเลือกให้เมื่อนำสิทธิ์ออก',
           effectTailscale: 'เชื่อมอุปกรณ์นี้เข้ากับเครือข่าย VPN',
-          effectAi:
-            'ควบคุมอุปกรณ์ผ่านอินเทอร์เฟซภายในที่ไม่ถูกจำกัดด้วยสิทธิ์อื่น จึงเทียบเท่าการควบคุมอุปกรณ์ทั้งหมด',
           fullControlWarning: 'สิทธิ์เหล่านี้เทียบเท่าการควบคุมอุปกรณ์ทั้งหมด:',
           emptyWarning: 'บัญชีนี้จะไม่มีฟังก์ชันใดเลยและเข้าสู่ระบบได้เท่านั้น',
           impliedBy: 'รวมอยู่โดย {{name}}',
@@ -830,170 +825,6 @@ const th = {
           adminAll: 'ผู้ดูแลระบบมีทุกสิทธิ์',
           catalogFailed: 'โหลดรายการสิทธิ์ไม่สำเร็จ ปิดหน้าต่างนี้แล้วลองใหม่'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw ผู้ช่วย',
-      empty: 'เปิดแผงควบคุมและเริ่มงานเพื่อเริ่มต้น',
-      inputPlaceholder: 'อธิบายสิ่งที่คุณต้องการให้ PicoClaw ทำ',
-      newConversation: 'บทสนทนาใหม่',
-      processing: 'กำลังประมวลผล...',
-      agent: {
-        defaultTitle: 'ผู้ช่วยทั่วไป',
-        defaultDescription: 'แชททั่วไป การค้นหา และพื้นที่ช่วยเหลือ',
-        kvmTitle: 'การควบคุมระยะไกล',
-        kvmDescription: 'ใช้งานโฮสต์ระยะไกลผ่าน NanoKVM',
-        switched: 'เปลี่ยนบทบาทตัวแทนแล้ว',
-        switchFailed: 'ไม่สามารถเปลี่ยนบทบาทตัวแทนได้'
-      },
-      send: 'ส่ง',
-      cancel: 'ยกเลิก',
-      status: {
-        connecting: 'กำลังเชื่อมต่อกับเกตเวย์...',
-        connected: 'เชื่อมต่อเซสชัน PicoClaw แล้ว',
-        disconnected: 'ตัดการเชื่อมต่อเซสชัน PicoClaw แล้ว',
-        stopped: 'ส่งคำขอหยุดแล้ว',
-        runtimeStarted: 'เริ่ม Runtime PicoClaw แล้ว',
-        runtimeStartFailed: 'ไม่สามารถเริ่ม Runtime PicoClaw ได้',
-        runtimeStopped: 'หยุด Runtime PicoClaw แล้ว',
-        runtimeStopFailed: 'ไม่สามารถหยุด Runtime PicoClaw ได้',
-        controlSwitchedToMCP: 'เปลี่ยนการควบคุมไปยังบริการ MCP ภายนอกแล้ว'
-      },
-      connection: {
-        runtime: {
-          checking: 'กำลังตรวจสอบ',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime พร้อมใช้งาน',
-          stopped: 'หยุด Runtime แล้ว',
-          blockedByMCP: 'การควบคุม MCP ภายนอกกำลังทำงาน',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime ไม่พร้อมใช้งาน',
-          configError: 'ข้อผิดพลาดในการกำหนดค่า'
-        },
-        transport: {
-          connecting: 'กำลังเชื่อมต่อ',
-          connected: 'เชื่อมต่อแล้ว',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'ไม่ได้ใช้งาน',
-          busy: 'ไม่ว่าง'
-        }
-      },
-      message: {
-        toolAction: 'การกระทำ',
-        observation: 'การสังเกต',
-        screenshot: 'ภาพหน้าจอ'
-      },
-      overlay: {
-        locked: 'PicoClaw กำลังควบคุมอุปกรณ์ การป้อนข้อมูลด้วยตนเองถูกหยุดชั่วคราว'
-      },
-      control: {
-        picoclaw: 'การควบคุมอุปกรณ์: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'การควบคุมอุปกรณ์: MCP ภายนอก',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'การควบคุมอุปกรณ์: ปิด',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'มอบการควบคุม',
-        release: 'ปล่อย',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'มอบการควบคุม PicoClaw แล้ว',
-        released: 'ปล่อยการควบคุม PicoClaw แล้ว',
-        grantFailed: 'ไม่สามารถมอบการควบคุม PicoClaw ได้',
-        releaseFailed: 'ไม่สามารถปล่อยการควบคุม PicoClaw ได้',
-        grantConfirmTitle: 'เปลี่ยนการควบคุมอุปกรณ์ไปยัง PicoClaw หรือไม่?',
-        grantConfirmDesc: 'การเขียนอุปกรณ์จาก MCP ภายนอกจะถูกขัดจังหวะ'
-      },
-      install: {
-        install: 'ติดตั้ง PicoClaw',
-        installing: 'กำลังติดตั้ง PicoClaw',
-        success: 'PicoClaw ติดตั้งสำเร็จแล้ว',
-        failed: 'ไม่สามารถติดตั้ง PicoClaw',
-        uninstalling: 'กำลังถอนการติดตั้ง Runtime...',
-        uninstalled: 'ถอนการติดตั้ง Runtime สำเร็จแล้ว',
-        uninstallFailed: 'การถอนการติดตั้งล้มเหลว',
-        requiredTitle: 'PicoClaw ไม่ได้ติดตั้ง',
-        requiredDescription: 'ติดตั้ง PicoClaw ก่อนที่จะเริ่ม Runtime PicoClaw',
-        progressDescription: 'PicoClaw กำลังดาวน์โหลดและติดตั้ง',
-        stages: {
-          preparing: 'กำลังเตรียมการ',
-          downloading: 'กำลังดาวน์โหลด',
-          extracting: 'กำลังแตกไฟล์',
-          verifying: 'กำลังตรวจสอบ',
-          installing: 'กำลังติดตั้ง',
-          installed: 'ติดตั้งแล้ว',
-          install_timeout: 'หมดเวลา',
-          install_failed: 'ล้มเหลว'
-        }
-      },
-      model: {
-        requiredTitle: 'จำเป็นต้องมีการกำหนดค่าโมเดล',
-        requiredDescription: 'กำหนดค่าโมเดล PicoClaw ก่อนใช้แชท PicoClaw',
-        docsTitle: 'คู่มือการกำหนดค่า',
-        docsDesc: 'รุ่นและโปรโตคอลที่รองรับ',
-        menuLabel: 'กำหนดค่าโมเดล',
-        modelIdentifier: 'ตัวระบุรุ่น',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'คีย์ API',
-        apiKeyPlaceholder: 'ป้อนคีย์ API ของโมเดล',
-        save: 'บันทึก',
-        saving: 'กำลังบันทึก',
-        saved: 'บันทึกการกำหนดค่าโมเดลแล้ว',
-        saveFailed: 'ไม่สามารถบันทึกการกำหนดค่าโมเดลได้',
-        invalid: 'ต้องระบุรหัสโมเดล, API Base URL และคีย์ API'
-      },
-      uninstall: {
-        menuLabel: 'ถอนการติดตั้ง',
-        confirmTitle: 'ถอนการติดตั้ง PicoClaw',
-        confirmContent:
-          'คุณแน่ใจหรือไม่ว่าต้องการถอนการติดตั้ง PicoClaw การดำเนินการนี้จะลบไฟล์ปฏิบัติการและไฟล์การกำหนดค่าทั้งหมด',
-        confirmOk: 'ถอนการติดตั้ง',
-        confirmCancel: 'ยกเลิก'
-      },
-      history: {
-        title: 'ประวัติ',
-        loading: 'กำลังโหลดเซสชัน...',
-        emptyTitle: 'ยังไม่มีประวัติ',
-        emptyDescription: 'เซสชัน PicoClaw ก่อนหน้าจะปรากฏที่นี่',
-        loadFailed: 'ไม่สามารถโหลดประวัติเซสชันได้',
-        deleteFailed: 'ไม่สามารถลบเซสชันได้',
-        deleteConfirmTitle: 'ลบเซสชัน',
-        deleteConfirmContent: 'คุณแน่ใจหรือไม่ว่าต้องการลบ "{{title}}"',
-        deleteConfirmOk: 'ลบ',
-        deleteConfirmCancel: 'ยกเลิก',
-        messageCount_one: '{{count}} ข้อความ',
-        messageCount_other: '{{count}} ข้อความ',
-        messageCount: '{{count}} ข้อความ'
-      },
-      config: {
-        startRuntime: 'เริ่ม PicoClaw',
-        stopRuntime: 'หยุด PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'เปลี่ยนการควบคุมไปยัง PicoClaw หรือไม่?',
-        enableConfirmDesc: 'การเริ่ม PicoClaw จะปิดใช้งานบริการ MCP ภายนอก',
-        enableConfirmOk: 'เริ่ม PicoClaw',
-        enableConfirmCancel: 'ยกเลิก',
-        title: 'เริ่ม PicoClaw',
-        description: 'เริ่ม Runtime เพื่อเริ่มใช้ผู้ช่วย PicoClaw',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {
