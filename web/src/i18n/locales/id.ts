@@ -496,8 +496,6 @@ const id = {
         regenerateConfirmTitle: 'Buat ulang kunci API MCP?',
         regenerateConfirmDesc: 'Kunci saat ini akan langsung berhenti berfungsi.',
         enableConfirmTitle: 'Aktifkan kontrol MCP eksternal?',
-        enableConfirmDesc:
-          'Mengaktifkan MCP akan menghentikan PicoClaw dan menutup semua sesi PicoClaw yang aktif.',
         failed: 'Operasi MCP gagal',
         copyFailed: 'Gagal menyalin. Salin secara manual.',
         okBtn: 'Konfirmasi',
@@ -817,7 +815,6 @@ const id = {
           update: 'Pembaruan sistem',
           mcp: 'Layanan MCP',
           tailscale: 'Tailscale',
-          ai: 'Asisten AI',
           effectConsoleView:
             'Menampilkan layar target dan mengatur mode video, resolusi, laju bingkai, serta kualitas yang dipakai bersama semua penonton.',
           effectConsoleControl: 'Mengirim masukan keyboard dan mouse ke mesin target.',
@@ -837,8 +834,6 @@ const id = {
           effectMcp:
             'Menerbitkan kunci API untuk seluruh perangkat yang mengendalikan keyboard, mouse, dan tangkapan layar di luar sesi web; salinan kunci tetap berlaku setelah izin dicabut kecuali kunci dibuat ulang, yang ditawarkan saat izin dihapus.',
           effectTailscale: 'Menghubungkan perangkat ini ke jaringan VPN.',
-          effectAi:
-            'Mengendalikan perangkat melalui antarmuka lokal yang tidak dibatasi izin lain, sehingga setara dengan kendali penuh atas perangkat.',
           fullControlWarning: 'Izin ini setara dengan kendali penuh atas perangkat:',
           emptyWarning: 'Akun ini tidak akan memiliki fitur apa pun dan hanya bisa masuk.',
           impliedBy: 'Termasuk oleh {{name}}',
@@ -847,170 +842,6 @@ const id = {
           adminAll: 'Administrator memiliki semua izin',
           catalogFailed: 'Daftar izin gagal dimuat. Tutup dialog ini dan coba lagi.'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw Asisten',
-      empty: 'Buka panel dan mulai tugas untuk memulai.',
-      inputPlaceholder: 'Jelaskan apa yang Anda ingin PicoClaw lakukan',
-      newConversation: 'Percakapan baru',
-      processing: 'Memproses...',
-      agent: {
-        defaultTitle: 'Asisten umum',
-        defaultDescription: 'Obrolan umum, pencarian, dan bantuan ruang kerja.',
-        kvmTitle: 'Kontrol jarak jauh',
-        kvmDescription: 'Operasikan host jarak jauh melalui NanoKVM.',
-        switched: 'Peran agen dialihkan',
-        switchFailed: 'Gagal mengganti peran agen'
-      },
-      send: 'Kirim',
-      cancel: 'Batalkan',
-      status: {
-        connecting: 'Menghubungkan ke gerbang...',
-        connected: 'Sesi PicoClaw terhubung',
-        disconnected: 'Sesi PicoClaw ditutup',
-        stopped: 'Permintaan penghentian terkirim',
-        runtimeStarted: 'Runtime PicoClaw dimulai',
-        runtimeStartFailed: 'Gagal memulai Runtime PicoClaw',
-        runtimeStopped: 'Runtime PicoClaw dihentikan',
-        runtimeStopFailed: 'Gagal menghentikan Runtime PicoClaw',
-        controlSwitchedToMCP: 'Kontrol dialihkan ke layanan MCP eksternal'
-      },
-      connection: {
-        runtime: {
-          checking: 'Memeriksa',
-          restoring: 'Restoring PicoClaw',
-          ready: 'Runtime siap',
-          stopped: 'Runtime dihentikan',
-          blockedByMCP: 'Kontrol MCP eksternal sedang aktif',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'Runtime tidak tersedia',
-          configError: 'Kesalahan konfigurasi'
-        },
-        transport: {
-          connecting: 'Menghubungkan',
-          connected: 'Terhubung',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'Menganggur',
-          busy: 'Sibuk'
-        }
-      },
-      message: {
-        toolAction: 'Aksi',
-        observation: 'Pengamatan',
-        screenshot: 'Tangkapan layar'
-      },
-      overlay: {
-        locked: 'PicoClaw sedang mengendalikan perangkat. Input manual dijeda.'
-      },
-      control: {
-        picoclaw: 'Kontrol perangkat: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'Kontrol perangkat: MCP eksternal',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'Kontrol perangkat: nonaktif',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: 'Berikan kontrol',
-        release: 'Lepaskan',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'Kontrol PicoClaw diberikan',
-        released: 'Kontrol PicoClaw dilepaskan',
-        grantFailed: 'Gagal memberikan kontrol PicoClaw',
-        releaseFailed: 'Gagal melepaskan kontrol PicoClaw',
-        grantConfirmTitle: 'Alihkan kontrol perangkat ke PicoClaw?',
-        grantConfirmDesc: 'Penulisan perangkat MCP eksternal akan dihentikan.'
-      },
-      install: {
-        install: 'Instal PicoClaw',
-        installing: 'Menginstal PicoClaw',
-        success: 'PicoClaw berhasil diinstal',
-        failed: 'Gagal menginstal PicoClaw',
-        uninstalling: 'Mencopot pemasangan runtime...',
-        uninstalled: 'Runtime berhasil di-uninstall.',
-        uninstallFailed: 'Pencopotan pemasangan gagal.',
-        requiredTitle: 'PicoClaw tidak diinstal',
-        requiredDescription: 'Instal PicoClaw sebelum memulai runtime PicoClaw.',
-        progressDescription: 'PicoClaw sedang diunduh dan diinstal.',
-        stages: {
-          preparing: 'Mempersiapkan',
-          downloading: 'Mengunduh',
-          extracting: 'Mengekstraksi',
-          verifying: 'Memverifikasi',
-          installing: 'Memasangkan',
-          installed: 'Terpasang',
-          install_timeout: 'Waktu Habis',
-          install_failed: 'Gagal'
-        }
-      },
-      model: {
-        requiredTitle: 'Konfigurasi model diperlukan',
-        requiredDescription: 'Konfigurasikan model PicoClaw sebelum menggunakan obrolan PicoClaw.',
-        docsTitle: 'Panduan Konfigurasi',
-        docsDesc: 'Model dan protokol yang didukung',
-        menuLabel: 'Konfigurasi model',
-        modelIdentifier: 'Pengenal Model',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'Kunci API',
-        apiKeyPlaceholder: 'Masukkan kunci API model',
-        save: 'Simpan',
-        saving: 'Menyimpan',
-        saved: 'Konfigurasi model disimpan',
-        saveFailed: 'Gagal menyimpan konfigurasi model',
-        invalid: 'Pengidentifikasi model, API Base URL, dan kunci API wajib diisi'
-      },
-      uninstall: {
-        menuLabel: 'Copot pemasangan',
-        confirmTitle: 'Copot pemasangan PicoClaw',
-        confirmContent:
-          'Apakah Anda yakin ingin menghapus instalan PicoClaw? Ini akan menghapus semua file yang dapat dieksekusi dan konfigurasi.',
-        confirmOk: 'Copot pemasangan',
-        confirmCancel: 'Batalkan'
-      },
-      history: {
-        title: 'Riwayat',
-        loading: 'Memuat sesi...',
-        emptyTitle: 'Belum ada riwayat',
-        emptyDescription: 'Sesi PicoClaw sebelumnya akan muncul di sini.',
-        loadFailed: 'Gagal memuat riwayat sesi',
-        deleteFailed: 'Gagal menghapus sesi',
-        deleteConfirmTitle: 'Hapus sesi',
-        deleteConfirmContent: 'Apakah Anda yakin ingin menghapus "{{title}}"?',
-        deleteConfirmOk: 'Hapus',
-        deleteConfirmCancel: 'Batalkan',
-        messageCount_one: '{{count}} pesan',
-        messageCount_other: '{{count}} pesan',
-        messageCount: '{{count}} pesan'
-      },
-      config: {
-        startRuntime: 'Mulai PicoClaw',
-        stopRuntime: 'Hentikan PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: 'Alihkan kontrol ke PicoClaw?',
-        enableConfirmDesc: 'Memulai PicoClaw akan menonaktifkan layanan MCP eksternal.',
-        enableConfirmOk: 'Mulai PicoClaw',
-        enableConfirmCancel: 'Batal',
-        title: 'Mulai PicoClaw',
-        description: 'Mulai runtime untuk mulai menggunakan asisten PicoClaw.',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {

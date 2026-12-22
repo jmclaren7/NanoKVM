@@ -438,7 +438,6 @@ const zh_tw = {
         regenerateConfirmTitle: '重新產生 MCP API Key？',
         regenerateConfirmDesc: '目前的 Key 將立即失效。',
         enableConfirmTitle: '啟用外部 MCP 控制？',
-        enableConfirmDesc: '啟用 MCP 將停止 PicoClaw，並關閉目前作用中的 PicoClaw 工作階段。',
         failed: 'MCP 操作失敗',
         copyFailed: '複製失敗，請手動複製。',
         okBtn: '確認',
@@ -792,7 +791,6 @@ const zh_tw = {
           update: '系統更新',
           mcp: 'MCP 服務',
           tailscale: 'Tailscale',
-          ai: 'AI 助手',
           effectConsoleView:
             '顯示被控機畫面，並設定所有觀看者共用的視訊模式、解析度、影格率與畫質。',
           effectConsoleControl: '向被控機發送鍵盤與滑鼠事件。',
@@ -808,7 +806,6 @@ const zh_tw = {
           effectMcp:
             '下發裝置級 API Key，可在 Web 工作階段之外控制鍵鼠並取得截圖；撤銷此權限後，已複製的 Key 仍有效，除非重新產生（移除權限時會詢問是否重新產生）。',
           effectTailscale: '把本裝置加入 VPN 網路。',
-          effectAi: '透過不受其他權限限制的本機介面操作裝置，因此相當於完整的裝置控制權。',
           fullControlWarning: '下列權限等同於完整的裝置控制權：',
           emptyWarning: '此帳戶將不具備任何功能，只能登入。',
           impliedBy: '由「{{name}}」自動包含',
@@ -817,165 +814,6 @@ const zh_tw = {
           adminAll: '管理員擁有全部權限',
           catalogFailed: '權限清單載入失敗，請關閉後重試。'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw 助理',
-      empty: '打開面板並啟動一個任務來開始。',
-      inputPlaceholder: '描述您希望 PicoClaw 執行的操作',
-      newConversation: '新對話',
-      processing: '正在處理...',
-      agent: {
-        defaultTitle: '通用助理',
-        defaultDescription: '一般聊天、搜尋和工作區域幫助。',
-        kvmTitle: '遠端控制',
-        kvmDescription: '透過 NanoKVM 操作遠端主機。',
-        switched: '代理角色已切換',
-        switchFailed: '代理角色切換失敗'
-      },
-      send: '發送',
-      cancel: '取消',
-      status: {
-        connecting: '正在連線 Gateway...',
-        connected: 'PicoClaw 會話已連線',
-        disconnected: 'PicoClaw 會話已關閉',
-        stopped: '已發送停止請求',
-        runtimeStarted: 'PicoClaw Runtime 已啟動',
-        runtimeStartFailed: '啟動 PicoClaw Runtime 失敗',
-        runtimeStopped: 'PicoClaw Runtime 已停止',
-        runtimeStopFailed: '停止 PicoClaw Runtime 失敗',
-        controlSwitchedToMCP: '控制權已切換至外部 MCP 服務'
-      },
-      connection: {
-        runtime: {
-          checking: '檢查中',
-          restoring: '正在恢復 PicoClaw',
-          ready: 'Runtime 已就緒',
-          stopped: 'Runtime 未啟動',
-          blockedByMCP: '外部 MCP 控制已啟用',
-          readyBlockedByMCP: 'Runtime 正在執行，但外部 MCP 目前控制裝置輸入。',
-          readyWithoutControl: 'Runtime 正在執行，請先授予 PicoClaw 裝置控制權後再重新連線。',
-          unavailable: 'Runtime 不可用',
-          configError: '設定錯誤'
-        },
-        transport: {
-          connecting: '連接中',
-          connected: '已連接',
-          disconnected: '未連線',
-          reconnect: '重新連線',
-          reconnectDescription: '重新連線到正在執行的 PicoClaw 會話。',
-          reconnectBlocked: 'PicoClaw 需要先取得裝置控制權才能重新連線。'
-        },
-        run: {
-          idle: '空閒',
-          busy: '忙'
-        }
-      },
-      message: {
-        toolAction: '行動',
-        observation: '觀察',
-        screenshot: '截圖'
-      },
-      overlay: {
-        locked: 'PicoClaw 正在控制設備。手動輸入已暫停。'
-      },
-      control: {
-        picoclaw: '設備控制：PicoClaw',
-        picoclawDescription: 'PicoClaw 可以寫入鍵鼠，手動輸入可能會被暫停。',
-        mcp: '設備控制：外部 MCP',
-        mcpDescription: '外部 MCP 可以寫入裝置，PicoClaw 不會接管鍵鼠。',
-        off: '設備控制：關閉',
-        offDescription: 'AI 不會寫入鍵鼠，手動控制保持可用。',
-        transitioning: '裝置控制：正在切換',
-        transitioningDescription: '正在同步裝置控制權，請稍候。',
-        grant: '授予控制權',
-        release: '釋放',
-        releasing: '正在釋放...',
-        switching: '正在切換...',
-        releasingLabel: '裝置控制：正在釋放',
-        releasingDescription: '正在交還裝置控制，PicoClaw 已停止目前寫入。',
-        granted: '已授予 PicoClaw 控制權',
-        released: '已釋放 PicoClaw 控制權',
-        grantFailed: '授予 PicoClaw 控制權失敗',
-        releaseFailed: '釋放 PicoClaw 控制權失敗',
-        grantConfirmTitle: '將設備控制切換至 PicoClaw？',
-        grantConfirmDesc: '外部 MCP 的設備寫入將被中斷。'
-      },
-      install: {
-        install: '安裝 PicoClaw',
-        installing: '正在安裝 PicoClaw',
-        success: 'PicoClaw 安裝成功',
-        failed: 'PicoClaw 安裝失敗',
-        uninstalling: '正在解除安裝 Runtime...',
-        uninstalled: 'Runtime 解除安裝成功。',
-        uninstallFailed: '解除安裝失敗。',
-        requiredTitle: 'PicoClaw 未安裝',
-        requiredDescription: '在啟動 PicoClaw Runtime 之前，請先安裝 PicoClaw。',
-        progressDescription: '正在下載並安裝 PicoClaw。',
-        stages: {
-          preparing: '準備中',
-          downloading: '下載中',
-          extracting: '解壓縮中',
-          verifying: '驗證中',
-          installing: '安裝中',
-          installed: '已安裝',
-          install_timeout: '超時',
-          install_failed: '失敗'
-        }
-      },
-      model: {
-        requiredTitle: '需要設定模型',
-        requiredDescription: '在使用 PicoClaw 聊天之前，請先設定 PicoClaw 模型。',
-        docsTitle: '設定指南',
-        docsDesc: '支援的模型與通訊協定',
-        menuLabel: '設定模型',
-        modelIdentifier: '模型標識符',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API Key',
-        apiKeyPlaceholder: '請輸入模型 API Key',
-        save: '儲存',
-        saving: '儲存中',
-        saved: '模型設定已儲存',
-        saveFailed: '儲存模型設定失敗',
-        invalid: '模型標識、API Base URL 和 API Key 不能為空'
-      },
-      uninstall: {
-        menuLabel: '解除安裝',
-        confirmTitle: '解除安裝 PicoClaw',
-        confirmContent: '您確定要解除安裝 PicoClaw 嗎？這將刪除可執行檔和所有設定檔。',
-        confirmOk: '解除安裝',
-        confirmCancel: '取消'
-      },
-      history: {
-        title: '歷史會話',
-        loading: '正在載入會話...',
-        emptyTitle: '還沒有歷史記錄',
-        emptyDescription: '之前的 PicoClaw 會話將會出現在此。',
-        loadFailed: '無法載入會話歷史記錄',
-        deleteFailed: '刪除會話失敗',
-        deleteConfirmTitle: '刪除會話',
-        deleteConfirmContent: '您確定要刪除「{{title}}」嗎？',
-        deleteConfirmOk: '刪除',
-        deleteConfirmCancel: '取消',
-        messageCount_one: '{{count}} 則訊息',
-        messageCount_other: '{{count}} 則訊息',
-        messageCount: '{{count}} 則訊息'
-      },
-      config: {
-        startRuntime: '啟動 PicoClaw',
-        stopRuntime: '停止 PicoClaw'
-      },
-      start: {
-        enableConfirmTitle: '將控制權切換至 PicoClaw？',
-        enableConfirmDesc: '啟動 PicoClaw 將停用外部 MCP 服務。',
-        enableConfirmOk: '啟動 PicoClaw',
-        enableConfirmCancel: '取消',
-        title: '啟動 PicoClaw',
-        description: '啟動 Runtime 後即可開始使用 PicoClaw 助理。',
-        switchFromMCP: '切換到 PicoClaw 並啟動',
-        takeoverAndStart: '接管並啟動'
       }
     },
     error: {

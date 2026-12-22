@@ -499,8 +499,6 @@ const ja = {
         regenerateConfirmTitle: 'MCP API キーを再生成しますか？',
         regenerateConfirmDesc: '現在のキーは直ちに使用できなくなります。',
         enableConfirmTitle: '外部 MCP 制御を有効にしますか？',
-        enableConfirmDesc:
-          'MCP を有効にすると PicoClaw が停止し、アクティブな PicoClaw セッションがすべて終了します。',
         failed: 'MCP 操作に失敗しました',
         copyFailed: 'コピーに失敗しました。手動でコピーしてください。',
         okBtn: '確認',
@@ -825,7 +823,6 @@ const ja = {
           update: 'システムアップデート',
           mcp: 'MCP サービス',
           tailscale: 'Tailscale',
-          ai: 'AI アシスタント',
           effectConsoleView:
             'ターゲットの画面を表示し、すべての視聴者が共有するビデオモード、解像度、フレームレート、画質を設定します。',
           effectConsoleControl: 'キーボードとマウスの入力をターゲットマシンに送信します。',
@@ -845,8 +842,6 @@ const ja = {
           effectMcp:
             'デバイス全体で有効な API キーを発行し、Web セッション外からキーボード・マウス・スクリーンショットを操作できます。この権限を取り消しても、コピーされたキーは再生成しない限り有効です（権限の削除時に再生成するか確認します）。',
           effectTailscale: 'このデバイスを VPN メッシュに参加させます。',
-          effectAi:
-            '他の権限に制限されないローカルインターフェース経由でデバイスを操作するため、実質的にデバイスの完全な制御権になります。',
           fullControlWarning: 'これらの権限はデバイスの完全な制御権に相当します:',
           emptyWarning: 'このアカウントは機能を一切持たず、ログインのみ可能になります。',
           impliedBy: '{{name}} に含まれます',
@@ -855,171 +850,6 @@ const ja = {
           adminAll: '管理者はすべての権限を持ちます',
           catalogFailed: '権限一覧を読み込めませんでした。ダイアログを閉じて再試行してください。'
         }
-      }
-    },
-    picoclaw: {
-      title: 'PicoClaw アシスタント',
-      empty: 'パネルを開いてタスクを開始して開始します。',
-      inputPlaceholder: 'PicoClaw に実行してほしいことを説明してください',
-      newConversation: '新しい会話',
-      processing: '処理中...',
-      agent: {
-        defaultTitle: '一般アシスタント',
-        defaultDescription: '一般的なチャット、検索、およびワークスペースのヘルプ。',
-        kvmTitle: 'リモート操作',
-        kvmDescription: 'NanoKVM を通じてリモート ホストを操作します。',
-        switched: 'エージェントの役割が切り替わりました',
-        switchFailed: 'エージェントの役割を切り替えることができませんでした'
-      },
-      send: '送信',
-      cancel: 'キャンセル',
-      status: {
-        connecting: 'ゲートウェイに接続しています...',
-        connected: 'PicoClaw セッションが接続されました',
-        disconnected: 'PicoClaw セッションが終了しました',
-        stopped: '停止要求が送信されました',
-        runtimeStarted: 'PicoClaw ランタイムが開始されました',
-        runtimeStartFailed: 'PicoClaw ランタイムの開始に失敗しました',
-        runtimeStopped: 'PicoClaw ランタイムが停止しました',
-        runtimeStopFailed: 'PicoClaw ランタイムの停止に失敗しました',
-        controlSwitchedToMCP: '制御が外部 MCP サービスに切り替わりました'
-      },
-      connection: {
-        runtime: {
-          checking: 'チェック中',
-          restoring: 'Restoring PicoClaw',
-          ready: 'ランタイムの準備が完了しました',
-          stopped: 'ランタイムが停止しました',
-          blockedByMCP: '外部 MCP 制御が有効です',
-          readyBlockedByMCP:
-            'The runtime is running, but external MCP currently controls device input.',
-          readyWithoutControl:
-            'The runtime is running. Grant PicoClaw device control before reconnecting.',
-          unavailable: 'ランタイムが使用できません',
-          configError: '構成エラー'
-        },
-        transport: {
-          connecting: '接続中',
-          connected: '接続されました',
-          disconnected: 'Disconnected',
-          reconnect: 'Reconnect',
-          reconnectDescription: 'Reconnect to the running PicoClaw session.',
-          reconnectBlocked: 'PicoClaw needs device control before reconnecting.'
-        },
-        run: {
-          idle: 'アイドル状態',
-          busy: '忙しいです'
-        }
-      },
-      message: {
-        toolAction: 'アクション',
-        observation: '観察',
-        screenshot: 'スクリーンショット'
-      },
-      overlay: {
-        locked: 'PicoClaw がデバイスを制御しています。手動入力が一時停止されます。'
-      },
-      control: {
-        picoclaw: 'デバイス制御: PicoClaw',
-        picoclawDescription: 'PicoClaw can write keyboard and mouse input. Manual input may pause.',
-        mcp: 'デバイス制御: 外部 MCP',
-        mcpDescription: 'External MCP can write to the device. PicoClaw will not take over input.',
-        off: 'デバイス制御: オフ',
-        offDescription:
-          'AI will not write keyboard or mouse input. Manual control remains available.',
-        transitioning: 'Device control: switching',
-        transitioningDescription: 'Device control is syncing. Please wait.',
-        grant: '制御を付与',
-        release: '解除',
-        releasing: 'Releasing...',
-        switching: 'Switching...',
-        releasingLabel: 'Device control: releasing',
-        releasingDescription:
-          'Device control is being returned. PicoClaw has stopped current writes.',
-        granted: 'PicoClaw 制御を付与しました',
-        released: 'PicoClaw 制御を解除しました',
-        grantFailed: 'PicoClaw 制御の付与に失敗しました',
-        releaseFailed: 'PicoClaw 制御の解除に失敗しました',
-        grantConfirmTitle: 'デバイス制御を PicoClaw に切り替えますか?',
-        grantConfirmDesc: '外部 MCP のデバイス書き込みは中断されます。'
-      },
-      install: {
-        install: 'PicoClaw をインストールする',
-        installing: 'PicoClaw をインストールしています',
-        success: 'PicoClaw は正常にインストールされました',
-        failed: 'PicoClaw のインストールに失敗しました',
-        uninstalling: 'ランタイムをアンインストールしています...',
-        uninstalled: 'ランタイムは正常にアンインストールされました。',
-        uninstallFailed: 'アンインストールに失敗しました。',
-        requiredTitle: 'PicoClaw がインストールされていません',
-        requiredDescription:
-          'PicoClaw ランタイムを開始する前に PicoClaw をインストールしてください。',
-        progressDescription: 'PicoClaw をダウンロードしてインストールしています。',
-        stages: {
-          preparing: '準備中',
-          downloading: 'ダウンロード中',
-          extracting: '展開中',
-          verifying: '検証中',
-          installing: 'インストール中',
-          installed: 'インストール完了',
-          install_timeout: 'タイムアウト',
-          install_failed: '失敗'
-        }
-      },
-      model: {
-        requiredTitle: 'モデル構成が必要です',
-        requiredDescription: 'PicoClaw チャットを使用する前に、PicoClaw モデルを構成します。',
-        docsTitle: '構成ガイド',
-        docsDesc: 'サポートされているモデルとプロトコル',
-        menuLabel: 'モデルの構成',
-        modelIdentifier: 'モデル識別子',
-        modelIdentifierPlaceholder: 'openai/gpt-5.4',
-        apiBase: 'API Base URL',
-        apiBasePlaceholder: 'https://api.example.com/v1',
-        apiKey: 'API キー',
-        apiKeyPlaceholder: 'モデルの API キーを入力してください',
-        save: '保存',
-        saving: '保存中',
-        saved: 'モデル構成が保存されました',
-        saveFailed: 'モデル構成の保存に失敗しました',
-        invalid: 'モデル識別子、API Base URL、API キーは必須です'
-      },
-      uninstall: {
-        menuLabel: 'アンインストール',
-        confirmTitle: 'PicoClaw のアンインストール',
-        confirmContent:
-          'PicoClaw をアンインストールしてもよろしいですか?これにより、実行可能ファイルとすべての構成ファイルが削除されます。',
-        confirmOk: 'アンインストール',
-        confirmCancel: 'キャンセル'
-      },
-      history: {
-        title: '履歴',
-        loading: 'セッションを読み込み中...',
-        emptyTitle: '履歴はまだありません',
-        emptyDescription: '以前の PicoClaw セッションがここに表示されます。',
-        loadFailed: 'セッション履歴のロードに失敗しました',
-        deleteFailed: 'セッションの削除に失敗しました',
-        deleteConfirmTitle: 'セッションを削除します',
-        deleteConfirmContent: '「{{title}}」を削除してもよろしいですか?',
-        deleteConfirmOk: '削除',
-        deleteConfirmCancel: 'キャンセル',
-        messageCount_one: '{{count}} メッセージ',
-        messageCount_other: '{{count}} メッセージ',
-        messageCount: '{{count}} メッセージ'
-      },
-      config: {
-        startRuntime: 'PicoClaw を開始',
-        stopRuntime: 'PicoClaw を停止'
-      },
-      start: {
-        enableConfirmTitle: '制御を PicoClaw に切り替えますか？',
-        enableConfirmDesc: 'PicoClaw を開始すると外部 MCP サービスが無効になります。',
-        enableConfirmOk: 'PicoClaw を開始',
-        enableConfirmCancel: 'キャンセル',
-        title: 'PicoClaw を開始',
-        description: 'ランタイムを起動して、PicoClaw アシスタントの使用を開始します。',
-        switchFromMCP: 'Switch to PicoClaw and start',
-        takeoverAndStart: 'Take over and start'
       }
     },
     error: {
