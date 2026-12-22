@@ -332,6 +332,54 @@ Entry template:
     fills the window directly.
 - **Verify:** `grep -rni picoclaw web/src web/package.json` finds nothing.
 
+### F-006 — PicoClaw removed from the server
+
+- **Issue:** #3 and #4 (steps 2 and 3 of #6). One pull request for both, as an
+  exception to the rule above: #3 alone would have needed temporary code to keep
+  the PicoClaw package compiling until #4 deleted it.
+- **Status:** done. The device package still ships PicoClaw's files until #5, so
+  do not publish a release before that.
+- **Why:** goal 1. The agent ran as root, acted on what the target's screen
+  showed, and sent screenshots to an outside model.
+- **What:**
+  - The PicoClaw service and its routes under `/api/picoclaw`.
+  - `/api/ai/control/*`. `/api/mcp/config` is the only switch for MCP.
+  - The AI control mode is `off` or `mcp`, and defaults to `off`. A stored
+    `picoclaw` is read as `off` and the file is rewritten.
+  - The `ai` permission. An account that still stores it loads normally and the
+    grant does nothing. It used to imply `console.view`, so an account whose
+    only grant was `ai` can no longer open the console.
+  - The internal loopback token, the route it guarded
+    (`POST /api/internal/usb/recover`) and, in HTTPS mode, the plain-HTTP
+    exception for local callers and the extra listener on 127.0.0.1 for a server
+    bound to one address. The HTTP port now only redirects to HTTPS. The
+    signed-in `POST /api/hid/reset` still resets USB.
+  - The MJPEG latest-frame cache and other helpers only PicoClaw used.
+  - `/etc/kvm` is created with mode 0755. Creating the token did that before;
+    `config.create()` asked for 0644.
+- **Touches:**
+  - Deleted: `server/service/picoclaw/`, `server/router/picoclaw.go`,
+    `server/router/control.go`, `server/config/picoclaw_internal.go`,
+    `server/middleware/loopback_http.go`.
+  - Added: `server/middleware/https_redirect.go` (the redirect, moved from
+    `loopback_http.go`) and its test.
+  - Edited, in `server/`: `main.go`; `router/` (`router.go`, `mcp.go`,
+    `hid.go`); `middleware/` (`jwt.go`, `session.go`);
+    `authn/permissions.go`; `config/config.go`; `service/` (`auth/users.go`,
+    `controlmode/manager.go`, `hid/status.go`, `mcp/service.go`,
+    `stream/mjpeg/`, `vm/hdmi.go`, `ws/client.go`); the tests of these packages
+    and of `service/inputcontrol`; `README.md`, `README_ZH.md`.
+- **Carrying it forward:**
+  - When upstream changes a deleted file, delete it again. If the change is to
+    the redirect in `loopback_http.go`, apply it to `https_redirect.go`.
+  - `mcpservice.NewService` takes only the control manager and the HID release
+    function. Drop any new PicoClaw callback upstream adds.
+  - Keep `legacyModePicoclaw` in `controlmode/manager.go`: devices upgraded from
+    upstream firmware have that value stored.
+- **Verify:** `scripts/ci/go-test.sh` passes, and `grep -rnil picoclaw server`
+  lists only `service/controlmode/manager.go`, its test, and
+  `hardware/lontium/README.md` (removed in #5).
+
 ## Backlog
 
 Planned work lives in

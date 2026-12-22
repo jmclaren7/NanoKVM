@@ -65,7 +65,7 @@ func TestHeartbeatTimeoutReleasesManualLease(t *testing.T) {
 
 	switchDone := make(chan error, 1)
 	go func() {
-		switchDone <- control.SwitchToPicoclaw(nil)
+		switchDone <- control.SwitchOff(nil)
 	}()
 
 	select {
@@ -76,8 +76,8 @@ func TestHeartbeatTimeoutReleasesManualLease(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("heartbeat timeout did not release the manual control lease")
 	}
-	if got := control.Current(); got != controlmode.ModePicoclaw {
-		t.Fatalf("mode = %q, want picoclaw", got)
+	if got := control.Current(); got != controlmode.ModeOff {
+		t.Fatalf("mode = %q, want off", got)
 	}
 
 	select {

@@ -130,19 +130,6 @@ func (s *Service) ResetHid(c *gin.Context) {
 	log.Debugf("reset hid success")
 }
 
-func (s *Service) RecoverUSB(c *gin.Context) {
-	var rsp proto.Response
-
-	if err := ResetUSBPHY(); err != nil {
-		log.Errorf("failed to recover usb: %v", err)
-		rsp.ErrRsp(c, -1, "failed to recover usb")
-		return
-	}
-
-	rsp.OkRsp(c)
-	log.Debugf("recover usb success")
-}
-
 func ResetUSBPHY() error {
 	h := GetHid()
 	h.Lock()

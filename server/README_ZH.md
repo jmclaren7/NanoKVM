@@ -75,11 +75,11 @@ NanoKVM 使用两种设备级角色：
 | 被控机 | `power`、`medium.attach` |
 | 介质库（本设备） | `library.read`、`library.write` |
 | 本设备 | `terminal`、`device`、`network`、`update` |
-| 服务 | `mcp`、`tailscale`、`ai` |
+| 服务 | `mcp`、`tailscale` |
 
 蕴含关系只在权限目录里声明一次，并由服务端在应答任何请求前解析：`console.control` 蕴含
 `console.view`，`medium.attach` 与 `library.write` 都蕴含 `library.read`；而控制项位于控制台菜单里的
-权限——`power`、`device`、`network`、`update`、`mcp`、`tailscale`、`ai`——同样蕴含 `console.view`，
+权限——`power`、`device`、`network`、`update`、`mcp`、`tailscale`——同样蕴含 `console.view`，
 因为控制台之外没有任何页面渲染它们。由此得到几个行为：
 
 - 账户可以完全没有控制台权限。此时 Web 界面会落到一个提示页，列出该账户可用的页面
@@ -94,7 +94,7 @@ NanoKVM 使用两种设备级角色：
   和一块网卡交给被控机，因此都归 `device`。只有拥有 `device` 权限的账户开启虚拟磁盘后，才能挂载
   镜像；磁盘未开启时存储页面会给出提示。
 
-以下四项权限的实际范围比名称更大，等同于完整的设备控制权；权限目录只有两个风险等级，`warn`
+以下三项权限的实际范围比名称更大，等同于完整的设备控制权；权限目录只有两个风险等级，`warn`
 专用于它们，账户编辑器会做标记并在保存前按名称列出：
 
 - `terminal`：即 root shell（与 SSH 相同），并可运行已保存的脚本和开机自启脚本。
@@ -102,7 +102,6 @@ NanoKVM 使用两种设备级角色：
   Key 仍然有效。任何会让账户失去该权限的操作（撤销、降级、禁用或删除），账户编辑器都会警告并提供「重新生成
   Key」选项（默认勾选）；重新生成会断开所有 MCP 客户端直到换用新 Key，管理员选择保留则自行承担副本仍有效的风险。
   API 通过 `rotateMcpKey` 传递该选择（更新时放在请求体，删除时放在查询参数），不带它就不会轮换。
-- `ai`：通过本地回环接口操作设备，不受其他权限限制。
 - `update`：安装固件与应用更新包。离线包只校验上传者自己提供的校验和，安装它即等于以 root 运行代码。
 
 `device` 不做该标记：它仍在本账户被授予的设置范围内，但会改变设备对所有人生效的行为，

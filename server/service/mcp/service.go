@@ -1,8 +1,6 @@
 package mcpservice
 
 import (
-	"errors"
-
 	"NanoKVM-Server/proto"
 	"NanoKVM-Server/service/controlmode"
 	"NanoKVM-Server/service/hid"
@@ -13,24 +11,11 @@ import (
 )
 
 type Service struct {
-	control               *controlmode.Manager
-	preemptPicoclawLeases func() error
-	stopPicoclawForMCP    func() error
-	releaseHID            func() error
-	onControlChange       func(controlmode.Status)
+	control    *controlmode.Manager
+	releaseHID func() error
 }
 
 func NewService(control *controlmode.Manager, releaseHID func() error) *Service {
-	return NewServiceWithPreempt(control, nil, nil, releaseHID, nil)
-}
-
-func NewServiceWithPreempt(
-	control *controlmode.Manager,
-	preemptPicoclawLeases func() error,
-	stopPicoclawForMCP func() error,
-	releaseHID func() error,
-	onControlChange func(controlmode.Status),
-) *Service {
 	if control == nil {
 		control = controlmode.GetManager()
 	}
@@ -38,11 +23,8 @@ func NewServiceWithPreempt(
 		releaseHID = hid.ReleaseAllHIDState
 	}
 	return &Service{
-		control:               control,
-		preemptPicoclawLeases: preemptPicoclawLeases,
-		stopPicoclawForMCP:    stopPicoclawForMCP,
-		releaseHID:            releaseHID,
-		onControlChange:       onControlChange,
+		control:    control,
+		releaseHID: releaseHID,
 	}
 }
 
@@ -82,32 +64,13 @@ func (s *Service) SetConfig(c *gin.Context) {
 		inputcontrol.GetCoordinator().CancelMCP()
 		return nil
 	}
-	preemptForEnable := func() error {
-		if err := cancelMCP(); err != nil {
-			return err
-		}
-		if s.preemptPicoclawLeases != nil {
-			return s.preemptPicoclawLeases()
-		}
-		return nil
-	}
-	cleanupForEnable := func() error {
-		var errs []error
-		if s.stopPicoclawForMCP != nil {
-			errs = append(errs, s.stopPicoclawForMCP())
-		}
-		if s.releaseHID != nil {
-			errs = append(errs, s.releaseHID())
-		}
-		return errors.Join(errs...)
-	}
 	if *req.Enabled {
 		cfg, err = updateConfig(ensureAPIKey)
 		if err == nil {
 			err = s.control.SwitchWithCleanup(
 				controlmode.ModeMCP,
-				preemptForEnable,
-				cleanupForEnable,
+				cancelMCP,
+				s.releaseHID,
 			)
 		}
 	} else {
@@ -131,9 +94,6 @@ func (s *Service) SetConfig(c *gin.Context) {
 		log.Errorf("failed to load AI control mode: %v", err)
 		rsp.ErrRsp(c, -2, "operation failed: "+err.Error())
 		return
-	}
-	if s.onControlChange != nil {
-		s.onControlChange(status)
 	}
 
 	rsp.OkRspWithData(c, mcpConfigResponse(cfg, status))

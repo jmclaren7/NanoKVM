@@ -266,8 +266,6 @@ func channelsForPermissions(permissions []authn.Permission) []string {
 			channels = append(channels, middleware.SessionChannelConsole)
 		case authn.PermTerminal:
 			channels = append(channels, middleware.SessionChannelTerminal)
-		case authn.PermAi:
-			channels = append(channels, middleware.SessionChannelAi)
 		}
 	}
 	return channels
