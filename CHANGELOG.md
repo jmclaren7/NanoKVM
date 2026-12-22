@@ -1,3 +1,14 @@
+## Unreleased (fork)
+
+### Removed
+
+* Removed PicoClaw, the on-device AI agent: its chat sidebar, its service and API, the `ai` permission and its files in the device package. The MCP server stays
+
+### Upgrade Notes
+
+* The update stops PicoClaw and deletes everything it stored on the device: the program, its settings, the model API keys, the chat history and the screenshots. This cannot be undone, so copy anything you want to keep from `/root/.picoclaw` first
+* Deleting an API key from the device does not cancel it. If others could reach the device, revoke the key with the model provider
+
 ## 2.5.4 (2026-11-10)
 
 ### Features
