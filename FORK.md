@@ -6,6 +6,10 @@ what was changed, why, and how to carry each change across an upstream sync.
 
 If a change to the fork is not recorded here, it is not finished.
 
+The fork is NanoKVM firmware without the on-device AI agent, with security fixes
+and current dependencies, that updates from its own GitHub Releases instead of
+upstream's servers.
+
 ## Goals
 
 1. **Remove AI features.** The on-device AI agent (PicoClaw) and everything that
@@ -34,9 +38,10 @@ from upstream further than the goals above require.
 | --- | --- |
 | Upstream | `https://github.com/sipeed/NanoKVM` (`main`) |
 | Fork | `https://github.com/jmclaren7/NanoKVM` (`main`) |
-| Current upstream base | `4e247e4` — `fix(deps): bump vulnerable dependencies to patched releases` (2026-12-14) |
-| Picked since that base | `30acbd7` — `fix(web): prevent auto calibration from cropping dark desktops` (2026-12-21) |
-| Upstream last reviewed | 2026-12-22, up to `30acbd7` |
+| Current upstream base | `432e850` — `ci: new pack image` (2026-12-22) |
+| Last rebase | 2026-12-25, from `4e247e4` onto `432e8505082d8df0ab6effc385692e67c1bd7d35` |
+| Picked since that base | none |
+| Upstream last reviewed | 2026-12-25, up to `432e850` |
 
 The fork's `main` is always *upstream `main` plus the fork's commits on top*,
 apart from upstream commits picked between two rebases, which are listed above.
@@ -253,13 +258,20 @@ Entry template:
   - Deleted: `.github/workflows/issue-tracker.yml`.
   - Added: `.github/workflows/checks.yml`, `scripts/ci/go-test.sh`,
     `scripts/ci/libkvm_stub.c`.
-  - Edited: `.github/workflows/package.yml`, `release.yml`, `create-tag.yml`.
+  - Kept, with edits: `.github/workflows/package.yml`, `release.yml`,
+    `create-tag.yml`. Deleted: upstream's `full-image.yml`.
+  - Edited: `scripts/README.md`.
 - **Carrying it forward:**
   - Delete `issue-tracker.yml` again if upstream changes it.
+  - Upstream deleted `create-tag.yml`, `package.yml` and `release.yml` in
+    `432e850`, so since the 2026-12-25 rebase they are fork additions and no
+    longer conflict. This commit also deletes upstream's `full-image.yml`,
+    which publishes a `canary` release on every push to `main`; F-008 adds the
+    fork's own file of that name.
+  - `scripts/README.md` describes these workflows. On conflict keep the fork's
+    version.
   - When upstream changes `server/include/kvm_vision.h`, update
     `scripts/ci/libkvm_stub.c` to match; the compiler reports any mismatch.
-  - The edits to the three upstream workflows are comments, messages and one
-    `if:` condition. On conflict, take upstream's version and re-apply them.
 - **Verify:** the Checks workflow is green on a pull request; `ls
   .github/workflows` lists exactly the six files in the Workflows table.
 
@@ -413,8 +425,8 @@ Entry template:
   - The script can go once no device moves to the fork from a build that had
     PicoClaw.
 - **Verify:** `git grep -il picoclaw` lists only `CHANGELOG.md`, `FORK.md`,
-  `kvmapp/system/remove-picoclaw.sh`, `system_init.cpp`, and
-  `controlmode/manager.go` with its test. On a device that ran PicoClaw, after
+  `kvmapp/system/remove-picoclaw.sh`, `scripts/verify-image.sh`,
+  `system_init.cpp`, and `controlmode/manager.go` with its test. On a device that ran PicoClaw, after
   an update, `pidof picoclaw` prints nothing and `/root/.picoclaw` is gone.
 
 ### F-008 — Flashable SD card image
@@ -449,14 +461,29 @@ Entry template:
 - **Left as is:** what the SDK puts in the base system, including its bundled
   `frpc` 0.59.0 and Tailscale 1.80.2, and the root password (issue #8).
 - **Carrying it forward:**
-  - The rebase onto `432e850` conflicts on `full-image.yml`. Keep the fork's
-    file, and keep `create-tag.yml`, `package.yml` and `release.yml`, which that
-    commit deletes. Then look through upstream's version for fixes to the build
-    steps.
+  - The fork's `full-image.yml` replaces upstream's, which the F-003 commit
+    deletes. When upstream changes its file, delete it again in that commit,
+    then look through the change for fixes to the build steps. Upstream's
+    version at `432e850` was checked on 2026-12-25.
   - To update the base system, review the SDK's `NanoKVM` branch from `SDK_SHA`
     onwards, then change `SDK_SHA`. The pull request builds a test image.
 - **Verify:** a run of the workflow is green and its artifact holds an
   `.img.xz`; flashed to a card, the device boots and reports the version.
+
+## Superseded changes
+
+Fork changes that were dropped because upstream now delivers the same thing.
+
+| Fork change | Replaced by | Dropped |
+| --- | --- | --- |
+| Cherry-pick of the auto-calibration fix (#41). Its commit now only edits `FORK.md`. | Upstream `30acbd7`, the commit it was picked from | 2026-12-25 |
+
+## Undocumented changes
+
+Differences from upstream found during a rebase that had no entry in the change
+register.
+
+- 2026-12-25: none.
 
 ## Backlog
 
