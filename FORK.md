@@ -128,8 +128,12 @@ A picked commit is upstream's change, so it gets no change-register entry.
 - Versions must only go up. The device refuses an online update to a lower
   version, and the settings page offers an update only when the release is
   newer than what is installed. Offline update can still install any version.
-- A stock device moves to the fork by offline update of a fork package. After
-  that it follows the fork's releases.
+- A stock device moves to the fork by offline update of a fork package, or by
+  flashing a fork image. After that it follows the fork's releases.
+- To get a flashable SD card image: run **NanoKVM Full Image** with a version
+  and, for a release, its tag as `ref`. The image is an artifact of that run. It
+  is not attached to the GitHub Release, whose promotion step accepts only the
+  three package files.
 - Release tags must point at commits on `main`. Rebasing `main` onto upstream
   leaves older tags outside it, so publish or promote a tag before the next
   rebase, not after.
@@ -142,6 +146,7 @@ A picked commit is upstream's change, so it gets no change-register entry.
 | --- | --- | --- |
 | Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`. Fork addition. |
 | NanoKVM Package (`package.yml`) | pull requests that touch code, manual | Full riscv64 package build. Publishes nothing. |
+| NanoKVM Full Image (`full-image.yml`) | manual, pull requests that touch the image build | Builds the package, then a flashable `.img.xz` with it. Publishes nothing. Fork version of upstream's workflow. |
 | Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder` used by the package build. |
 | NanoKVM Create Tag (`create-tag.yml`) | manual | Creates the annotated release tag. |
 | NanoKVM Release (`release.yml`) | manual | Publishes or promotes a GitHub Release. |
@@ -256,7 +261,7 @@ Entry template:
   - The edits to the three upstream workflows are comments, messages and one
     `if:` condition. On conflict, take upstream's version and re-apply them.
 - **Verify:** the Checks workflow is green on a pull request; `ls
-  .github/workflows` lists exactly the five files in the Workflows table.
+  .github/workflows` lists exactly the six files in the Workflows table.
 
 ### F-004 — Go toolchain, dependency updates and vulnerability scanning
 
@@ -410,6 +415,47 @@ Entry template:
   `kvmapp/system/remove-picoclaw.sh`, `system_init.cpp`, and
   `controlmode/manager.go` with its test. On a device that ran PicoClaw, after
   an update, `pidof picoclaw` prints nothing and `/root/.picoclaw` is gone.
+
+### F-008 — Flashable SD card image
+
+- **Issue:** #46
+- **Status:** done. Not yet tried on a device.
+- **Why:** the fork could only be installed over a running system. Upstream
+  added an image build in `432e850` (2026-12-22), but it publishes a `canary`
+  release on every push to `main` and replaces the package, tag and release
+  workflows that the fork's updates depend on.
+- **What:**
+  - The NanoKVM Full Image workflow calls the package workflow, builds the base
+    system from Sipeed's SDK and merges the package into it with the SDK's
+    `kvm/merge_nanokvm_app.sh`.
+  - It runs only by hand and on pull requests that change the image build, and
+    publishes nothing.
+  - The SDK is pinned to a commit and the vendor's toolchain to a SHA-256.
+    Upstream follows a branch and does not check the download.
+  - The base system is cached per SDK commit. Upstream's other caches (ccache,
+    buildroot downloads, apt) are left out.
+  - `scripts/verify-image.sh` checks the finished image. Beyond upstream's
+    checks, it requires that PicoClaw is absent and that the server can be
+    loaded: Ubuntu's `riscv64-linux-gnu-strip` damages it and reports success,
+    so merging must use the vendor's `strip`.
+  - The package workflow's concurrency group includes the calling workflow, so
+    that a pull request's package build and image build do not cancel each
+    other.
+- **Touches:**
+  - Added: `.github/workflows/full-image.yml`, `scripts/verify-image.sh`.
+  - Edited: `.github/workflows/package.yml` (the concurrency group),
+    `scripts/README.md`.
+- **Left as is:** what the SDK puts in the base system, including its bundled
+  `frpc` 0.59.0 and Tailscale 1.80.2, and the root password (issue #8).
+- **Carrying it forward:**
+  - The rebase onto `432e850` conflicts on `full-image.yml`. Keep the fork's
+    file, and keep `create-tag.yml`, `package.yml` and `release.yml`, which that
+    commit deletes. Then look through upstream's version for fixes to the build
+    steps.
+  - To update the base system, review the SDK's `NanoKVM` branch from `SDK_SHA`
+    onwards, then change `SDK_SHA`. The pull request builds a test image.
+- **Verify:** a run of the workflow is green and its artifact holds an
+  `.img.xz`; flashed to a card, the device boots and reports the version.
 
 ## Backlog
 

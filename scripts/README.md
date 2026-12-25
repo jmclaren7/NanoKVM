@@ -10,6 +10,7 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `compare-release.sh` | Diffs a freshly built package against the currently published one. Informational. |
 | `verify-release-assets.sh` | Checks the three GitHub Release assets before publishing or promotion. |
 | `verify-release-tag.sh` | Requires an annotated numeric tag whose commit is on `main`. |
+| `verify-image.sh` | Checks the contents of a finished SD card image. |
 
 ## What the updater expects
 
@@ -80,6 +81,14 @@ Devices take online updates from the assets of the GitHub Release marked
   and offers it to every device running this fork from then on.
 - The device refuses an online update to a version lower than the one
   installed, so release versions must only go up.
+
+## Building a flashable image
+
+The package updates a device that already runs NanoKVM. For a blank SD card, run
+the **NanoKVM Full Image** workflow. It builds the same package, merges it into a
+base system built from Sipeed's SDK, and uploads
+`<date>_NanoKVM_<version>.img.xz` as an Actions artifact. Building the
+base system takes 1.5 to 2 hours; later runs reuse it from the cache.
 
 ## Where each file in the package comes from
 

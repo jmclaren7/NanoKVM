@@ -1,0 +1,273 @@
+name: NanoKVM Full Image
+
+# Builds a flashable SD card image (NanoKVM Cube and PCIe, SG2002) of this fork:
+#
+#   1. package - the application package, built by the NanoKVM Package workflow.
+#   2. image   - the base system, built from Sipeed's SDK, with that package
+#                merged into it by the SDK's own script.
+#
+# Building the base system takes 1.5 to 2 hours. The result depends only on
+# SDK_SHA, so it is cached and later runs skip that step. GitHub drops a cache
+# that has not been used for 7 days, and a pull request's cache is not visible
+# to main.
+#
+# This workflow does NOT publish anything. The image is an Actions artifact.
+#
+# Adapted from upstream's workflow of the same name; see F-008 in FORK.md.
+
+on:
+  # Only changes to the image build itself: a run is too slow for every change.
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/full-image.yml
+      - scripts/verify-image.sh
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, e.g. 2.6.0
+        required: true
+        type: string
+      ref:
+        description: Tag or full commit SHA to build (empty uses the selected branch)
+        required: false
+        default: ''
+        type: string
+      rebuild_base:
+        description: Rebuild the base system even if it is cached
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: full-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # The NanoKVM branch of the SDK on 2026-12-08. To update, set this to a newer
+  # commit of that branch after reviewing what changed.
+  SDK_REPOSITORY: sipeed/LicheeRV-Nano-Build
+  SDK_SHA: 20e95c97c346fc18cca91f1b5fd12d64cedcda15
+  # The vendor's cross toolchain, which the SDK does not include.
+  HOST_TOOLS_URL: https://sophon-file.sophon.cn/sophon-prod-s3/drive/23/03/07/16/host-tools.tar.gz
+  HOST_TOOLS_SHA256: ff9a58e8e192b20ea42e1d729c42d2219523209706cb3f0cf134582f6c70f805
+
+jobs:
+  package:
+    name: Build application package
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ inputs.ref || github.sha }}
+      # Pull requests ignore this and get 0.<PR number>.<run number>.
+      version: ${{ inputs.version || '0.0.0' }}
+
+  image:
+    name: Build SD card image
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+
+    steps:
+      - name: Checkout image tooling
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download application package
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.package.outputs.artifact_name }}
+          path: package
+
+      - name: Verify and unpack application package
+        run: |
+          ./scripts/verify-release-assets.sh package "$VERSION"
+          mkdir -p app-root/kvmapp
+          tar -xzf "package/nanokvm_${VERSION}.tar.gz" \
+            -C app-root/kvmapp --strip-components=1
+
+      - name: Checkout SDK
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SDK_REPOSITORY }}
+          ref: ${{ env.SDK_SHA }}
+          path: sdk
+          persist-credentials: false
+
+      - name: Restore base system
+        id: base
+        if: ${{ !inputs.rebuild_base }}
+        uses: actions/cache/restore@v4
+        with:
+          path: base-image
+          key: base-image-v1-${{ env.SDK_SHA }}
+
+      - name: Free up disk space
+        if: steps.base.outputs.cache-hit != 'true'
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/.ghcup \
+            /usr/local/share/boost /usr/local/share/powershell
+          sudo docker image prune -af
+          df -h /
+
+      # libfuse2 runs the SDK's fuse2fs and mtools reads the boot partition.
+      - name: Install merge dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfuse2t64 mtools
+
+      # Upstream's list, kept as it is so the two are easy to compare.
+      - name: Install base system build dependencies
+        if: steps.base.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y \
+            android-libext4-utils android-sdk-libsparse-utils asciinema \
+            autoconf automake autotools-dev bc debootstrap bison \
+            build-essential bzr ccache ca-certificates chrpath ckermit cmake \
+            cpio cpp-riscv64-linux-gnu crossbuild-essential-riscv64 cscope \
+            curl cvs debianutils device-tree-compiler diffstat dosfstools \
+            erofs-utils fakechroot fakeroot fatcat file flex gettext \
+            g++-riscv64-linux-gnu gawk gcc-riscv64-linux-gnu \
+            gcc-riscv64-unknown-elf genext2fs git help2man iputils-ping jq \
+            libacl1 libasan8-riscv64-cross libatomic1-riscv64-cross \
+            libc6-dbg-riscv64-cross libc6-dev-riscv64-cross libconfuse-dev \
+            libfuse2t64 liblz4-tool libncurses-dev libncurses5-dev \
+            libsdl1.2-dev libssl-dev libtool-bin locales make mercurial \
+            mesa-common-dev mmdebstrap mtools neovim ninja-build \
+            openssh-server openssl parallel parted \
+            picolibc-riscv64-unknown-elf pkg-config proot python3 python3-dev \
+            python3-flake8 python3-git python3-jinja2 python3-magic \
+            python3-nose2 python3-pexpect python3-pip python3-pytest \
+            python3-subunit rsync scons shellcheck socat squashfs-tools ssh \
+            ssh-client subversion tclsh texinfo tree unzip wget xz-utils zstd
+
+      - name: Restore cross toolchain
+        uses: actions/cache@v4
+        with:
+          path: host-tools.tar.gz
+          key: host-tools-${{ env.HOST_TOOLS_SHA256 }}
+
+      # Merging needs this too: the SDK script strips the server with it, and
+      # Ubuntu's riscv64 strip damages that binary (see verify-image.sh).
+      - name: Set up cross toolchain
+        run: |
+          if [ ! -f host-tools.tar.gz ]; then
+            curl -fsSL --retry 3 -o host-tools.tar.gz "$HOST_TOOLS_URL"
+          fi
+          echo "$HOST_TOOLS_SHA256  host-tools.tar.gz" | sha256sum --check
+          tar -xzf host-tools.tar.gz -C sdk
+
+      - name: Build base system
+        if: steps.base.outputs.cache-hit != 'true'
+        working-directory: sdk
+        run: |
+          export CMAKE_POLICY_VERSION_MINIMUM=3.5
+          source build/cvisetup.sh
+          defconfig sg2002_licheervnano_sd
+          set -o pipefail
+          # Source downloads fail now and then. A second build_all continues
+          # where the first one stopped.
+          build_all 2>&1 | tee ../build_all.log || {
+            echo "::warning::build_all failed once, retrying"
+            build_all 2>&1 | tee -a ../build_all.log
+          }
+
+      - name: Stage base system
+        if: steps.base.outputs.cache-hit != 'true'
+        run: |
+          mapfile -t images < <(find sdk/install/soc_sg2002_licheervnano_sd/images \
+            -maxdepth 1 -type f -name '*.img')
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "::error::expected one base image, found ${#images[@]}"
+            exit 1
+          fi
+          mkdir -p base-image
+          mv "${images[0]}" base-image/base.img
+          df -h /
+
+      - name: Save base system
+        if: steps.base.outputs.cache-hit != 'true'
+        # A second save for the same SDK commit is refused, which is harmless.
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: base-image
+          key: base-image-v1-${{ env.SDK_SHA }}
+
+      - name: Merge application into base system
+        run: |
+          set -o pipefail
+          IMAGE="$(date -u +%Y%m%d)_NanoKVM_${VERSION}.img"
+          mkdir -p dist
+          bash sdk/kvm/merge_nanokvm_app.sh \
+            -i "$PWD/base-image/base.img" \
+            -a "$PWD/app-root" \
+            -o "$PWD/dist/$IMAGE" 2>&1 | tee merge.log
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Verify image
+        run: ./scripts/verify-image.sh "dist/$IMAGE" "$VERSION"
+
+      - name: Compress image and write provenance
+        env:
+          BASE_SOURCE: ${{ steps.base.outputs.cache-hit == 'true' && 'cache' || 'built' }}
+        run: |
+          cd dist
+          xz -T0 -6 "$IMAGE"
+          sha256sum "$IMAGE.xz" > "$IMAGE.xz.sha256"
+          {
+            cat ../package/BUILD_INFO.txt
+            echo "image=$IMAGE.xz"
+            echo "image_sha256_hex=$(cut -d' ' -f1 "$IMAGE.xz.sha256")"
+            echo "sdk_repository=$SDK_REPOSITORY"
+            echo "sdk_sha=$SDK_SHA"
+            echo "base_system=$BASE_SOURCE"
+          } > BUILD_INFO.txt
+          ls -l
+
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: nanokvm-image-${{ env.VERSION }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: dist
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nanokvm-image-logs-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: |
+            build_all.log
+            merge.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Summary
+        run: |
+          {
+            echo "### $IMAGE.xz"
+            echo
+            echo '```text'
+            cat dist/BUILD_INFO.txt
+            echo '```'
+            echo
+            echo 'Download the nanokvm-image artifact and unzip it. Flash the'
+            echo '.img.xz file inside with balenaEtcher, without unpacking it further.'
+            echo 'Flashing erases the card, including all settings of the device.'
+            echo
+            echo 'SSH is off until it is enabled in the web UI. Nothing was published.'
+          } >> "$GITHUB_STEP_SUMMARY"
