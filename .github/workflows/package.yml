@@ -50,7 +50,9 @@ on:
         value: ${{ jobs.package.outputs.version }}
 
 concurrency:
-  group: package-${{ github.event.pull_request.number || inputs.ref || github.ref }}
+  # A called workflow shares this group's name space with the workflow itself, so
+  # the caller's name keeps a pull request's own build and image build apart.
+  group: package-${{ github.workflow }}-${{ github.event.pull_request.number || inputs.ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
