@@ -7,6 +7,9 @@ name: Builder Image
 # The image is deliberately not rebuilt on every push: it only carries the
 # toolchain. Release builds re-sync support/sg2002/additional into MaixCDK and
 # recompile from the checked-out source, so a slightly stale image is harmless.
+#
+# Package builds do not use a new image until its digest is in
+# scripts/builder-image.txt. The summary of a run gives the line to put there.
 
 on:
   workflow_dispatch:
@@ -24,7 +27,7 @@ concurrency:
 jobs:
   build:
     name: Build and publish nanokvm-builder
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 240
     permissions:
       contents: read
@@ -32,7 +35,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Free up disk space
         run: |
@@ -81,9 +84,11 @@ jobs:
           # entrypoint gosu's to the caller's ids, so bake in the ids the
           # release job will actually run as. Otherwise the SDK tree belongs to
           # 1000 and syncing components into it fails with permission denied.
+          # The label lets the package workflow notice an outdated image.
           docker build \
             --build-arg DOCKER_UID="$(id -u)" \
             --build-arg DOCKER_GID="$(id -g)" \
+            --label "nanokvm.docker-tree=$(git rev-parse HEAD:docker)" \
             --tag "${{ steps.image.outputs.ref }}:latest" \
             --tag "${{ steps.image.outputs.ref }}:${{ github.sha }}" \
             --file docker/Dockerfile \
@@ -97,13 +102,13 @@ jobs:
           docker run --rm -i "${{ steps.image.outputs.ref }}:latest" patchelf --version
 
       - name: Push image
+        id: push
         env:
           IMAGE_REF: ${{ steps.image.outputs.ref }}
           SHA: ${{ github.sha }}
         run: |
           # ghcr.io occasionally times out; a retry is cheaper than rebuilding.
-          # Push the immutable sha tag first so a failure there cannot leave
-          # :latest — which the package and full-image workflows pull — already moved.
+          # Push the sha tag first so a failure there cannot leave :latest moved.
           for tag in "$SHA" latest; do
             ok=0
             for attempt in 1 2 3; do
@@ -119,6 +124,9 @@ jobs:
               exit 1
             fi
           done
+          pin=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE_REF:$SHA")
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
+          echo "::notice::Package builds use this image once scripts/builder-image.txt contains $pin"
 
       - name: Summary
         run: |
@@ -128,5 +136,12 @@ jobs:
             echo '```'
             echo "${{ steps.image.outputs.ref }}:latest"
             echo "${{ steps.image.outputs.ref }}:${{ github.sha }}"
+            echo '```'
+            echo
+            echo 'Package builds do not use it yet. To switch them, open a pull request'
+            echo 'that puts this line in scripts/builder-image.txt:'
+            echo
+            echo '```'
+            echo "${{ steps.push.outputs.pin }}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

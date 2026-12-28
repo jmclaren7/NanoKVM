@@ -1,6 +1,5 @@
 Dockerfile
 !server/go.mod
-server/go.sum
 server/NanoKVM-Server
 web
 
