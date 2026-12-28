@@ -1,8 +1,9 @@
 name: Checks
 
 # Fast checks for every pull request: Go vet and tests for the server, lint and
-# build for the web UI, and known-vulnerability scans of both. The full riscv64
-# package build is the separate NanoKVM Package workflow.
+# build for the web UI, known-vulnerability scans of both, and what the repository
+# may contain. The full riscv64 package build is the separate NanoKVM Package
+# workflow.
 
 on:
   pull_request:
@@ -20,6 +21,20 @@ permissions:
   contents: read
 
 jobs:
+  contents:
+    name: Repository contents
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Removed features stay removed
+        run: ./scripts/ci/check-removed.sh
+
   server:
     name: Server (go vet, go test)
     runs-on: ubuntu-latest

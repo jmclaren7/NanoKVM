@@ -90,7 +90,9 @@ After the rebase:
 
 1. Walk the whole change register and confirm every entry still holds. Upstream
    can reintroduce something the fork removed without causing a conflict (for
-   example, a new file that references PicoClaw).
+   example, a new file that references PicoClaw). Run
+   `scripts/ci/check-removed.sh` before pushing: it finds PicoClaw anywhere in
+   the tree.
 2. Review what upstream added since the previous base
    (`git log <old-base>..upstream/main`) for new AI features, new network
    endpoints, new outbound connections, and new prebuilt binaries. File issues
@@ -149,7 +151,7 @@ A picked commit is upstream's change, so it gets no change-register entry.
 
 | Workflow | Runs on | Purpose |
 | --- | --- | --- |
-| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`. Fork addition. |
+| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and a check that PicoClaw stays removed. Fork addition. |
 | NanoKVM Package (`package.yml`) | pull requests that touch code, manual | Full riscv64 package build. Publishes nothing. |
 | NanoKVM Full Image (`full-image.yml`) | manual, pull requests that touch the image build | Builds the package, then a flashable `.img.xz` with it. Publishes nothing. Fork version of upstream's workflow. |
 | Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder` used by the package build. |
@@ -424,9 +426,8 @@ Entry template:
     script: a stock device that moves to the fork may have them.
   - The script can go once no device moves to the fork from a build that had
     PicoClaw.
-- **Verify:** `git grep -il picoclaw` lists only `CHANGELOG.md`, `FORK.md`,
-  `kvmapp/system/remove-picoclaw.sh`, `scripts/verify-image.sh`,
-  `system_init.cpp`, and `controlmode/manager.go` with its test. On a device that ran PicoClaw, after
+- **Verify:** `scripts/ci/check-removed.sh` passes; it lists the files that may
+  still name PicoClaw. On a device that ran PicoClaw, after
   an update, `pidof picoclaw` prints nothing and `/root/.picoclaw` is gone.
 
 ### F-008 — Flashable SD card image
@@ -513,6 +514,18 @@ Entry template:
     extractor with the same checks instead of restoring the files.
 - **Verify:** `scripts/ci/go-test.sh ./service/extensions/...` passes, and
   `grep -rn "tailscale_latest\|UnTarGz" server` finds nothing.
+
+### F-010 — Check that PicoClaw stays removed
+
+- **Issue:** #6
+- **Status:** done
+- **Why:** an upstream sync can bring PicoClaw back without a conflict, for example in a new file.
+- **What:** `scripts/ci/check-removed.sh` fails when PicoClaw is named in the path or contents of a tracked file that is not on its list. The list holds the number of lines each file may have. The "Repository contents" job of the Checks workflow runs it.
+- **Touches:**
+  - Added: `scripts/ci/check-removed.sh`.
+  - Edited: `.github/workflows/checks.yml` (one job and the header comment).
+- **Carrying it forward:** no upstream file is touched. When the check fails after a sync, follow the notes in F-005 to F-007. Change the list only for an intended use, together with the "Verify" step of F-007.
+- **Verify:** `scripts/ci/check-removed.sh` passes, and fails after `echo picoclaw > x && git add x`.
 
 ## Superseded changes
 
