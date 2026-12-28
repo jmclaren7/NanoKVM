@@ -19,6 +19,9 @@
 * The login page no longer shows the default web and SSH passwords
 * Wi-Fi names and passwords are checked before they are saved, and can no longer add lines to the Wi-Fi configuration. The password can also be entered as a 64-digit hex key
 * Wi-Fi passwords on the device are readable by root only, and the plaintext copy in the generated configuration is gone
+* The password of the Wi-Fi setup access point is now 12 random characters. The setup page locks after 10 wrong passwords, and setup mode ends by itself after 10 minutes
+* The Wi-Fi setup page only works for devices connected to the setup access point, no longer from the wired network
+* The setup access point uses WPA2 with AES only
 
 ### Changed
 

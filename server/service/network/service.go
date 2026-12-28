@@ -1,7 +1,9 @@
 package network
 
-type Service struct{}
+type Service struct {
+	setup *setupAccess
+}
 
 func NewService() *Service {
-	return &Service{}
+	return &Service{setup: newSetupAccess()}
 }

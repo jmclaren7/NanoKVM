@@ -89,30 +89,78 @@ void kvm_wifi_web_config_process()
 	}
 }
 
+// The key is the WPA2 passphrase of the setup access point and the login of the
+// setup page. People also type it from the OLED, so it leaves out 0, 1, I and O,
+// and it has no lower case because the small OLED font has none.
+static bool generate_ap_key(char *key)
+{
+	static const char symbols[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+	static_assert(sizeof(symbols) - 1 == 32, "a random byte must map evenly to the symbols");
+	uint8_t random[WIFI_AP_KEY_LEN];
+
+	int fd = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
+	if(fd < 0) return false;
+	const bool complete = read(fd, random, sizeof(random)) == (ssize_t)sizeof(random);
+	close(fd);
+	if(!complete) return false;
+
+	for(int i = 0; i < WIFI_AP_KEY_LEN; i++) key[i] = symbols[random[i] % 32];
+	key[WIFI_AP_KEY_LEN] = '\0';
+	return true;
+}
+
+static bool save_ap_key(const char *key)
+{
+	int fd = open("/kvmapp/kvm/ap.pass", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+	if(fd < 0) return false;
+	// The mode above only applies to a new file.
+	bool saved = fchmod(fd, 0600) == 0 && write(fd, key, WIFI_AP_KEY_LEN) == WIFI_AP_KEY_LEN;
+	if(close(fd) != 0) saved = false;
+	return saved;
+}
+
+// Setup mode must not stay on after the owner walked away. This follows the flag
+// that S30wifi sets while the access point is on, so it also ends setup mode that
+// was left on by an earlier run of this program.
+void kvm_wifi_setup_timeout(void)
+{
+	static time_t started = -1;
+	struct timespec now;
+
+	if(access("/tmp/wifiap", F_OK) != 0){
+		started = -1;
+		return;
+	}
+	// The wall clock can jump when the time is synchronized.
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	if(started < 0) started = now.tv_sec;
+	if(now.tv_sec - started < WIFI_SETUP_TIMEOUT_S) return;
+
+	printf("[kvms]Wi-Fi setup timed out\n");
+	system("/etc/init.d/S30wifi restart");
+	started = -1;
+	kvm_sys_state.wifi_config_process = -1;
+	if(kvm_sys_state.page == 1){
+		kvm_sys_state.page = 0;
+		kvm_sys_state.sub_page = 0;
+	}
+}
+
 void kvm_wifi_config_process()
 {	
-	int temp;
-	char ran_num;
-	static char cmd[70];
 	switch(kvm_sys_state.wifi_config_process){
 		case -1:
 			// printf("[kvms]Not in the process of configuring WiFi\n");
 			break;
 		case 0: // 启动wifi
-			srand((unsigned)time::time_ms());
-			for(temp = 0; temp < 4; temp++){
-				do{
-					ran_num = (char)rand()%10 + '0';
-					if(temp == 0) break;
-				} while (ran_num == kvm_sys_state.wifi_ap_pass[(temp-1)*2]);
-				kvm_sys_state.wifi_ap_pass[temp*2] = ran_num;
-				kvm_sys_state.wifi_ap_pass[temp*2+1] = ran_num;
+			if(!generate_ap_key(kvm_sys_state.wifi_ap_pass) || !save_ap_key(kvm_sys_state.wifi_ap_pass)){
+				printf("[kvms]failed to create the Wi-Fi setup key\n");
+				kvm_sys_state.wifi_config_process = -1;
+				kvm_sys_state.page = 0;
+				kvm_sys_state.sub_page = 0;
+				break;
 			}
-			kvm_sys_state.wifi_ap_pass[8] = '\0';
-
-			sprintf(cmd, "echo %s > /kvmapp/kvm/ap.pass", kvm_sys_state.wifi_ap_pass);
 			system("echo NanoKVM > /kvmapp/kvm/ap.ssid");
-			system(cmd);
 			system("/etc/init.d/S30wifi ap");
 
 			kvm_sys_state.wifi_config_process = 1;

@@ -384,13 +384,19 @@ uint8_t show_which_page()
 	return 0;
 }
 
-void show_text_wifi_config(char *ap_ssid)
+void show_text_wifi_config(char *ap_pass)
 {
+	// A row holds 10 characters of the large font, so the key takes two.
+	const int half = WIFI_AP_KEY_LEN / 2;
+	char first[half + 1] = {0};
+	memcpy(first, ap_pass, half);
+
 	OLED_Clear();
-	OLED_ShowString(0, 0, "SSID:", 8);
-	OLED_ShowString_AlignRight(63, 1, "NanoKVM", 8);
-	OLED_ShowString(0, 2, "PASS:", 8);
-	OLED_ShowString_AlignRight(63, 3, ap_ssid, 8);
+	OLED_ShowString(0, 0, "SSID:", 4);
+	OLED_ShowString_AlignRight(63, 0, "NanoKVM", 8);
+	OLED_ShowString(0, 1, "PASS:", 8);
+	OLED_ShowString_AlignRight(63, 2, first, 8);
+	OLED_ShowString_AlignRight(63, 3, ap_pass + half, 8);
 }
 
 void show_wifi_config_ip(void)
@@ -398,14 +404,12 @@ void show_wifi_config_ip(void)
 	OLED_Clear();
 	get_ip_addr(WiFi_IP);
 	OLED_ShowString(1, 0, "Config URL", 8);
-	OLED_ShowString_AlignRight(63, 1, "----------------", 4);
 	// OLED_ShowString_AlignRight(63, 2, (char*)kvm_sys_state.wifi_addr, 4);
 	static char wifi_addr_with_path[30];
-	static char wifi_addr_with_key[30];
 	sprintf(wifi_addr_with_path, "%s/#/", kvm_sys_state.wifi_addr);
-	sprintf(wifi_addr_with_key, "WIFI?P=%s", kvm_sys_state.wifi_ap_pass);
-	OLED_ShowString_AlignRight(63, 2, wifi_addr_with_path, 4);
-	OLED_ShowString_AlignRight(63, 3, wifi_addr_with_key, 4);
+	OLED_ShowString_AlignRight(63, 1, wifi_addr_with_path, 4);
+	OLED_ShowString_AlignRight(63, 2, "WIFI?P=", 4);
+	OLED_ShowString_AlignRight(63, 3, kvm_sys_state.wifi_ap_pass, 4);
 }
 
 void show_wifi_config_QR(void)

@@ -7,8 +7,8 @@ import { useSearchParams } from 'react-router-dom';
 import * as api from '@/api/network.ts';
 import { Head } from '@/components/head.tsx';
 
-type State = '' | 'loading' | 'success' | 'failed' | 'invalid' | 'denied';
-type VerifyState = '' | 'failed' | 'denied';
+type State = '' | 'loading' | 'success' | 'failed' | 'invalid' | 'denied' | 'locked';
+type VerifyState = '' | 'failed' | 'denied' | 'locked';
 
 export const Wifi = () => {
   const { t } = useTranslation();
@@ -38,7 +38,16 @@ export const Wifi = () => {
         setApPassword(password);
         setIsAuthenticated(true);
       } else {
-        setVerifyState(rsp?.code === -1 ? 'denied' : 'failed');
+        switch (rsp?.code) {
+          case -1:
+            setVerifyState('denied');
+            break;
+          case -5:
+            setVerifyState('locked');
+            break;
+          default:
+            setVerifyState('failed');
+        }
       }
     } catch (err) {
       console.error(err);
@@ -68,6 +77,9 @@ export const Wifi = () => {
         case -1:
         case -4:
           setState('denied');
+          return;
+        case -5:
+          setState('locked');
           return;
         case -2:
           setState('invalid');
@@ -118,6 +130,9 @@ export const Wifi = () => {
             )}
             {verifyState === 'denied' && (
               <span className="text-sm text-red-500">{t('wifi.invalidMode')}</span>
+            )}
+            {verifyState === 'locked' && (
+              <span className="text-sm text-red-500">{t('wifi.ap.locked')}</span>
             )}
           </div>
         </div>
@@ -176,6 +191,9 @@ export const Wifi = () => {
           {state === 'failed' && <span className="text-sm text-red-500">{t('wifi.failed')} </span>}
           {state === 'invalid' && (
             <span className="text-sm text-red-500">{t('wifi.invalidCredentials')}</span>
+          )}
+          {state === 'locked' && (
+            <span className="text-sm text-red-500">{t('wifi.ap.locked')}</span>
           )}
           {state === 'denied' && (
             <div className="flex flex-col items-center space-y-5">

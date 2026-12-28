@@ -159,6 +159,7 @@ void* thread_sys_handle(void * arg)
 		} else if(kvm_sys_state.page == 1){
 			kvm_wifi_config_process();
 		}
+		kvm_wifi_setup_timeout();
 
 		time::sleep_ms(STATE_DELAY);
 		auto_remove_temp_watchdog();

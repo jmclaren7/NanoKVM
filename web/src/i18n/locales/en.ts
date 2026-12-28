@@ -52,13 +52,15 @@ const en = {
       invalidCredentials:
         'The network name must be 1 to 32 bytes long, and the password 8 to 63 characters or 64 hex digits.',
       invalidMode:
-        'The current mode does not support network setup. Please go to your device and enable Wi-Fi configuration mode.',
+        'Network setup is not available here. Enable Wi-Fi configuration mode on the device and connect to its access point first.',
       confirmBtn: 'Ok',
       finishBtn: 'Finished',
       ap: {
         authTitle: 'Authentication Required',
         authDescription: 'Please enter the AP password to continue',
         authFailed: 'Invalid AP password',
+        locked:
+          'Too many wrong passwords. Hold the button on the device to leave Wi-Fi configuration mode, then hold it again to start it with a new password.',
         passPlaceholder: 'AP password',
         verifyBtn: 'Verify'
       }

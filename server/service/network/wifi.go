@@ -1,7 +1,6 @@
 package network
 
 import (
-	"crypto/subtle"
 	"fmt"
 	"os"
 	"os/exec"
@@ -57,19 +56,7 @@ func (s *Service) ConnectWifiNoAuth(c *gin.Context) {
 	var req proto.ConnectWifiReq
 	var rsp proto.Response
 
-	// Check Wi-Fi configuration mode
-	if !isSupported() || !isAPMode() {
-		time.Sleep(2 * time.Second)
-		rsp.ErrRsp(c, -1, "invalid mode")
-		return
-	}
-
-	// Verify AP Password
-	apKey := c.GetHeader("X-AP-Key")
-	expectedPass := getApPassword()
-	if apKey == "" || expectedPass == "" || subtle.ConstantTimeCompare([]byte(apKey), []byte(expectedPass)) != 1 {
-		time.Sleep(2 * time.Second)
-		rsp.ErrRsp(c, -4, "unauthorized")
+	if !s.setup.authorize(c) {
 		return
 	}
 
@@ -98,17 +85,7 @@ func (s *Service) ConnectWifiNoAuth(c *gin.Context) {
 func (s *Service) VerifyApLogin(c *gin.Context) {
 	var rsp proto.Response
 
-	if !isSupported() || !isAPMode() {
-		time.Sleep(2 * time.Second)
-		rsp.ErrRsp(c, -1, "invalid mode")
-		return
-	}
-
-	apKey := c.GetHeader("X-AP-Key")
-	expectedPass := getApPassword()
-	if apKey == "" || expectedPass == "" || subtle.ConstantTimeCompare([]byte(apKey), []byte(expectedPass)) != 1 {
-		time.Sleep(2 * time.Second)
-		rsp.ErrRsp(c, -4, "unauthorized")
+	if !s.setup.authorize(c) {
 		return
 	}
 
