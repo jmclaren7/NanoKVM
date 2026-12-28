@@ -1203,6 +1203,7 @@ Entry template:
   - Package builds use the builder image named by digest in `scripts/builder-image.txt`, read from the commit being built.
   - `docker/Dockerfile` pins its base image, Ubuntu archive snapshot, cross toolchain, MaixCDK commit and Python packages, and checks Go modules against `go.sum`.
   - Exact Node and pnpm versions, and GitHub Actions pinned by commit.
+  - A commit from before the pins takes them from the commit that the package workflow runs on.
   - The builder image carries the git tree hash of `docker/` as the label `nanokvm.docker-tree`. The package workflow warns when it differs from the commit being built.
 - **Touches:**
   - Added: `scripts/builder-image.txt`, `docker/requirements.txt`, `docker/requirements-build.txt`, `web/.node-version`.

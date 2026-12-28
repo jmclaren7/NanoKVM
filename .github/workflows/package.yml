@@ -135,6 +135,19 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           df -h /
 
+      # A commit from before the pins has none and takes those of the commit that
+      # this workflow runs on.
+      - name: Fill in missing pins
+        run: |
+          for file in web/.node-version scripts/builder-image.txt; do
+            [ -f "$file" ] || git show "$GITHUB_SHA:$file" > "$file"
+          done
+          if ! jq -e .packageManager web/package.json > /dev/null; then
+            PNPM=$(git show "$GITHUB_SHA:web/package.json" | jq -er .packageManager)
+            PACKAGE_JSON=$(jq --arg pnpm "$PNPM" '.packageManager = $pnpm' web/package.json)
+            printf '%s\n' "$PACKAGE_JSON" > web/package.json
+          fi
+
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:

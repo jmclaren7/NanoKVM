@@ -104,6 +104,10 @@ Two things are not pinned. GitHub updates the software on its runners, which
 includes the `tar` and `gzip` that pack the release. The Full Image workflow
 installs its build tools from Ubuntu's live archive.
 
+A commit from before these pins can still be built, for example with the `ref` of
+the Full Image workflow. Its builder image, Node and pnpm are then the ones of the
+branch that the workflow is started on.
+
 To raise pnpm, run `corepack use pnpm@<version>` in `web/`. It writes the version
 together with its hash.
 
