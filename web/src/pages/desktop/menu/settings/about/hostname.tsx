@@ -6,6 +6,9 @@ import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/vm.ts';
 
+// The server accepts the same names: one RFC 1123 label.
+const HOSTNAME_PATTERN = /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+
 export const Hostname = ({ editable = false }: { editable?: boolean }) => {
   const { t } = useTranslation();
 
@@ -14,6 +17,7 @@ export const Hostname = ({ editable = false }: { editable?: boolean }) => {
 
   const [editState, setEditState] = useState<'' | 'editing' | 'edited'>('');
   const [input, setInput] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     getHostname();
@@ -36,29 +40,39 @@ export const Hostname = ({ editable = false }: { editable?: boolean }) => {
 
   function showInput() {
     setInput(hostname);
+    setError('');
     setEditState('editing');
   }
 
   function update() {
-    if (input === hostname) {
+    const name = input.trim();
+    if (name === hostname) {
       setEditState('');
+      return;
+    }
+
+    if (!HOSTNAME_PATTERN.test(name)) {
+      setError(t('settings.about.hostnameInvalid'));
       return;
     }
 
     if (isLoading) return;
     setIsLoading(true);
+    setError('');
 
     api
-      .setHostname(input)
+      .setHostname(name)
       .then((rsp) => {
         if (rsp.code !== 0) {
           console.log(rsp.msg);
+          setError(t('settings.about.hostnameFailed'));
           return;
         }
 
-        setHostname(input);
+        setHostname(name);
         setEditState('edited');
       })
+      .catch(() => setError(t('settings.about.hostnameFailed')))
       .finally(() => {
         setIsLoading(false);
       });
@@ -75,7 +89,11 @@ export const Hostname = ({ editable = false }: { editable?: boolean }) => {
               disabled={isLoading}
               style={{ width: 150 }}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              status={error ? 'error' : undefined}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setError('');
+              }}
             />
             <Button size="small" icon={<CheckOutlined />} onClick={update} />
             <Button size="small" icon={<CloseOutlined />} onClick={() => setEditState('')} />
@@ -94,6 +112,10 @@ export const Hostname = ({ editable = false }: { editable?: boolean }) => {
           </div>
         )}
       </div>
+
+      {editState === 'editing' && error && (
+        <div className="flex w-full justify-end text-xs text-red-500">{error}</div>
+      )}
 
       {editState === 'edited' && (
         <div className="flex w-full justify-end text-xs text-green-500">
