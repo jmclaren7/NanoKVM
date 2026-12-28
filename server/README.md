@@ -46,9 +46,9 @@ logger:
 # Authentication & Security
 authentication: enable              # Whether to enable identity verification for HTTP API and Web endpoints. Options are `enable` or `disable`. Default is `enable`. Highly recommended to leave this enabled for internet-facing devices!
 jwt:
-   secretKey: ""                    # The secret key used to sign and verify JWT Tokens. If left empty, a random key will be generated automatically on startup
-   refreshTokenDuration: 2678400    # The token refresh duration threshold in seconds before forcing a re-login. Default is `2678400` (~31 days)
-   revokeTokensOnLogout: true       # Whether logout invalidates all sessions belonging to that user. Other users are never logged out. Setting this to false only clears the browser cookie and is not recommended. Default is `true`
+   secretKey: ""                    # The secret key used to sign and verify JWT Tokens. If left empty, a random key will be generated automatically on startup. Older releases could store that generated key here when the terminal session limit was saved. If you did not set it yourself, empty it
+   refreshTokenDuration: 604800     # How long a login lasts, in seconds, even while it is in use. Default is `604800` (7 days). `2678400`, the default that older releases wrote into this file, also means 7 days; for about 31 days, use `2678401`
+   idleTimeout: 86400               # Ends a login that was not used for this many seconds. An open console, video stream or terminal counts as use. `0` turns it off. Default is `86400` (24 hours)
 security:
    loginLockoutDuration: 300        # How long (in seconds) an address is refused after reaching the failure limit. An IPv6 /64 network counts as one address. `0`, which older releases wrote into this file, means the default of `300`. A negative value turns off this limit and the one per account
    loginMaxFailures: 5              # The number of failed logins in a row allowed per address. An account accepts twice as many from all addresses together, then one attempt at a time with a delay that grows up to 30 seconds. Default is `5`

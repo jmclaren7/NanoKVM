@@ -37,7 +37,7 @@ func (s *Service) SetLeaderKey(c *gin.Context) {
 	}
 
 	rsp.OkRsp(c)
-	log.Debugf("set leader key: %s", req.Key)
+	log.Debug("set leader key")
 }
 
 func (s *Service) GetLeaderKey(c *gin.Context) {

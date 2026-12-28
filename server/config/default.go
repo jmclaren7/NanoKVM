@@ -19,8 +19,8 @@ var defaultConfig = &Config{
 	},
 	JWT: JWT{
 		SecretKey:            "",
-		RefreshTokenDuration: 2678400,
-		RevokeTokensOnLogout: true,
+		RefreshTokenDuration: defaultTokenLifetime,
+		IdleTimeout:          defaultIdleTimeout,
 	},
 	Stun: "stun.l.google.com:19302",
 	Turn: Turn{
@@ -45,14 +45,7 @@ func checkDefaultValue() {
 	instance.Terminal.MaxSessions = min(instance.Terminal.MaxSessions, TerminalSessionsCeiling)
 	storeMaxTerminalSessions(instance.Terminal.MaxSessions)
 
-	if instance.JWT.SecretKey == "" {
-		instance.JWT.SecretKey = generateRandomSecretKey()
-		instance.JWT.RevokeTokensOnLogout = true
-	}
-
-	if instance.JWT.RefreshTokenDuration == 0 {
-		instance.JWT.RefreshTokenDuration = 2678400
-	}
+	setJWTDefaults(&instance.JWT, viper.IsSet("jwt.idleTimeout"))
 
 	if instance.Stun == "" {
 		instance.Stun = "stun.l.google.com:19302"

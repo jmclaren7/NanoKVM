@@ -399,6 +399,5 @@ func (h *Hid) writeHID(device hidDevice, data []byte) error {
 		}
 	}
 
-	log.Debugf("write to %s: %v", device.path, data)
 	return nil
 }

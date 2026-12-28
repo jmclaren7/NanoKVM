@@ -45,7 +45,9 @@ type Cert struct {
 type JWT struct {
 	SecretKey            string `yaml:"secretKey"`
 	RefreshTokenDuration uint64 `yaml:"refreshTokenDuration"`
-	RevokeTokensOnLogout bool   `yaml:"revokeTokensOnLogout"`
+	IdleTimeout          int64  `yaml:"idleTimeout"`
+	// Has no effect: logout always revokes. Older files still contain it.
+	RevokeTokensOnLogout bool `yaml:"revokeTokensOnLogout,omitempty"`
 }
 
 type Turn struct {

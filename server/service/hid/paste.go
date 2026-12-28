@@ -219,7 +219,7 @@ func (s *Service) Paste(c *gin.Context) {
 		}
 		key, ok := charMapLocal[char]
 		if !ok {
-			log.Debugf("unknown key '%c' (rune: %d)", char, char)
+			log.Debug("paste skipped a character without a key")
 			continue
 		}
 

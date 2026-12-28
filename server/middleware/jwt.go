@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"net/http"
 	"time"
@@ -62,6 +63,13 @@ func CheckToken() gin.HandlerFunc {
 			c.Next()
 			return
 		}
+
+		requestDone, ok := activeLogins.begin(token.ID, config.GetInstance().JWT.IdleTimeout)
+		if !ok {
+			abortUnauthorized(c)
+			return
+		}
+		defer requestDone()
 
 		requestContext, cancel := context.WithCancel(c.Request.Context())
 		sessionHandle := newSessionHandle()
@@ -228,13 +236,19 @@ func GenerateJWT(username string, tokenVersion uint64) (string, error) {
 		Username:     username,
 		TokenVersion: tokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        rand.Text(),
 			Subject:   username,
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(expireDuration)),
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString([]byte(conf.JWT.SecretKey))
+	signed, err := token.SignedString([]byte(conf.JWT.SecretKey))
+	if err != nil {
+		return "", err
+	}
+	activeLogins.add(claims.ID, conf.JWT.IdleTimeout)
+	return signed, nil
 }
 
 func ParseJWT(jwtToken string) (*Token, error) {
@@ -256,7 +270,7 @@ func ParseJWT(jwtToken string) (*Token, error) {
 		return nil, err
 	}
 	claims, ok := parsed.Claims.(*Token)
-	if !ok || !parsed.Valid || claims.Username == "" || claims.Subject != claims.Username || claims.TokenVersion == 0 {
+	if !ok || !parsed.Valid || claims.Username == "" || claims.Subject != claims.Username || claims.TokenVersion == 0 || claims.ID == "" {
 		return nil, errors.New("invalid token claims")
 	}
 	return claims, nil

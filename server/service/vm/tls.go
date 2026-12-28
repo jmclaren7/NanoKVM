@@ -44,33 +44,9 @@ func enableTls() error {
 		return err
 	}
 
-	conf, err := config.Read()
-	if err != nil {
-		return err
-	}
-
-	conf.Proto = "https"
-	conf.Cert.Crt = "/etc/kvm/server.crt"
-	conf.Cert.Key = "/etc/kvm/server.key"
-
-	if err := config.Write(conf); err != nil {
-		return err
-	}
-
-	return nil
+	return config.EnableTLS("/etc/kvm/server.crt", "/etc/kvm/server.key")
 }
 
 func disableTls() error {
-	conf, err := config.Read()
-	if err != nil {
-		return err
-	}
-
-	conf.Proto = "http"
-
-	if err := config.Write(conf); err != nil {
-		return err
-	}
-
-	return nil
+	return config.DisableTLS()
 }
