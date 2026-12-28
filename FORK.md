@@ -699,6 +699,29 @@ Entry template:
 - **Verify:** `go test ./service/download/` passes in `server/`;
   `grep -rn "http.DefaultClient" server/service/download` finds nothing.
 
+### F-016 — MJPEG frames written only by the request handler
+
+- **Issue:** #25
+- **Status:** done. Not yet tried on a device.
+- **Why:** one goroutine wrote every frame into every viewer's response. It could write into a response whose handler
+  had returned, and a viewer that stopped reading stalled the stream for all.
+- **What:**
+  - Each viewer has a queue of one frame that keeps the newest. The streamer only offers frames to it and never waits.
+  - The handler writes from its queue until the request ends.
+  - A viewer that takes no data for 10 seconds is dropped. The deadline restarts every 64 KB and is off between frames,
+    because HTTP/2 enforces it while the stream is idle.
+- **Touches:**
+  - Added: `server/service/stream/mjpeg/viewer.go`, `viewer_test.go`.
+  - Edited: `server/service/stream/mjpeg/mjpeg.go` (the end of `Connect`), `streamer.go` (the client type, the send
+    loop, a `run` field so that tests can replace the capture; `writeFrame` removed).
+- **Carrying it forward:**
+  - If upstream changes `writeFrame` or the multipart format, make the change in `viewer.go`.
+  - Viewers use a frame after `VideoFrame.Release`. That is safe only while `KvmVision.acquireFrame` copies the data
+    into Go memory (`C.GoBytes`). If upstream stops copying, copy the frame once in `streamFrames`.
+  - A frozen HTTP/2 connection is closed by `WriteByteTimeout` on the HTTPS server (#22), not by this change.
+- **Verify:** `scripts/ci/go-test.sh -race ./service/stream/mjpeg/` passes, and `grep -n gin
+  server/service/stream/mjpeg/streamer.go` finds nothing.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.
