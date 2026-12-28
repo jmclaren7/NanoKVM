@@ -16,6 +16,7 @@
 #   server/NanoKVM-Server           riscv64 server binary
 #   kvmapp/kvm_system/kvm_system    kvm_system daemon
 #   kvmapp/server/dl_lib/           release link inputs, libkvm.so and libkvm_mmf.so
+#   tools/nanokvm_update_edid/nanokvm_update_edid  EDID maintenance tool
 #   web/dist/                       built frontend
 #
 # Usage: scripts/package.sh <version>
@@ -72,6 +73,8 @@ require_riscv64() {
 
 require_file "$ROOT/server/NanoKVM-Server" "run: make release-build"
 require_file "$ROOT/kvmapp/kvm_system/kvm_system" "run: make support"
+EDID_TOOL="$ROOT/tools/nanokvm_update_edid/nanokvm_update_edid"
+require_file "$EDID_TOOL" "run: make release-build"
 require_file "$ROOT/web/dist/index.html" "run: make web"
 for name in boot.sd lontium_hdmi.ko soph_mipi_rx.ko; do
     firmware="$ROOT/kvmapp/system/firmware/$name"
@@ -86,6 +89,7 @@ require_file "$ROOT/kvmapp/server/dl_lib/libkvm_mmf.so" "run: make release-build
 
 require_riscv64 "$ROOT/server/NanoKVM-Server"
 require_riscv64 "$ROOT/kvmapp/kvm_system/kvm_system"
+require_riscv64 "$EDID_TOOL"
 require_riscv64 "$ROOT/kvmapp/server/dl_lib/libkvm.so"
 require_riscv64 "$ROOT/kvmapp/server/dl_lib/libkvm_mmf.so"
 
@@ -155,7 +159,7 @@ cp -a "$ROOT/web/dist/." "$STAGE/server/web/"
 
 # 6. EDID helper built with its matching maintenance/init protocol.
 mkdir -p "$STAGE/system/tool"
-cp -a "$ROOT/tools/nanokvm_update_edid/nanokvm_update_edid" "$STAGE/system/tool/"
+cp -a "$EDID_TOOL" "$STAGE/system/tool/"
 cp -a "$ROOT/tools/nanokvm_update_edid/E21_NanoKVM.bin" "$STAGE/system/tool/"
 
 # 7. Default runtime state read by common.GetScreen() on first boot.

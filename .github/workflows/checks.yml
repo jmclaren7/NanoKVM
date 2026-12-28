@@ -35,6 +35,9 @@ jobs:
       - name: Removed features stay removed
         run: ./scripts/ci/check-removed.sh
 
+      - name: Prebuilt binaries match docs/prebuilt-binaries.md
+        run: ./scripts/ci/check-binaries.py
+
   server:
     name: Server (go vet, go test)
     runs-on: ubuntu-latest
