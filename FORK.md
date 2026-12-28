@@ -835,6 +835,26 @@ Entry template:
   password page, opening `/#/terminal` leads back to it, and `GET /api/vm/info`
   with that session answers 403.
 
+### F-020 — Validated Wi-Fi credentials and a safe supplicant configuration
+
+- **Issue:** #18
+- **Status:** done. Not yet tried on a device.
+- **Why:** an SSID with a line break could add lines to a configuration file read by a root daemon, also from the login-free setup page, and the passphrase was stored world-readable.
+- **What:**
+  - The server checks the SSID (1 to 32 bytes, no control characters) and the password (8 to 63 bytes without control characters, or 64 hex digits) before it writes anything.
+  - `S30wifi` writes the SSID as hex and only the key derived by `wpa_passphrase`. It is the only place that generates the configuration, because it runs before the server and takes unchecked files from `/boot`.
+  - Credential files, `/etc/wpa_supplicant.conf`, `/etc/hostapd.conf` and `/kvmapp/kvm/ap.pass` are mode 0600. `S30wifi` fixes existing files whenever it runs, and the install migration calls `S30wifi permissions`.
+  - The two Wi-Fi forms show which values are allowed.
+- **Touches:**
+  - Added: `server/service/network/wifi_credentials.go`, `wifi_credentials_test.go`, `wifi_script_test.go`.
+  - Edited: `kvmapp/system/init.d/S30wifi`; `server/service/network/wifi.go`; `support/sg2002/kvm_system/main/lib/system_init/system_init.cpp` (one call); `web/src/pages/wifi/index.tsx`; `web/src/pages/desktop/menu/settings/network/wifi.tsx`; `web/src/i18n/locales/en.ts` (one string).
+- **Left as is:** open networks, which upstream does not support either.
+- **Carrying it forward:**
+  - If upstream changes how `S30wifi` starts wpa_supplicant, keep `gen_wpa_supplicant_conf` and `write_private`, and never copy the SSID or passphrase into the file.
+  - The script must keep accepting every credential that worked before: a device that is only reachable over Wi-Fi has to reconnect after an update. Do not make it as strict as the server.
+  - `S30wifi` needs `hexdump` from BusyBox, which `S10uuid` uses too.
+- **Verify:** `scripts/ci/go-test.sh ./service/network/` passes. On a device, `ls -l /etc/kvm/wifi.* /etc/wpa_supplicant.conf` shows `-rw-------`, and the configuration has a hex SSID and no `#psk` line.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

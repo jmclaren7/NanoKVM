@@ -79,6 +79,11 @@ func (s *Service) ConnectWifiNoAuth(c *gin.Context) {
 		return
 	}
 
+	if err := validateWiFiCredentials(req.Ssid, req.Password); err != nil {
+		rsp.ErrRsp(c, -2, err.Error())
+		return
+	}
+
 	if err := connect(req.Ssid, req.Password); err != nil {
 		rsp.ErrRsp(c, -3, "failed to connect wifi")
 		return
@@ -116,6 +121,11 @@ func (s *Service) ConnectWifi(c *gin.Context) {
 
 	if err := proto.ParseFormRequest(c, &req); err != nil {
 		rsp.ErrRsp(c, -1, "invalid parameters")
+		return
+	}
+
+	if err := validateWiFiCredentials(req.Ssid, req.Password); err != nil {
+		rsp.ErrRsp(c, -1, err.Error())
 		return
 	}
 
@@ -166,12 +176,12 @@ func (s *Service) DisconnectWifi(c *gin.Context) {
 }
 
 func connect(ssid string, password string) error {
-	if err := os.WriteFile(WiFiSSID, []byte(ssid), 0o644); err != nil {
+	if err := writeCredentialFile(WiFiSSID, ssid); err != nil {
 		log.Errorf("failed to save wifi ssid: %s", err)
 		return err
 	}
 
-	if err := os.WriteFile(WiFiPasswd, []byte(password), 0o644); err != nil {
+	if err := writeCredentialFile(WiFiPasswd, password); err != nil {
 		log.Errorf("failed to save wifi password: %s", err)
 		return err
 	}

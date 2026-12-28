@@ -56,7 +56,9 @@ export const Wifi = () => {
       const rsp = await api.connectWifi(ssid, password);
       if (rsp.code !== 0) {
         console.log(rsp.msg);
-        setMessage(t('settings.network.wifi.failed'));
+        setMessage(
+          rsp.code === -1 ? t('wifi.invalidCredentials') : t('settings.network.wifi.failed')
+        );
         getWiFi();
         return;
       }

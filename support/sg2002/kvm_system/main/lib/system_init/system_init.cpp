@@ -75,6 +75,8 @@ AppInitResult new_app_init(void)
 	system("rm -f /etc/init.d/S02udisk");
 	if(!init_command("/kvmapp/system/install-init-scripts.sh S00kmod S01fs S02kvmapp S03usbdev "
 	                 "S10uuid S15kvmhwd S16lontium S30eth S50sshd S30wifi")) return APP_INIT_FAILED;
+	// Do not leave Wi-Fi secrets from older versions readable until the next boot.
+	system("/etc/init.d/S30wifi permissions");
 	
 	// if exit /etc/init.d/S98tailscaled then cp -f /kvmapp/system/init.d/S98tailscaled /etc/init.d/
 	if(access("/etc/init.d/S98tailscaled", F_OK) == 0){

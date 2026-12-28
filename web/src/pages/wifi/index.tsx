@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import * as api from '@/api/network.ts';
 import { Head } from '@/components/head.tsx';
 
-type State = '' | 'loading' | 'success' | 'failed' | 'denied';
+type State = '' | 'loading' | 'success' | 'failed' | 'invalid' | 'denied';
 type VerifyState = '' | 'failed' | 'denied';
 
 export const Wifi = () => {
@@ -70,6 +70,8 @@ export const Wifi = () => {
           setState('denied');
           return;
         case -2:
+          setState('invalid');
+          return;
         case -3:
           setState('failed');
           return;
@@ -172,6 +174,9 @@ export const Wifi = () => {
           )}
 
           {state === 'failed' && <span className="text-sm text-red-500">{t('wifi.failed')} </span>}
+          {state === 'invalid' && (
+            <span className="text-sm text-red-500">{t('wifi.invalidCredentials')}</span>
+          )}
           {state === 'denied' && (
             <div className="flex flex-col items-center space-y-5">
               <span className="text-sm text-red-500">{t('wifi.invalidMode')} </span>
