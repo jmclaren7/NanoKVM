@@ -25,6 +25,8 @@ type Principal struct {
 	Username    string
 	Role        authn.Role
 	Permissions []authn.Permission
+	// MustChangePassword limits the session to the routes of the password step.
+	MustChangePassword bool
 }
 
 // Has reports whether the principal effectively holds the permission.
@@ -47,6 +49,10 @@ func CheckToken() gin.HandlerFunc {
 		principal, token, ok := authenticate(c)
 		if !ok {
 			abortUnauthorized(c)
+			return
+		}
+		if principal.MustChangePassword && !isPasswordChangeRoute(c) {
+			abortPasswordChangeRequired(c)
 			return
 		}
 
@@ -81,13 +87,19 @@ func CheckToken() gin.HandlerFunc {
 				abortUnauthorized(c)
 				return
 			}
+			if user.MustChangePassword {
+				unregister()
+				cancel()
+				abortPasswordChangeRequired(c)
+				return
+			}
 			principal.Role = user.Role
 			principal.Permissions = authn.EffectivePermissions(user)
 			c.Set(principalContextKey, principal)
 		}
 
 		timer := time.AfterFunc(time.Until(token.ExpiresAt.Time), cancel)
-		go watchSessionState(requestContext, cancel, principal.Username, token.TokenVersion, sessionRecheckDelay)
+		go watchSessionState(requestContext, cancel, principal, token.TokenVersion, sessionRecheckDelay)
 		defer func() {
 			timer.Stop()
 			unregister()
@@ -98,7 +110,10 @@ func CheckToken() gin.HandlerFunc {
 	}
 }
 
-func watchSessionState(ctx context.Context, cancel context.CancelFunc, username string, tokenVersion uint64, interval time.Duration) {
+// watchSessionState ends a request once its session is revoked, or once its
+// account has to change its password. A request that started under that
+// limitation is one of the routes the password step needs, so it may finish.
+func watchSessionState(ctx context.Context, cancel context.CancelFunc, principal Principal, tokenVersion uint64, interval time.Duration) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
@@ -106,7 +121,8 @@ func watchSessionState(ctx context.Context, cancel context.CancelFunc, username 
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if _, err := authn.DefaultStore.ValidateToken(username, tokenVersion); err != nil {
+			user, err := authn.DefaultStore.ValidateToken(principal.Username, tokenVersion)
+			if err != nil || (user.MustChangePassword && !principal.MustChangePassword) {
 				cancel()
 				return
 			}
@@ -189,6 +205,8 @@ func authenticate(c *gin.Context) (Principal, *Token, bool) {
 		Username:    user.Username,
 		Role:        user.Role,
 		Permissions: authn.EffectivePermissions(user),
+
+		MustChangePassword: user.MustChangePassword,
 	}, token, true
 }
 

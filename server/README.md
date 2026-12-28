@@ -140,6 +140,14 @@ Users must confirm their current password when changing it themselves; administr
 non-owner users from the account manager. Only the device owner can change the device owner's
 password, because that password is also synchronized to the Linux root account.
 
+A new or reset device has one account, `admin` with the password `admin`. The first login with it
+leads to a password change that cannot be skipped. Until it is done, a session of that account
+reaches only `GET /api/auth/account`, `GET` and `POST /api/auth/password` and
+`POST /api/auth/logout`. Every other route answers 403 with
+`{"code": -10, "msg": "password_change_required", "data": null}`, and `GET /api/auth/account`
+reports `mustChangePassword: true`. An account migrated from the single-user format is held to this
+only if its password is still `admin`. Passwords an administrator sets for other users are not.
+
 All authenticated sessions are backed by the current account state: every request is authorized
 against the account file, so a revoked grant stops working immediately without re-issuing a login.
 Disabling, deleting, or resetting the password of a user invalidates that user's HTTP and real-time

@@ -792,6 +792,49 @@ Entry template:
   `grep -rnE '"sh", *"-c"' server --include=*.go` finds nothing (only `wifi.go` until #18 is merged);
   `grep -n InitGoMemLimit server/main.go` finds the call.
 
+### F-019 — Forced password change for the default account
+
+- **Issue:** #7
+- **Status:** done. Not yet tried on a device.
+- **Why:** a new or reset device has the account `admin`/`admin`. Upstream only
+  showed a notification that could be dismissed, so anyone who reached the web
+  port had full admin rights, including a root terminal.
+- **What:**
+  - `CheckToken` refuses a session whose account has `MustChangePassword` set,
+    except on the routes in `passwordChangeRoutes`: account info, password
+    state, password change and logout. The answer is 403 with code `-10` and
+    message `password_change_required`.
+  - The re-read of the account for long-lived connections and the periodic
+    session recheck apply the same rule.
+  - `GET /api/auth/account` reports `mustChangePassword`. The web UI's
+    `ProtectedRoute` sends such an account to the password page, where "Cancel"
+    becomes "Logout".
+  - The dismissible notification and its "skip for three days" setting are gone.
+  - The login page no longer prints the default web and SSH credentials.
+- **Touches:**
+  - Added: `server/middleware/password_change.go`, and
+    `password_change_test.go` in `server/middleware`, `server/router` and
+    `server/service/auth`.
+  - Edited, in `server/`: `middleware/jwt.go`, `proto/auth.go`,
+    `service/auth/login.go`, `README.md`, `README_ZH.md`, and the tests
+    `middleware/jwt_test.go` and `service/auth/service_test.go`.
+  - Edited, in `web/src/`: `api/auth.ts`, `components/auth.tsx`,
+    `components/head.tsx`, `lib/localstorage.ts`, `pages/auth/login/tips.tsx`,
+    `pages/auth/password/index.tsx`, `pages/desktop/index.tsx`,
+    `pages/desktop/notification.tsx`.
+- **Carrying it forward:**
+  - A new route is covered as long as it uses `CheckToken`. The route table test
+    fails for one that does not. Add it to `loginFreeRoutes` there only if it is
+    meant to work without a login.
+  - Tests that log in as `admin`/`admin` and call other routes must set a
+    password first.
+  - The strings `auth.tips.reset3` and `auth.tips.reset4` are unused. They stay
+    in the locale files to avoid conflicts.
+- **Verify:** `scripts/ci/go-test.sh ./middleware/ ./router/ ./service/auth/`
+  passes. On a reset device, logging in with `admin`/`admin` leads to the
+  password page, opening `/#/terminal` leads back to it, and `GET /api/vm/info`
+  with that session answers 403.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

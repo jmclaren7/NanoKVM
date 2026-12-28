@@ -26,6 +26,10 @@ export const Password = () => {
     }
   }, [msg]);
 
+  // The server refuses everything but this step until the password is changed,
+  // so the only ways out are finishing it and logging out.
+  const isRequired = !!account.mustChangePassword;
+
   function changePassword(values: any) {
     if (values.password !== values.password2) {
       setMsg(t('auth.differentPassword'));
@@ -41,7 +45,7 @@ export const Password = () => {
           setMsg(
             rsp.code === invalidCurrentPasswordCode
               ? t('auth.invalidCurrentPassword')
-              : t('auth.error')
+              : `${t('auth.error')}: ${rsp.msg}`
           );
           return;
         }
@@ -58,12 +62,30 @@ export const Password = () => {
     window.location.replace('/');
   }
 
+  function logout() {
+    api
+      .logout()
+      .then((rsp: any) => {
+        if (rsp.code !== 0) {
+          setMsg(t('auth.error'));
+          return;
+        }
+
+        notifyAuthExpired();
+        navigate('/auth/login', { replace: true });
+      })
+      .catch(() => {
+        setMsg(t('auth.error'));
+      });
+  }
+
   return (
     <>
       <Head title={t('head.changePassword')} />
 
       <div className="flex h-screen w-screen flex-col items-center justify-center space-y-5">
         <h2 className="text-xl font-semibold text-neutral-100">{t('auth.changePassword')}</h2>
+        {isRequired && <div className="text-neutral-300">{t('auth.changePasswordDesc')}</div>}
 
         <Form
           style={{ minWidth: 300, maxWidth: 500 }}
@@ -118,8 +140,8 @@ export const Password = () => {
               <Button type="primary" htmlType="submit" className="w-1/2">
                 {t('auth.ok')}
               </Button>
-              <Button className="w-1/2" onClick={cancel}>
-                {t('auth.cancel')}
+              <Button className="w-1/2" onClick={isRequired ? logout : cancel}>
+                {isRequired ? t('settings.account.logoutBtn') : t('auth.cancel')}
               </Button>
             </div>
           </Form.Item>

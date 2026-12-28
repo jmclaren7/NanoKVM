@@ -24,6 +24,9 @@ func TestCheckTokenUsesLiveRoleAndVersion(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("default login: ok=%v err=%v", ok, err)
 	}
+	if admin, err = store.SetPassword("admin", "admin-password"); err != nil {
+		t.Fatal(err)
+	}
 	if err = store.Create("alice", "valid-password", authn.RoleUser); err != nil {
 		t.Fatal(err)
 	}
@@ -132,12 +135,15 @@ func TestAccountFileResetCancelsActiveSession(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("default login: ok=%v err=%v", ok, err)
 	}
+	if user, err = store.SetPassword("admin", "admin-password"); err != nil {
+		t.Fatal(err)
+	}
 	restore := useTestAuthStore(t, store)
 	defer restore()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go watchSessionState(ctx, cancel, user.Username, user.TokenVersion, 10*time.Millisecond)
+	go watchSessionState(ctx, cancel, Principal{Username: user.Username}, user.TokenVersion, 10*time.Millisecond)
 	if err = os.Remove(path); err != nil {
 		t.Fatal(err)
 	}

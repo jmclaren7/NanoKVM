@@ -25,6 +25,9 @@ func TestLoginCookieAndUserAuthorizationLifecycle(t *testing.T) {
 	store := authn.NewStore(filepath.Join(t.TempDir(), "pwd"))
 	restore := useTestStore(store)
 	defer restore()
+	if _, err := store.SetPassword("admin", "admin-password"); err != nil {
+		t.Fatal(err)
+	}
 
 	service := NewService()
 	router := gin.New()
@@ -37,7 +40,7 @@ func TestLoginCookieAndUserAuthorizationLifecycle(t *testing.T) {
 	admin.POST("/users", service.CreateUser)
 	admin.PUT("/users/:username", service.UpdateUser)
 
-	adminCookie := loginCookie(t, router, "admin", "admin")
+	adminCookie := loginCookie(t, router, "admin", "admin-password")
 	if !adminCookie.HttpOnly || adminCookie.SameSite != http.SameSiteStrictMode || adminCookie.Path != "/" {
 		t.Fatalf("unsafe session cookie: %+v", adminCookie)
 	}

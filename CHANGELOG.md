@@ -15,6 +15,8 @@
 * Login attempts no longer slow down session checks of users who are logged in, and no longer reveal which usernames exist.
 * Script and autostart names can no longer point outside their directory or be interpreted by a shell
 * Swap size, power button press time, memory limit, web title, Wake-on-LAN names and the terminal session limit only accept values in a fixed range
+* The default password has to be changed before the device can be used. Until then, a login with `admin`/`admin` can only change the password or log out, in the web UI and in the API
+* The login page no longer shows the default web and SSH passwords
 
 ### Changed
 
@@ -57,6 +59,8 @@
 * A program that logs in through the API can now receive code `-5` with `data.retryAfter` (seconds), also when it sends more than
   5 logins at the same time.
 * If you turned on the memory limit, or started Tailscale from the settings page (which turns it on at 75 MB), it now applies to the server after every restart
+* If the web password is still `admin`, the next visit after the update asks for a new one and nothing else works until it is set. As before, this also changes the root password used for SSH
+* Scripts that log in with `admin`/`admin` get a 403 with `"msg": "password_change_required"` until the password is changed. Update the password in the script afterwards
 
 ## 2.5.4 (2026-11-10)
 

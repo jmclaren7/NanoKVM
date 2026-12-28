@@ -41,6 +41,9 @@ export type Account = {
   role: UserRole;
   // The effective grants: the stored set plus everything it implies.
   permissions: Permission[];
+  // The server refuses every other request until this account has changed its
+  // password. Only the signed-in account carries it.
+  mustChangePassword?: boolean;
 };
 
 export type User = Account & {
@@ -65,10 +68,6 @@ export function getAccount() {
 
 export function changePassword(currentPassword: string, password: string) {
   return http.post('/api/auth/password', { currentPassword, password });
-}
-
-export function isPasswordUpdated() {
-  return http.get('/api/auth/password');
 }
 
 export function getUsers() {

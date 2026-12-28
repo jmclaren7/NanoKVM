@@ -15,6 +15,9 @@ type GetAccountRsp struct {
 	Username    string   `json:"username"`
 	Role        string   `json:"role"`
 	Permissions []string `json:"permissions"`
+	// MustChangePassword is set while the server refuses this account every
+	// route except the ones that change its password.
+	MustChangePassword bool `json:"mustChangePassword"`
 }
 
 type ChangePasswordReq struct {

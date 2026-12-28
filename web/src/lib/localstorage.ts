@@ -12,7 +12,6 @@ const MOUSE_SCROLL_INTERVAL_KEY = 'nano-kvm-mouse-scroll-interval';
 const SKIP_UPDATE_KEY = 'nano-kvm-check-update';
 const KEYBOARD_SYSTEM_KEY = 'nano-kvm-keyboard-system';
 const KEYBOARD_LANGUAGE_KEY = 'nano-kvm-keyboard-language';
-const SKIP_MODIFY_PASSWORD_KEY = 'nano-kvm-skip-modify-password';
 const MENU_DISABLED_ITEMS_KEY = 'nano-kvm-menu-disabled-items';
 const MENU_AUTO_HIDE_KEY = 'nano-kvm-menu-auto-hide';
 const KEYBOARD_LED_STATUS_VISIBLE_KEY = 'nano-kvm-keyboard-led-status-visible';
@@ -175,16 +174,6 @@ export function setKeyboardLanguage(language: string) {
 
 export function getKeyboardLanguage() {
   return localStorage.getItem(KEYBOARD_LANGUAGE_KEY);
-}
-
-export function setSkipModifyPassword(skip: boolean) {
-  const expiry = 3 * 24 * 60 * 60 * 1000; // 3 days
-  setWithExpiry(SKIP_MODIFY_PASSWORD_KEY, String(skip), expiry);
-}
-
-export function getSkipModifyPassword() {
-  const skip = getWithExpiry(SKIP_MODIFY_PASSWORD_KEY);
-  return skip === 'true';
 }
 
 export function setMenuDisabledItems(items: string[]) {

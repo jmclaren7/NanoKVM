@@ -10,7 +10,8 @@ function toAccount(data: any): Account {
   return {
     username: data.username,
     role: data.role === 'admin' ? 'admin' : 'user',
-    permissions: Array.isArray(data.permissions) ? data.permissions : []
+    permissions: Array.isArray(data.permissions) ? data.permissions : [],
+    mustChangePassword: data.mustChangePassword === true
   };
 }
 
@@ -40,6 +41,7 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
             previous &&
             previous.username === next.username &&
             previous.role === next.role &&
+            previous.mustChangePassword === next.mustChangePassword &&
             previous.permissions.join() === next.permissions.join()
           ) {
             return previous;
@@ -136,6 +138,11 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 
   if (!isAuthenticated || !account) {
     return <Navigate to={'/auth/login'} replace />;
+  }
+
+  // Every other page would only show requests the server refuses.
+  if (account.mustChangePassword && location.pathname !== '/auth/password') {
+    return <Navigate to={'/auth/password'} replace />;
   }
 
   return <AuthContext.Provider value={{ account, hasPermission }}>{children}</AuthContext.Provider>;

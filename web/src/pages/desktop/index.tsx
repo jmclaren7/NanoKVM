@@ -4,7 +4,6 @@ import { Tag, Tooltip } from 'antd';
 import { useAtom, useSetAtom } from 'jotai';
 import { LockIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useMediaQuery } from 'react-responsive';
 
 import { getInputRegion, setControlRegionMode } from '@/api/vm.ts';
 import { ControlRegionConfig, InputRegion } from '@/types';
@@ -26,7 +25,7 @@ import { CaptureStatusOverlay, useCaptureStatus } from './capture-status';
 import { Keyboard } from './keyboard';
 import { Menu } from './menu';
 import { Mouse } from './mouse';
-import { H264ModeNotification, Notification } from './notification.tsx';
+import { H264ModeNotification } from './notification.tsx';
 import { Screen } from './screen';
 import { AutoRegion } from './screen/auto-region.tsx';
 import {
@@ -54,7 +53,6 @@ const Console = () => {
   const { t } = useTranslation();
   const { hasPermission } = useAuth();
   const canControl = hasPermission('console.control');
-  const isBigScreen = useMediaQuery({ minWidth: 850 });
   const [activeVideoMode] = useState(getVideoMode);
   const captureStatus = useCaptureStatus(activeVideoMode);
 
@@ -204,7 +202,6 @@ const Console = () => {
     <div className="h-screen w-screen overflow-hidden bg-neutral-950">
       <Head title={t('head.desktop')} />
 
-      {isBigScreen && <Notification />}
       <H264ModeNotification />
 
       {videoMode && (
