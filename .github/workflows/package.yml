@@ -58,7 +58,9 @@ concurrency:
 jobs:
   package:
     name: Build package
-    runs-on: ubuntu-latest
+    # The host's Node, tar and gzip shape the package, so the runner's release is
+    # fixed. GitHub still updates the software within it.
+    runs-on: ubuntu-26.04
     timeout-minutes: 180
     outputs:
       artifact_name: ${{ steps.version.outputs.artifact_name }}
@@ -70,7 +72,7 @@ jobs:
     steps:
       - name: Checkout event ref
         if: inputs.ref == ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # package.sh derives SOURCE_DATE_EPOCH from the commit date.
           fetch-depth: 0
@@ -79,7 +81,7 @@ jobs:
 
       - name: Checkout requested ref
         if: inputs.ref != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -134,12 +136,13 @@ jobs:
           df -h /
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '22'
+          node-version-file: web/.node-version
 
+      # Installs the version in web/package.json and checks its hash.
       - name: Set up pnpm
-        run: npm install --global pnpm@11
+        run: corepack enable pnpm
 
       - name: Build frontend
         run: make web
@@ -172,17 +175,17 @@ jobs:
 
       - name: Pull builder image
         id: image
-        env:
-          OWNER: ${{ github.repository_owner }}
         run: |
-          # GHCR only accepts lowercase repository paths.
-          # shellcheck disable=SC2153 # OWNER is supplied through the step environment.
-          owner=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
-          IMAGE_REPO="ghcr.io/$owner/nanokvm-builder"
-          TAGGED_REF="${IMAGE_REPO}:latest"
+          # The pin comes from the commit being built, so that building a commit
+          # again uses the same image. docker verifies the digest.
+          IMAGE_REF=$(grep -v '^#' scripts/builder-image.txt)
+          if ! [[ "$IMAGE_REF" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::scripts/builder-image.txt must hold one ghcr.io image with its sha256 digest"
+            exit 1
+          fi
           ok=0
           for attempt in 1 2 3; do
-            if docker pull "$TAGGED_REF"; then
+            if docker pull "$IMAGE_REF"; then
               ok=1
               break
             fi
@@ -190,19 +193,16 @@ jobs:
             sleep 15
           done
           if [ "$ok" -ne 1 ]; then
-            echo "::error::could not pull $TAGGED_REF - run the 'Builder Image' workflow first; pull requests from other repositories also need the package to be public"
+            echo "::error::could not pull $IMAGE_REF - if it was deleted, run the 'Builder Image' workflow and update scripts/builder-image.txt; pull requests from other repositories also need the package to be public"
             exit 1
           fi
-          RESOLVED_REF=$(docker image inspect --format='{{index .RepoDigests 0}}' "$TAGGED_REF")
-          case "$RESOLVED_REF" in
-            "$IMAGE_REPO"@sha256:*) ;;
-            *)
-              echo "::error::could not resolve immutable digest for $TAGGED_REF (got '$RESOLVED_REF')"
-              exit 1
-              ;;
-          esac
-          echo "Pulled $RESOLVED_REF"
-          echo "ref=$RESOLVED_REF" >> "$GITHUB_OUTPUT"
+          # The image records the docker/ directory it was built from.
+          BUILT_FROM=$(docker image inspect \
+            --format '{{index .Config.Labels "nanokvm.docker-tree"}}' "$IMAGE_REF")
+          if [ "$BUILT_FROM" != "$(git rev-parse HEAD:docker)" ]; then
+            echo "::warning::docker/ has changed since the pinned builder image was built, and this build does not include that change. See 'Changing the builder image' in scripts/README.md."
+          fi
+          echo "ref=$IMAGE_REF" >> "$GITHUB_OUTPUT"
 
       - name: Build riscv64 artifacts
         run: |
@@ -292,7 +292,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ steps.version.outputs.artifact_name }}
           path: |

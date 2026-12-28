@@ -158,12 +158,13 @@ A picked commit is upstream's change, so it gets no change-register entry.
 | Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and checks that PicoClaw stays removed and that the prebuilt binaries are the recorded ones. Fork addition. |
 | NanoKVM Package (`package.yml`) | pull requests that touch code, manual | Full riscv64 package build. Publishes nothing. |
 | NanoKVM Full Image (`full-image.yml`) | manual, pull requests that touch the image build | Builds the package, then a flashable `.img.xz` with it. Publishes nothing. Fork version of upstream's workflow. |
-| Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder` used by the package build. |
+| Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder`. Package builds use a new one only after it is pinned. |
 | NanoKVM Create Tag (`create-tag.yml`) | manual | Creates the annotated release tag. |
 | NanoKVM Release (`release.yml`) | manual | Publishes or promotes a GitHub Release. |
 
-One-time setup on the fork: enable Actions, then run **Builder Image** once.
-The package build fails until that image exists.
+One-time setup on the fork: enable Actions. Package builds use the image named in
+`scripts/builder-image.txt`. "Changing the builder image" in `scripts/README.md`
+says how to replace it.
 
 ## Change register
 
@@ -1192,6 +1193,27 @@ Entry template:
   user other than root. On a device, `iptables -S` and `ip6tables -S` show the chain
   `NANOKVM_USB`, the target gets an address but no answer from the web UI, and
   `grep /data /proc/mounts` shows the three options.
+
+### F-032 — Pinned build inputs
+
+- **Issue:** #35
+- **Status:** done
+- **Why:** the toolchain and SDK behind every shipped binary were downloaded at whatever version was current, partly without a checksum.
+- **What:**
+  - Package builds use the builder image named by digest in `scripts/builder-image.txt`, read from the commit being built.
+  - `docker/Dockerfile` pins its base image, Ubuntu archive snapshot, cross toolchain, MaixCDK commit and Python packages, and checks Go modules against `go.sum`.
+  - Exact Node and pnpm versions, and GitHub Actions pinned by commit.
+  - The builder image carries the git tree hash of `docker/` as the label `nanokvm.docker-tree`. The package workflow warns when it differs from the commit being built.
+- **Touches:**
+  - Added: `scripts/builder-image.txt`, `docker/requirements.txt`, `docker/requirements-build.txt`, `web/.node-version`.
+  - Edited: `docker/Dockerfile`, `.dockerignore`, `web/package.json` (one line), `scripts/README.md`, all six workflows.
+- **Left as is:** the software on GitHub's runners, the Ubuntu packages the Full Image workflow installs, and the dev container, which follows upstream's image and the latest Node 22 on purpose.
+- **Carrying it forward:**
+  - When upstream changes `docker/Dockerfile`, keep the pins and give any new download a version and a hash.
+  - After a rebase that changes `docker/`, pin the new image as described under "Changing the builder image" in `scripts/README.md`. The same goes for a new Go version.
+  - When MaixCDK moves to a newer commit, regenerate `docker/requirements.txt` with the command at its top. The image build fails if a package is missing.
+  - `HOST_TOOLS_SHA256` in `full-image.yml` and the hash in `docker/Dockerfile` are for the same file.
+- **Verify:** `grep -rn "uses: actions/" .github/workflows | grep -vE "@[0-9a-f]{40} # v"` prints nothing, and `builder_image` in a package's `BUILD_INFO.txt` equals the line in `scripts/builder-image.txt`.
 
 ## Superseded changes
 

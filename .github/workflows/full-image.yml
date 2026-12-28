@@ -103,14 +103,14 @@ jobs:
             ca-certificates debootstrap git ubuntu-keyring zstd
 
       - name: Checkout image tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
       - name: Restore base system
         id: base
         if: ${{ !inputs.rebuild_base }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: base-image
           key: base-image-v1-${{ env.SDK_SHA }}
@@ -127,7 +127,7 @@ jobs:
 
       - name: Checkout SDK
         if: steps.base.outputs.cache-hit != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ env.SDK_REPOSITORY }}
           ref: ${{ env.SDK_SHA }}
@@ -136,7 +136,7 @@ jobs:
 
       - name: Restore cross toolchain
         if: steps.base.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: host-tools.tar.gz
           key: host-tools-${{ env.HOST_TOOLS_SHA256 }}
@@ -177,13 +177,13 @@ jobs:
         if: steps.base.outputs.cache-hit != 'true'
         # A second save for the same SDK commit is refused, which is harmless.
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: base-image
           key: base-image-v1-${{ env.SDK_SHA }}
 
       - name: Hand over base system
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: base-image-run-${{ github.run_id }}
           path: base-image/base.img
@@ -193,7 +193,7 @@ jobs:
 
       - name: Upload log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: base-system-log-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: build_all.log
@@ -210,12 +210,12 @@ jobs:
 
     steps:
       - name: Checkout image tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
       - name: Download application package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ${{ needs.package.outputs.artifact_name }}
           path: package
@@ -228,13 +228,13 @@ jobs:
             -C app-root/kvmapp --strip-components=1
 
       - name: Download base system
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: base-image-run-${{ github.run_id }}
           path: base-image
 
       - name: Checkout SDK
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ env.SDK_REPOSITORY }}
           ref: ${{ env.SDK_SHA }}
@@ -248,7 +248,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libfuse2t64 mtools
 
       - name: Restore cross toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: host-tools.tar.gz
           key: host-tools-${{ env.HOST_TOOLS_SHA256 }}
@@ -298,7 +298,7 @@ jobs:
           ls -l
 
       - name: Upload image
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nanokvm-image-${{ env.VERSION }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: dist
@@ -308,7 +308,7 @@ jobs:
 
       - name: Upload log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nanokvm-image-logs-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: merge.log

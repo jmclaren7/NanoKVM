@@ -84,6 +84,47 @@ Devices take online updates from the assets of the GitHub Release marked
 - The device refuses an online update to a version lower than the one
   installed, so release versions must only go up.
 
+## Build inputs
+
+Apart from the two things below the table, everything a package is built from is
+fixed by the commit being built, so building that commit again uses the same
+inputs.
+
+| Input | Pinned in |
+|---|---|
+| Builder image | `scripts/builder-image.txt`, by digest |
+| Its base image, Ubuntu packages, cross toolchain, Go and MaixCDK | `docker/Dockerfile` |
+| Its Python packages | `docker/requirements.txt`, `docker/requirements-build.txt` |
+| Go modules, npm packages | `server/go.sum`, `web/pnpm-lock.yaml` |
+| Node, pnpm | `web/.node-version`, `packageManager` in `web/package.json` |
+| GitHub Actions | the workflows, by commit; Dependabot proposes updates |
+| SDK of the SD card image | `SDK_SHA` in `full-image.yml` |
+
+Two things are not pinned. GitHub updates the software on its runners, which
+includes the `tar` and `gzip` that pack the release. The Full Image workflow
+installs its build tools from Ubuntu's live archive.
+
+To raise pnpm, run `corepack use pnpm@<version>` in `web/`. It writes the version
+together with its hash.
+
+### Changing the builder image
+
+A change under `docker/` has no effect on packages until the new image is pinned:
+
+1. Merge the change. **Builder Image** then runs by itself and publishes a new
+   image. Package builds keep using the pinned one, with a warning that `docker/`
+   has changed.
+2. Copy the image line from the summary of that run into
+   `scripts/builder-image.txt` and open a pull request. Its package build is the
+   test of the new image. Merge it when it is green.
+
+To do both in one pull request, run **Builder Image** by hand on the branch, then
+add the line to the same branch. Merging builds the image once more; ignore that
+one.
+
+Do not delete a pinned version of the `nanokvm-builder` package on GitHub: the
+commits that name it can then no longer be built.
+
 ## Building a flashable image
 
 The package updates a device that already runs NanoKVM. For a blank SD card, run

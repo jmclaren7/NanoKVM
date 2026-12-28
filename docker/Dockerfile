@@ -1,9 +1,19 @@
-FROM ubuntu:24.04 AS base_apt
+# Every download below is pinned, so that building this image again gives the
+# same toolchain. A change here reaches release builds only after
+# scripts/builder-image.txt is updated; see "Build inputs" in scripts/README.md.
+
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS base_apt
 
 # RUN echo 'Acquire::http::Proxy "http://cache.lan:3142";' > /etc/apt/apt.conf.d/00cacher
 RUN userdel -r ubuntu
-RUN apt update \
-    && apt install wget git cmake build-essential python3 python3-venv python3-pip autoconf automake libtool gosu patchelf -y
+# Packages come from Ubuntu's archive as it was at this time (UTC). The base
+# image has no CA certificates yet, so TLS cannot be verified here. As with
+# Ubuntu's plain HTTP mirrors, APT checks the archive's signature instead.
+ARG APT_SNAPSHOT=20261225T150000Z
+RUN set -- --snapshot "$APT_SNAPSHOT" -o Acquire::Retries=3 \
+        -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false \
+    && apt "$@" update \
+    && apt "$@" install wget git cmake build-essential python3 python3-venv python3-pip autoconf automake libtool gosu patchelf -y
 
 ARG DOCKER_USER=build
 ARG DOCKER_UID=1000
@@ -25,7 +35,9 @@ USER $DOCKER_UID:$DOCKER_GID
 FROM base_apt AS host_tools
 
 USER root
+# .github/workflows/full-image.yml uses the same file and hash.
 RUN wget -O /tmp/host-tools.tar.gz https://sophon-file.sophon.cn/sophon-prod-s3/drive/23/03/07/16/host-tools.tar.gz \
+    && echo "ff9a58e8e192b20ea42e1d729c42d2219523209706cb3f0cf134582f6c70f805  /tmp/host-tools.tar.gz" | sha256sum -c - \
     && tar -C /usr/local -zxvf /tmp/host-tools.tar.gz  \
     && rm -f /tmp/host-tools.tar.gz \
     && export PATH=$PATH:/usr/local/host-tools/gcc/riscv64-linux-musl-x86_64/bin \
@@ -55,7 +67,6 @@ ENV PATH="$PATH:/usr/local/go/bin"
 RUN cd /tmp/go_cache \
     && echo "Caching go dep" \
     && go mod download \
-    && go mod tidy \
     && cd / \
     && rm -rf /tmp/go_cache
 
@@ -63,12 +74,21 @@ FROM base_apt AS sdk
 
 ENV HOME="/home/$DOCKER_USER"
 
-RUN cd ~ \
-    && git clone https://github.com/Sipeed/MaixCDK \
-    && cd MaixCDK \
+COPY docker/requirements.txt docker/requirements-build.txt /tmp/
+
+# The main branch of MaixCDK on 2026-12-25. MaixCDK checks its own toolchain
+# download against a SHA-256 in platforms/maixcam.yaml. The last pip command
+# downloads nothing: it fails if requirements.txt lacks something MaixCDK needs.
+ARG MAIXCDK_COMMIT=2bfcbdb27c5ab87e35111b2f28bdd72f641bdc2e
+RUN git init ~/MaixCDK \
+    && cd ~/MaixCDK \
+    && git fetch --depth 1 https://github.com/Sipeed/MaixCDK "$MAIXCDK_COMMIT" \
+    && git checkout --detach "$MAIXCDK_COMMIT" \
     && python3 -m venv . \
     && . ./bin/activate \
-    && pip install -U -r requirements.txt 
+    && pip install --require-hashes -r /tmp/requirements-build.txt \
+    && pip install --require-hashes --no-build-isolation -r /tmp/requirements.txt \
+    && pip install --no-index -r requirements.txt
 
 COPY --chown=$DOCKER_UID:$DOCKER_GID . /home/$DOCKER_USER/NanoKVM
 
