@@ -17,6 +17,7 @@ import (
 )
 
 func Init(r *gin.Engine) {
+	r.Use(middleware.LimitBody(bodyLimits))
 	web(r)
 	server(r)
 	log.Debugf("router init done")

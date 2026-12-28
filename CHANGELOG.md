@@ -35,6 +35,8 @@
 * The terminal sessions of an account are closed when it is disabled or deleted, changes its password, logs out, loses the terminal permission or stops being an administrator, also when no page is attached
 * Limited the size of messages and the number of open connections on the console and the H.264 video streams, so an account that may only watch cannot use up the memory of the device. One user can have 16 consoles and 8 H.264 streams open, and all users together 32 and 16. Opening more closes the connection that has been silent longest
 * The server now closes WebRTC connections whose browser has not answered for 45 seconds, and those that never start a video
+* Limited the size of every request, so a client without a login can no longer fill the memory of the device with one. Image and file uploads (8 GiB) and offline updates (1 GiB) keep their limits
+* Connections that send their request too slowly, stall in an upload for two minutes or stay idle for two minutes are now closed. Video streams, downloads and long uploads are not affected
 
 ### Changed
 
@@ -90,6 +92,7 @@
 * Only for devices with `authentication: disable` that are opened by another DNS name, for example through a reverse proxy: that name now asks for a login, and scripts that use it get 401. To keep it open, add the name to `security.allowedHosts` in `/etc/kvm/server.yaml` just before updating. If the device still has the default password, do this first: that password is refused under an unlisted name
 * Web pages on another origin, such as a dashboard that calls the API from the browser, can no longer use the API of a device with authentication disabled
 * Accounts with the `tailscale` permission now see the Tailscale status only. If someone other than an administrator manages Tailscale, HTTPS or SSH, that account needs the administrator role. Scripts that use such an account for these calls get a 403 response
+* API clients: a request over the size limit now gets HTTP status 413, and a stalled upload 408, with the usual `code` and `msg` in the body. Script uploads are limited to 11 MiB per request, autostart scripts to 4 MiB and all other settings to 64 KiB
 
 ## 2.5.4 (2026-11-10)
 

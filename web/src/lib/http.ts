@@ -45,6 +45,10 @@ class Http {
           notifyAuthExpired();
         } else if (code === 403) {
           notifyAuthRefresh();
+        } else if (code === 413 && error.response.data?.msg) {
+          // A request body over the limit has the usual { code, msg } answer, so
+          // the caller reports it like any other refusal.
+          return error.response.data;
         }
         return Promise.reject(error);
       }
