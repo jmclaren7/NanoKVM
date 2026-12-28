@@ -64,6 +64,18 @@ has_libraries() {
     compgen -G "$ROOT/kvmapp/server/dl_lib/*.so" >/dev/null
 }
 
+# With another S50sshd, the first boot could start SSH before kvm_system installs
+# the right one. ssh_stop is for older versions, which start SSH without it.
+ssh_is_off() {
+    [ ! -e "$ROOT/etc/kvm/ssh_enabled" ] &&
+        [ -e "$ROOT/etc/kvm/ssh_stop" ] &&
+        cmp "$ROOT/etc/init.d/S50sshd" "$ROOT/kvmapp/system/init.d/S50sshd"
+}
+
+no_root_password() {
+    "${SUDO[@]}" grep -q '^root:\*:' "$ROOT/etc/shadow"
+}
+
 # The updater's cleanup script is the only file allowed to carry the name.
 no_picoclaw() {
     local found
@@ -146,7 +158,8 @@ check "app: S16lontium"                    test -x "$ROOT/kvmapp/system/init.d/S
 check "first boot: install scheduled"      test -e "$ROOT/kvmapp/kvm_new_app"
 check "first boot: new image marker"       test -e "$ROOT/kvmapp/kvm_new_img"
 check "DNS servers come from DHCP"         dns_from_dhcp
-check "SSH is off until enabled"           test -e "$ROOT/etc/kvm/ssh_stop"
+check "SSH is off until enabled"           ssh_is_off
+check "root has no password"               no_root_password
 check "PicoClaw is absent"                 no_picoclaw
 
 if [ "$FAILED" -ne 0 ]; then

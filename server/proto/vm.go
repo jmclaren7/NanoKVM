@@ -124,6 +124,8 @@ type SetHdmiIdleTimeoutReq struct {
 
 type GetSSHStateRsp struct {
 	Enabled bool `json:"enabled"`
+	// SSH is on and root still accepts the default password.
+	DefaultPassword bool `json:"defaultPassword"`
 }
 
 type GetSwapRsp struct {

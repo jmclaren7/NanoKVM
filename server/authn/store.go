@@ -146,6 +146,24 @@ func (s *Store) Get(username string) (*User, error) {
 	return findUser(db.Users, username)
 }
 
+// DeviceOwner returns the name of the account whose password is also the one of
+// the Linux root account.
+func (s *Store) DeviceOwner() (string, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	db, err := s.loadLocked(false)
+	if err != nil {
+		return "", err
+	}
+	for _, user := range db.Users {
+		if user.SystemAccount {
+			return user.Username, nil
+		}
+	}
+	return "", ErrUserNotFound
+}
+
 func (s *Store) ValidateToken(username string, tokenVersion uint64) (*User, error) {
 	user, err := s.Get(username)
 	if err != nil {

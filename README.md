@@ -68,6 +68,15 @@ Choose the NanoKVM model that best fits your deployment:
 | Power Input        | USB-C or PoE                          | USB-C                             | USB-C                              | USB-C                               |
 | Dimensions         | 65x65x26mm                            | 40x36x36mm                        | 80x60x17.5mm                       | 60x43x(24~31)mm                     |
 
+## 🔒 SSH
+
+- SSH is off on a new installation. An update leaves it as it was: on if it was on, off if it was off.
+- Switch it on in **Settings > Device**. The device refuses while root still has the default password. Change the password of the device owner account first: root gets the same one.
+- Log in as `root` with that password, or with a key in `/root/.ssh/authorized_keys`.
+- A freshly flashed card has no root password at all until you change the web password. Until then, no password is accepted over SSH or on the serial console.
+
+**If you cannot reach the web UI,** put an empty file named `start_ssh_once` in the top folder of the SD card's first partition (`boot`, readable on any computer) and start the device. SSH then runs until the next restart, even if it is switched off in the settings, and the file is removed. It does not change any password, so change a default password as soon as you are in.
+
 ## Outbound Connections
 
 On a new installation, the only thing that contacts an outside host by itself is the time service. Everything else waits for a user. This is the full list, for owners who want to firewall the device:

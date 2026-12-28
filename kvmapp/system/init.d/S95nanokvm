@@ -102,9 +102,15 @@ start_services() {
 
     rm -rf /tmp/server || return 1
     cp -r /kvmapp/server /tmp/ || return 1
-    # Daemons must not inherit the service-operation lock.
-    "$system_bin" 9>&- &
-    "$server_bin" 9>&- &
+    # Daemons must not inherit the service-operation lock, the signals a restart
+    # ignores, or a pipe: a script that runs in the web UI has one that ended with
+    # the previous server, and writing to it would end the new one.
+    (
+        trap - HUP PIPE
+        [ -t 1 ] || [ -f /proc/self/fd/1 ] || exec >/dev/null 2>&1
+        "$system_bin" 9>&- &
+        "$server_bin" 9>&- &
+    )
 }
 
 can_resume() {
@@ -139,10 +145,6 @@ resume_saved_services() {
     return 1
 }
 
-ensure_iptables_rule() {
-    iptables -C "$@" 2>/dev/null || iptables -A "$@"
-}
-
 case "$1" in
   migrate-only)
     : > "$factory_hold" && stop_services && prepare_system || exit 1
@@ -170,12 +172,6 @@ case "$1" in
         awk '{split($2, uid, "_"); print uid[1] uid[2]}' /sys/class/cvi-base/base_uid > /device_key
     fi
 
-    ensure_iptables_rule INPUT  -i eth0 -p tcp --dport 80   -m state --state NEW,ESTABLISHED -j ACCEPT
-    ensure_iptables_rule OUTPUT -o eth0 -p tcp --sport 80   -m state --state ESTABLISHED -j ACCEPT
-    ensure_iptables_rule INPUT  -i eth0 -p tcp --sport 22   -m state --state NEW,ESTABLISHED -j ACCEPT
-    ensure_iptables_rule OUTPUT -o eth0 -p tcp --dport 22   -m state --state ESTABLISHED -j ACCEPT
-    ensure_iptables_rule OUTPUT -o eth0 -p tcp --sport 8000 -m state --state ESTABLISHED -j DROP
-
     web_dir=/kvmapp/server/web
     if [ -f /boot/logo.ico ]; then
         if [ ! -f "$web_dir/original.ico" ]; then
@@ -195,6 +191,10 @@ case "$1" in
    ;;
 
   restart)
+    # Stopping the server closes the web terminal and the pipe of a script in the
+    # web UI. A restart that was started there has to go on, or nothing starts the
+    # server again.
+    trap '' HUP PIPE
     stop_services || exit 1
     start_services || exit 1
 
