@@ -838,13 +838,12 @@ const it = {
           effectTerminal:
             'Fornisce una shell root su questo dispositivo, senza passare dalla sessione web.',
           effectDevice:
-            'Consente di attivare SSH (anch’esso root), riavviare il dispositivo, consegnare la partizione dati grezza alla macchina di destinazione e modificare OLED, HDMI, mDNS, memoria e swap.',
-          effectNetwork:
-            'Modifica Wi-Fi, DNS e TLS, il che può isolare questo dispositivo dalla rete.',
+            'Consente di riavviare il dispositivo, consegnare la partizione dati grezza alla macchina di destinazione e modificare OLED, HDMI, mDNS, memoria e swap.',
+          effectNetwork: 'Modifica Wi-Fi e DNS, il che può isolare questo dispositivo dalla rete.',
           effectUpdate: 'Installa firmware e pacchetti applicativi.',
           effectMcp:
             'Emette una chiave API valida per tutto il dispositivo che pilota tastiera, mouse e screenshot fuori dalla sessione web; una copia continua a funzionare dopo la revoca se la chiave non viene rigenerata, cosa proposta quando si rimuove il permesso.',
-          effectTailscale: 'Unisce questo dispositivo a una rete mesh VPN.',
+          effectTailscale: 'Mostra lo stato di Tailscale di questo dispositivo.',
           fullControlWarning: 'Questi permessi equivalgono al controllo totale del dispositivo:',
           emptyWarning: 'Questo account non avrà alcuna funzione e potrà solo accedere.',
           impliedBy: 'Incluso da {{name}}',

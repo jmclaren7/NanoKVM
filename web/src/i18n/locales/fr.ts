@@ -841,13 +841,12 @@ const fr = {
             'Envoie, crée et supprime des images, et modifie les fichiers qu’elles contiennent.',
           effectTerminal: 'Donne un shell root sur cet appareil, sans passer par la session web.',
           effectDevice:
-            'Permet d’activer SSH (root également), de redémarrer l’appareil, de livrer la partition de données brute à la machine cible et de modifier OLED, HDMI, mDNS, mémoire et swap.',
-          effectNetwork:
-            'Modifie le Wi-Fi, le DNS et TLS, ce qui peut couper cet appareil du réseau.',
+            'Permet de redémarrer l’appareil, de livrer la partition de données brute à la machine cible et de modifier OLED, HDMI, mDNS, mémoire et swap.',
+          effectNetwork: 'Modifie le Wi-Fi et le DNS, ce qui peut couper cet appareil du réseau.',
           effectUpdate: 'Installe des micrologiciels et des paquets d’application.',
           effectMcp:
             'Émet une clé API valable pour tout l’appareil qui pilote clavier, souris et captures hors de la session web ; une copie reste valide après révocation tant que la clé n’est pas régénérée, ce qui est proposé lors du retrait de l’autorisation.',
-          effectTailscale: 'Rejoint cet appareil à un maillage VPN.',
+          effectTailscale: 'Affiche l’état de Tailscale sur cet appareil.',
           fullControlWarning: 'Ces autorisations équivalent au contrôle total de l’appareil :',
           emptyWarning: 'Ce compte n’aura aucune fonction et pourra seulement se connecter.',
           impliedBy: 'Inclus par {{name}}',

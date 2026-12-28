@@ -212,8 +212,11 @@ export const Terminal = () => {
       if (event.code === 4403) {
         // Permissions changed but the login is still valid: refreshing the
         // account lets the route guard move away from a shell the account may
-        // no longer use.
+        // no longer use. An account that may still open a terminal stays on this
+        // page, but its session is gone.
         notifyAuthRefresh();
+        setClosedReason('ended');
+        clearTerminalSession();
         return;
       }
 

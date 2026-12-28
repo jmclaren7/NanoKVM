@@ -452,6 +452,7 @@ const en = {
     },
     settings: {
       title: 'Settings',
+      adminOnly: 'Only an administrator can change this.',
       mcp: {
         title: 'MCP Service',
         service: 'Remote control MCP',
@@ -836,12 +837,12 @@ const en = {
             'Uploads, creates and deletes images, and changes the files inside them.',
           effectTerminal: 'Gives a root shell on this device, without the web session in between.',
           effectDevice:
-            'Enables SSH (also root), reboots the device, hands the raw data partition to the target machine, and changes the OLED, HDMI, mDNS, memory and swap settings.',
-          effectNetwork: 'Changes Wi-Fi, DNS and TLS, which can take this device off the network.',
+            'Reboots the device, hands the raw data partition to the target machine, and changes the OLED, HDMI, mDNS, memory and swap settings.',
+          effectNetwork: 'Changes Wi-Fi and DNS, which can take this device off the network.',
           effectUpdate: 'Installs firmware and application packages.',
           effectMcp:
             'Issues a device-wide API key that drives the keyboard, mouse and screenshots outside the web session; a copied key keeps working after this grant is revoked unless the key is regenerated, which is offered when the grant is removed.',
-          effectTailscale: 'Joins this device to a VPN mesh.',
+          effectTailscale: 'Shows the Tailscale status of this device.',
           fullControlWarning: 'These grants amount to full device control:',
           emptyWarning: 'This account will have no features at all and can only sign in.',
           impliedBy: 'Included by {{name}}',

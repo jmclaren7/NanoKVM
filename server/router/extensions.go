@@ -9,16 +9,23 @@ import (
 )
 
 func extensionsRouter(r *gin.Engine) {
-	api := r.Group("/api/extensions").Use(
+	view := r.Group("/api/extensions").Use(
 		middleware.CheckToken(),
 		middleware.RequirePermission(authn.PermTailscale),
+	)
+	// Everything else changes how the device is reached from outside: which
+	// tailnet it joins, or whether an owner connected through it stays connected.
+	// Restart belongs here too, because it starts a stopped service.
+	api := r.Group("/api/extensions").Use(
+		middleware.CheckToken(),
+		middleware.RequireRole(authn.RoleAdmin),
 	)
 
 	ts := tailscale.NewService()
 
 	api.POST("/tailscale/install", ts.Install)     // install tailscale
 	api.POST("/tailscale/uninstall", ts.Uninstall) // uninstall tailscale
-	api.GET("/tailscale/status", ts.GetStatus)     // get tailscale status
+	view.GET("/tailscale/status", ts.GetStatus)    // get tailscale status
 	api.POST("/tailscale/up", ts.Up)               // run tailscale up
 	api.POST("/tailscale/down", ts.Down)           // run tailscale down
 	api.POST("/tailscale/login", ts.Login)         // tailscale login

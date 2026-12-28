@@ -30,6 +30,9 @@
 * The server no longer trusts the `X-Forwarded-Proto` header
 * With `authentication: disable`, the device skips the login only when it is opened by IP address, `localhost`, its hostname, its Tailscale name, or a name listed in the new `security.allowedHosts` setting. Under any other name it asks for a login
 * Removed the CORS policy that let any web page read the API when authentication was disabled
+* Only administrators can turn HTTPS or SSH on or off, or change Tailscale. The `network`, `device` and `tailscale` permissions no longer include it
+* A terminal session can only be seen, opened, renamed or closed by the account that started it and by administrators
+* The terminal sessions of an account are closed when it is disabled or deleted, changes its password, logs out, loses the terminal permission or stops being an administrator, also when no page is attached
 
 ### Changed
 
@@ -81,6 +84,7 @@
 * A reverse proxy has to pass on the `Host` the browser used, including a non-default port (nginx: `proxy_set_header Host $http_host;`). If it replaces `Host`, login and settings stop working over plain HTTP. The console's video and input already failed in that setup
 * Only for devices with `authentication: disable` that are opened by another DNS name, for example through a reverse proxy: that name now asks for a login, and scripts that use it get 401. To keep it open, add the name to `security.allowedHosts` in `/etc/kvm/server.yaml` just before updating. If the device still has the default password, do this first: that password is refused under an unlisted name
 * Web pages on another origin, such as a dashboard that calls the API from the browser, can no longer use the API of a device with authentication disabled
+* Accounts with the `tailscale` permission now see the Tailscale status only. If someone other than an administrator manages Tailscale, HTTPS or SSH, that account needs the administrator role. Scripts that use such an account for these calls get a 403 response
 
 ## 2.5.4 (2026-11-10)
 

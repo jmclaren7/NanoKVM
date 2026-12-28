@@ -20,7 +20,8 @@ type Loading = '' | 'restarting' | 'stopping';
 
 export const Header = ({ state, onSuccess }: HeaderProps) => {
   const { t } = useTranslation();
-  const { hasPermission } = useAuth();
+  const { account, hasPermission } = useAuth();
+  const isAdmin = account.role === 'admin';
 
   const [loading, setLoading] = useState<Loading>('');
 
@@ -49,7 +50,7 @@ export const Header = ({ state, onSuccess }: HeaderProps) => {
       <span className="text-base">{t('settings.tailscale.title')}</span>
 
       <div className="flex items-center space-x-2">
-        {state && ['notLogin', 'stopped', 'running'].includes(state) && (
+        {isAdmin && state && ['notLogin', 'stopped', 'running'].includes(state) && (
           <>
             {/* restart button */}
             <Popconfirm
@@ -91,7 +92,7 @@ export const Header = ({ state, onSuccess }: HeaderProps) => {
         )}
 
         {/* more button */}
-        {state && state !== 'notInstall' && (
+        {(isAdmin || hasPermission('device')) && state && state !== 'notInstall' && (
           <Popover
             content={
               <div className="flex min-w-[250px] flex-col">
@@ -102,7 +103,7 @@ export const Header = ({ state, onSuccess }: HeaderProps) => {
                     <Swap />
                   </>
                 )}
-                <Uninstall onSuccess={onSuccess} />
+                {isAdmin && <Uninstall onSuccess={onSuccess} />}
               </div>
             }
             placement="bottom"

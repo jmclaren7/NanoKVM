@@ -97,17 +97,26 @@ func (r *sessionRegistry) register(username string, cancel context.CancelFunc, h
 }
 
 // RevokeUserSessions hard-drops every active session of the user. The login
-// is expected to be invalid afterwards; connections close as unauthorized.
+// is expected to be invalid afterwards; connections close as unauthorized, and
+// the shells the account started end with it.
+//
+// Connections are dropped first: a shell that is just starting is then either
+// found by the closer or ended by its own canceled request.
 func RevokeUserSessions(username string) {
 	dropUserSessions(username, SessionRevokedCloseCode, nil)
+	closeTerminalSessions(username, SessionRevokedCloseCode)
 }
 
 // RefreshUserSessions drops the user's long-lived connections on the given
 // channels while their login stays valid, so those clients reconnect under
 // the updated permissions. Unrelated connections (e.g. the video stream when
-// only console control was revoked) stay untouched.
+// only console control was revoked) stay untouched. Dropping the terminal
+// channel also ends the shells the account started.
 func RefreshUserSessions(username string, channels ...string) {
 	dropUserSessions(username, SessionRefreshedCloseCode, channels)
+	if channelMatches(SessionChannelTerminal, channels) {
+		closeTerminalSessions(username, SessionRefreshedCloseCode)
+	}
 }
 
 func dropUserSessions(username string, closeCode int, channels []string) {

@@ -816,12 +816,12 @@ const ko = {
           effectLibraryWrite: '이미지를 업로드, 생성, 삭제하고 이미지 안의 파일을 변경합니다.',
           effectTerminal: '웹 세션을 거치지 않고 이 장치에서 root 셸을 제공합니다.',
           effectDevice:
-            'SSH 활성화(역시 root), 장치 재부팅, 원시 데이터 파티션을 대상 머신에 제공, OLED·HDMI·mDNS·메모리·스왑 설정 변경이 가능합니다.',
-          effectNetwork: 'Wi-Fi, DNS, TLS를 변경하며, 이 장치가 네트워크에서 끊길 수 있습니다.',
+            '장치 재부팅, 원시 데이터 파티션을 대상 머신에 제공, OLED·HDMI·mDNS·메모리·스왑 설정 변경이 가능합니다.',
+          effectNetwork: 'Wi-Fi와 DNS를 변경하며, 이 장치가 네트워크에서 끊길 수 있습니다.',
           effectUpdate: '펌웨어와 응용 프로그램 패키지를 설치합니다.',
           effectMcp:
             '장치 전체에 유효한 API 키를 발급하여 웹 세션 밖에서 키보드, 마우스, 스크린샷을 제어합니다. 이 권한을 취소해도 복사된 키는 재생성하지 않는 한 유효합니다(권한을 제거할 때 재생성 여부를 묻습니다).',
-          effectTailscale: '이 장치를 VPN 메시에 연결합니다.',
+          effectTailscale: '이 장치의 Tailscale 상태를 표시합니다.',
           fullControlWarning: '이 권한들은 장치에 대한 완전한 제어 권한에 해당합니다:',
           emptyWarning: '이 계정은 어떤 기능도 없이 로그인만 할 수 있습니다.',
           impliedBy: '{{name}}에 포함됨',

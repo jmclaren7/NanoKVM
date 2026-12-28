@@ -10,6 +10,7 @@ import (
 
 func vmRouter(r *gin.Engine) {
 	service := vm.NewService()
+	middleware.TerminalSessionCloser = vm.CloseUserTerminalSessions
 
 	use := func(permission authn.Permission) gin.IRoutes {
 		return r.Group("/api").Use(middleware.CheckToken(), middleware.RequirePermission(permission))
@@ -22,7 +23,9 @@ func vmRouter(r *gin.Engine) {
 	power := use(authn.PermPower)
 	terminal := use(authn.PermTerminal)
 	device := use(authn.PermDevice)
-	network := use(authn.PermNetwork)
+	// Transport security and remote access decide who can reach the device at all,
+	// so no grant covers them.
+	admin := r.Group("/api").Use(middleware.CheckToken(), middleware.RequireRole(authn.RoleAdmin))
 
 	view.GET("/vm/info", service.GetInfo)         // get device information
 	view.GET("/vm/hardware", service.GetHardware) // get hardware version
@@ -80,9 +83,9 @@ func vmRouter(r *gin.Engine) {
 	device.POST("/vm/hdmi/disable", service.DisableHdmi) // disable hdmi
 	device.POST("/vm/hdmi/timeout", service.SetHdmiIdleTimeout)
 
-	device.GET("/vm/ssh", service.GetSSHState)         // get SSH state
-	device.POST("/vm/ssh/enable", service.EnableSSH)   // enable SSH
-	device.POST("/vm/ssh/disable", service.DisableSSH) // disable SSH
+	device.GET("/vm/ssh", service.GetSSHState)        // get SSH state
+	admin.POST("/vm/ssh/enable", service.EnableSSH)   // enable SSH
+	admin.POST("/vm/ssh/disable", service.DisableSSH) // disable SSH
 
 	device.GET("/vm/swap", service.GetSwap)  // get swap file size
 	device.POST("/vm/swap", service.SetSwap) // set swap file size
@@ -100,7 +103,7 @@ func vmRouter(r *gin.Engine) {
 	device.POST("/vm/mdns/enable", service.EnableMdns)   // enable mDNS
 	device.POST("/vm/mdns/disable", service.DisableMdns) // disable mDNS
 
-	network.POST("/vm/tls", service.SetTls) // enable/disable TLS
+	admin.POST("/vm/tls", service.SetTls) // enable/disable TLS
 
 	terminal.GET("/vm/autostart", service.GetAutostart)              // get autostart list
 	terminal.GET("/vm/autostart/:name", service.GetAutostartContent) // get autostart content

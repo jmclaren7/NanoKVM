@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/auth.ts';
 import { Switch, Tooltip } from 'antd';
 import { CircleAlertIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +8,8 @@ import * as api from '@/api/vm.ts';
 
 export const Ssh = () => {
   const { t } = useTranslation();
+  const { account } = useAuth();
+  const isAdmin = account.role === 'admin';
 
   const [isEnabled, setIsEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -57,9 +60,10 @@ export const Ssh = () => {
           </Tooltip>
         </div>
         <span className="text-xs text-neutral-500">{t('settings.device.ssh.description')}</span>
+        {!isAdmin && <span className="text-xs text-neutral-500">{t('settings.adminOnly')}</span>}
       </div>
 
-      <Switch checked={isEnabled} loading={isLoading} onChange={update} />
+      <Switch checked={isEnabled} loading={isLoading} disabled={!isAdmin} onChange={update} />
     </div>
   );
 };

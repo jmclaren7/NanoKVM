@@ -824,12 +824,12 @@ const vi = {
           effectLibraryWrite: 'Tải lên, tạo và xóa ảnh, và thay đổi các tệp bên trong.',
           effectTerminal: 'Cung cấp shell root trên thiết bị này mà không qua phiên web.',
           effectDevice:
-            'Cho phép bật SSH (cũng là root), khởi động lại thiết bị, đưa phân vùng dữ liệu thô cho máy đích và thay đổi cài đặt OLED, HDMI, mDNS, bộ nhớ và swap.',
-          effectNetwork: 'Thay đổi Wi-Fi, DNS và TLS, có thể khiến thiết bị này mất kết nối mạng.',
+            'Cho phép khởi động lại thiết bị, đưa phân vùng dữ liệu thô cho máy đích và thay đổi cài đặt OLED, HDMI, mDNS, bộ nhớ và swap.',
+          effectNetwork: 'Thay đổi Wi-Fi và DNS, có thể khiến thiết bị này mất kết nối mạng.',
           effectUpdate: 'Cài đặt firmware và gói ứng dụng.',
           effectMcp:
             'Cấp một khóa API áp dụng cho toàn thiết bị, điều khiển bàn phím, chuột và ảnh chụp màn hình ngoài phiên web; bản sao khóa vẫn hoạt động sau khi thu hồi quyền trừ khi khóa được tạo lại, việc này sẽ được đề xuất khi gỡ quyền.',
-          effectTailscale: 'Kết nối thiết bị này vào một mạng VPN.',
+          effectTailscale: 'Hiển thị trạng thái Tailscale của thiết bị này.',
           fullControlWarning: 'Các quyền này tương đương toàn quyền điều khiển thiết bị:',
           emptyWarning: 'Tài khoản này sẽ không có chức năng nào và chỉ có thể đăng nhập.',
           impliedBy: 'Được {{name}} bao gồm',

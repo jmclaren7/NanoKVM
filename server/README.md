@@ -158,10 +158,22 @@ names them before the grants are saved:
   the checksum its uploader supplies, so installing one is running code as root.
 
 `device` carries no such mark, although it changes what the device does for everyone and cannot be
-narrowed per account. `device` turns SSH on or off (root login, with the device
-owner's password), reboots the device, hands the raw data partition or a network interface to the
-target machine through the emulated USB devices, and edits the OLED, HDMI, mDNS, memory, swap and
-HID settings. The editor describes it that way.
+narrowed per account. `device` reboots the device, hands the raw data partition or a network
+interface to the target machine through the emulated USB devices, and edits the OLED, HDMI, mDNS,
+memory, swap and HID settings. The editor describes it that way.
+
+Some actions decide who can reach the device at all, so no grant covers them and only an
+administrator can use them: turning HTTPS or SSH on or off, and every change to Tailscale (install,
+uninstall, sign in or out, up, down, start, stop, restart). `device` still shows whether SSH is on,
+and `tailscale` shows the Tailscale status. The `warn` grants above can get around this, because they
+amount to root on the device.
+
+A terminal session belongs to the account that opened it. Other accounts cannot list, attach to,
+rename or close it; administrators can. The shells of an account end, attached to a page or not, when
+the account is disabled or deleted, loses `terminal`, stops being an administrator, gets a new
+password, or logs out in a way that revokes its logins (the default). This separates accounts in the
+web app and its API. Every shell still runs as root, so it is no barrier against an account that sets
+out to reach another one's processes.
 
 Two grants also change settings that affect everyone watching: `console.view` sets the video mode,
 resolution, frame rate and quality, and resets the HDMI capture; `power` manages the Wake-on-LAN
