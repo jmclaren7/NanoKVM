@@ -102,9 +102,9 @@ mkdir -p "$STAGE"
 
 # 1. Everything tracked under kvmapp/ (init scripts, jpg_stream,
 #    kvm_stream) plus whatever the support build dropped in
-#    (kvm_system, server/dl_lib). -a carries the exec bits over from git, which
-#    only matters for reading the archive by hand: install.go chmods the whole
-#    tree to 0755 on the device regardless.
+#    (kvm_system, server/dl_lib). -a carries the exec bits over from git, and
+#    install.go keeps the modes in the archive (older updaters set 0755 on
+#    every file).
 cp -a "$ROOT/kvmapp/." "$STAGE/"
 
 # 2. Version marker. The updater reads /kvmapp/version to report the currently
@@ -149,7 +149,7 @@ fi
 #    A library arrives either from the SDK dist (mode 755) or from the tracked
 #    backfill (git stores them 644), so without this the archive would depend on
 #    which path populated each file. 644 is what published releases have always
-#    carried, and install.go chmods the installed tree to 0755 anyway.
+#    carried, and the loader does not need the exec bit.
 chmod 644 "$STAGE"/server/dl_lib/*
 
 # 5. Frontend. router.go serves <dir of executable>/web.

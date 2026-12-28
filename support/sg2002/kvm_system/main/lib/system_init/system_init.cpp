@@ -73,19 +73,12 @@ AppInitResult new_app_init(void)
 	// Not fatal: a leftover file must not keep the KVM from starting.
 	system("/kvmapp/system/remove-picoclaw.sh");
 	system("rm -f /etc/init.d/S02udisk");
-	if(!init_command("cp -f /kvmapp/system/init.d/S00kmod /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S01fs /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S03usbdev /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S10uuid /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S15kvmhwd /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S16lontium /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S30eth /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S50sshd /etc/init.d/")) return APP_INIT_FAILED;
-	if(!init_command("cp -f /kvmapp/system/init.d/S30wifi /etc/init.d/")) return APP_INIT_FAILED;
+	if(!init_command("/kvmapp/system/install-init-scripts.sh S00kmod S01fs S02kvmapp S03usbdev "
+	                 "S10uuid S15kvmhwd S16lontium S30eth S50sshd S30wifi")) return APP_INIT_FAILED;
 	
 	// if exit /etc/init.d/S98tailscaled then cp -f /kvmapp/system/init.d/S98tailscaled /etc/init.d/
 	if(access("/etc/init.d/S98tailscaled", F_OK) == 0){
-		if(!init_command("cp -f /kvmapp/system/init.d/S98tailscaled /etc/init.d/")) return APP_INIT_FAILED;
+		if(!init_command("/kvmapp/system/install-init-scripts.sh S98tailscaled")) return APP_INIT_FAILED;
 	}
 
 	// rmmod soph_saradc
@@ -117,6 +110,8 @@ AppInitResult new_app_init(void)
 
 	create_temp_watchdog();
 
+	// Removing the marker ends the migration, so everything above has to be on disk first.
+	sync();
 	if(unlink("/kvmapp/kvm_new_app") != 0) return APP_INIT_FAILED;
 	sync();
 	return hardware_init_changed ? APP_INIT_REBOOT : APP_INIT_OK;

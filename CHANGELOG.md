@@ -10,6 +10,8 @@
 
 * The settings page no longer reports a failed Tailscale installation after one minute while the device is still downloading
 * The OLED now shows a new IP address even if the connection state did not change
+* A power cut while an update is being installed no longer leaves a half-installed application: the device starts the previous or the new version at the next boot. The exception is a release with a new kernel image, where the few seconds of writing that image are still critical
+* An update that is installed but cannot restart the service no longer blocks further updates until a reboot
 
 ### Removed
 
@@ -22,6 +24,7 @@
 * An installed Tailscale is not changed by this update. That includes the old version 1.80.2 that comes with the SD card image. To get 1.106.6, uninstall Tailscale on the settings page and install it again. This also replaces a newer version
 * A hostname with dots or underscores that is already set stays. Spaces and other special characters are removed from a stored hostname at the first restart after the update
 * If you created `/etc/kvm/gateway`, it must hold an IP address. A host name there now makes the OLED show the network as unreachable. A file that ends in a newline used to count as reachable without being checked and is now really pinged; to turn the check off, create `/etc/kvm/stop_ping`
+* The update to this version is still installed by the old updater, so do not cut the power during it. Later updates are protected
 
 ## 2.5.4 (2026-11-10)
 

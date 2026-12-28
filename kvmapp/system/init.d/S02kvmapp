@@ -1,0 +1,61 @@
+#!/bin/sh
+# Put the previous application back when an update was cut short.
+#
+# The updater renames /kvmapp to /root/old, then the new version to /kvmapp. A
+# power cut between the two leaves no /kvmapp. Older updaters moved one file at
+# a time and could leave it half filled.
+#
+# This has to run before the first script that uses /kvmapp (S03usbdev), and
+# from /etc/init.d: kvm_system copies it there after each package install.
+
+app=/kvmapp
+backup=/root/old
+# The updater deletes directories with this prefix before the next update.
+incomplete=/root/.kvmcache/nanokvm-update-incomplete
+
+# Without these two files the web interface cannot start.
+has_programs() {
+    [ -s "$1/server/NanoKVM-Server" ] && [ -s "$1/kvm_system/kvm_system" ]
+}
+
+# Older updaters moved "version" last, and kvm_system removes kvm_new_app when
+# an install is finished. An application that got that far is left alone.
+app_is_usable() {
+    has_programs "$app" && { [ -s "$app/version" ] || [ ! -e "$app/kvm_new_app" ]; }
+}
+
+backup_is_complete() {
+    has_programs "$backup" && [ -s "$backup/version" ] &&
+        [ -s "$backup/system/init.d/S95nanokvm" ]
+}
+
+app_is_missing() {
+    [ ! -e "$app" ] && [ ! -L "$app" ]
+}
+
+restore() {
+    app_is_usable && return 0
+
+    if ! app_is_missing; then
+        # Replace it only with something better.
+        if ! backup_is_complete; then
+            echo "$app is incomplete and there is no complete backup in $backup" >&2
+            return 1
+        fi
+        rm -rf "$incomplete"
+        mkdir -p "${incomplete%/*}" && mv "$app" "$incomplete" || return 1
+    fi
+
+    # A power cut before this rename ends up here again at the next boot. The
+    # backup is moved, not copied, so it can be restored only once.
+    if [ ! -d "$backup" ] || ! mv "$backup" "$app"; then
+        echo "$app is missing and could not be restored from $backup" >&2
+        return 1
+    fi
+    sync
+    echo "Update was interrupted: restored the previous application"
+}
+
+case "$1" in
+    start) restore ;;
+esac

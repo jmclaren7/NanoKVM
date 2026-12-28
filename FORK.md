@@ -618,6 +618,47 @@ Entry template:
   finds only `system_io.cpp` and the logo in `oled_ctrl.cpp`. On a device, the
   OLED shows the address, USB state and stream values as before.
 
+### F-014 — Atomic update installation with a boot check
+
+- **Issue:** #23
+- **Status:** done. Not yet tried on a device.
+- **Why:** a power cut during an update could leave a half-filled `/kvmapp`, and
+  nothing restored the backup. The device is often far from its owner.
+- **What:**
+  - The updater syncs the extracted package, renames `/kvmapp` to `/root/old`
+    and the package to `/kvmapp`, and undoes the renames if one fails.
+  - `S02kvmapp` renames the backup back at boot when `/kvmapp` is missing or
+    incomplete. It uses a backup at most once.
+  - The install migration replaces init scripts by rename, through
+    `install-init-scripts.sh`, and syncs before it removes `kvm_new_app`.
+  - The update lock is released when the service restart fails or is refused.
+  - Installed files keep the package's modes; scripts and ELF programs are
+    always executable.
+- **Touches:**
+  - Added: `kvmapp/system/init.d/S02kvmapp`,
+    `kvmapp/system/install-init-scripts.sh`,
+    `server/service/application/install_test.go`.
+  - Edited: `server/service/application/install.go`, `update.go`;
+    `server/utils/move_file.go` (`MoveFilesRecursively` removed);
+    `support/sg2002/kvm_system/main/lib/system_init/system_init.cpp` (the
+    `cp -f` lines and one `sync`); `scripts/package.sh` (comments).
+  - Deleted: `server/utils/chmod.go`.
+- **Left as is:** a power cut while the migration writes `boot.sd` still needs a
+  card reader, and a new version that does not work is not rolled back.
+- **Carrying it forward:**
+  - When upstream adds a `cp -f` of an init script to `new_app_init()`, add its
+    name to the `install-init-scripts.sh` call.
+  - `S02kvmapp` must stay in that call, and must sort before every script that
+    uses `/kvmapp`.
+  - `S02kvmapp` judges `/kvmapp` by `server/NanoKVM-Server`,
+    `kvm_system/kvm_system` and `version`. If upstream moves or renames one of
+    them, change the script in the same rebase, or it will undo good updates.
+  - If upstream rewrites the installer, keep the order: sync the package, then
+    rename, with no step that leaves both directories incomplete.
+- **Verify:** `scripts/ci/go-test.sh ./service/application/` passes. On a device
+  after an update, `/etc/init.d/S02kvmapp` exists; with `/kvmapp` renamed to
+  `/root/old` by hand, a reboot brings it back.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

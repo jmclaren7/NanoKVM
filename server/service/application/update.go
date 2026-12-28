@@ -43,13 +43,22 @@ func (s *Service) Update(c *gin.Context) {
 	go restartServices()
 }
 
+var runServiceRestart = func() error {
+	return exec.Command("/kvmapp/system/init.d/S95nanokvm", "restart").Run()
+}
+
 func restartServices() {
 	// Let the HTTP response reach the client before stopping the server.
 	time.Sleep(1 * time.Second)
 
-	if err := exec.Command("/kvmapp/system/init.d/S95nanokvm", "restart").Run(); err != nil {
+	// A restart stops this process, so when the command returns there was none:
+	// it failed, or it was refused, which is not always reported as an error.
+	if err := runServiceRestart(); err != nil {
 		log.Errorf("failed to restart services after update: %v", err)
+	} else {
+		log.Warn("services were not restarted after update")
 	}
+	releaseUpdateLock()
 }
 
 func update() error {
