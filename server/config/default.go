@@ -22,7 +22,9 @@ var defaultConfig = &Config{
 		RefreshTokenDuration: defaultTokenLifetime,
 		IdleTimeout:          defaultIdleTimeout,
 	},
-	Stun: "stun.l.google.com:19302",
+	// Off, because STUN makes the device and the browser contact an outside
+	// server. Not left empty: upstream firmware reads that as its own default.
+	Stun: "disable",
 	Turn: Turn{
 		TurnAddr: "",
 		TurnUser: "",
@@ -48,7 +50,7 @@ func checkDefaultValue() {
 	setJWTDefaults(&instance.JWT, viper.IsSet("jwt.idleTimeout"))
 
 	if instance.Stun == "" {
-		instance.Stun = "stun.l.google.com:19302"
+		instance.Stun = defaultConfig.Stun
 	}
 
 	if instance.Authentication == "" {

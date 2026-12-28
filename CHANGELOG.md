@@ -60,6 +60,10 @@
 * Opening the console no longer reopens the emulated keyboard and mouse for everyone who is connected
 * A browser that stopped responding no longer delays status messages to the other browsers
 * `POST /api/stream/mjpeg/detect/stop` answers at once instead of when the pause ends, limits the pause to 60 seconds, and restores the previous frame detection setting instead of always turning it on
+* Turned STUN off by default, so a video session no longer contacts a public server. An empty or missing `stun` in `/etc/kvm/server.yaml` now also means off
+* Turned off the automatic update check when the console opens. To get update notices, turn on Automatic Check in Settings > Check for Updates, in each browser you use
+* A new SD card image uses the DNS servers from DHCP instead of a built-in list of public ones
+* Listed every outbound connection, and how to turn it off, in the README
 
 ### Removed
 
@@ -97,6 +101,10 @@
 * Accounts with the `tailscale` permission now see the Tailscale status only. If someone other than an administrator manages Tailscale, HTTPS or SSH, that account needs the administrator role. Scripts that use such an account for these calls get a 403 response
 * API clients: a request over the size limit now gets HTTP status 413, and a stalled upload 408, with the usual `code` and `msg` in the body. Script uploads are limited to 11 MiB per request, autostart scripts to 4 MiB and all other settings to 64 KiB
 * After a reset with the BOOT button, SSH stays off until you turn it on in the settings, and `root`/`root` no longer works.
+* The update keeps the STUN server in `/etc/kvm/server.yaml`. Earlier versions wrote `stun.l.google.com:19302` there. To turn STUN off, change it to `stun: disable` and run `/etc/init.d/S95nanokvm restart`
+* If `stun` is empty or missing in that file and you watch H.264 (WebRTC) video through NAT, set a STUN server or use H.264 (Direct) or MJPEG
+* The update keeps the DNS servers in `/boot/resolv.conf`, which include public ones on a device that never changed them. To use the ones from DHCP, switch the mode in Settings > Network > DNS
+* On a newly flashed image with a static address, the gateway is the only DNS server. If it does not answer DNS, enter servers in Settings > Network > DNS
 
 ## 2.5.4 (2026-11-10)
 

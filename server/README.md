@@ -61,7 +61,7 @@ download:
 
 
 # WebRTC Traversal Settings
-stun: stun.l.google.com:19302 # The default STUN server address used for NAT hole-punching to establish P2P streams
+stun: disable                 # The STUN server (format `host:port`) used for NAT hole-punching to establish P2P streams. Both the device and the browser contact it. Default is `disable`; empty means the same
 turn:
     turnAddr: example_addr    # The relay (TURN) server address (format `ip:port`) used as a fallback when P2P connection fails. Leave empty to disable TURN relay
     turnUser: example_user    # The username required for authorization to the TURN server

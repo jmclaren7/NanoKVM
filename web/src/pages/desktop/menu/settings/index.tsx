@@ -88,8 +88,7 @@ export const Settings = () => {
 
   useEffect(() => {
     if (!canUpdate) return;
-    const skip = ls.getSkipUpdate();
-    if (!skip) {
+    if (ls.getAutoCheckUpdate() && !ls.getSkipUpdate()) {
       checkForUpdates();
     }
   }, [canUpdate]);

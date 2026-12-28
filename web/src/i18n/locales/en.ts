@@ -740,6 +740,10 @@ const en = {
         previewDesc: 'Get early access to new features and improvements',
         previewTip:
           'Please be aware that preview releases may contain bugs or incomplete functionality!',
+        autoCheck: {
+          title: 'Automatic Check',
+          desc: 'Look for a new version each time this browser opens the console. The device contacts the update server to do so.'
+        },
         customServer: {
           title: 'Custom Update Server',
           desc: 'Check for and download online updates from a specified server',

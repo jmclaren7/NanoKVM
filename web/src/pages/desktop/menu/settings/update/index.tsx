@@ -6,6 +6,7 @@ import semver from 'semver';
 
 import * as api from '@/api/application.ts';
 
+import { AutoCheck } from './auto-check.tsx';
 import { CustomServer } from './custom-server.tsx';
 import { Offline } from './offline.tsx';
 
@@ -87,6 +88,7 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
       <div className="text-base">{t('settings.update.title')}</div>
       <Divider className="opacity-50" />
 
+      <AutoCheck />
       <CustomServer checkForUpdates={checkForUpdates} onPendingChange={setIsCustomServerPending} />
       <Offline
         status={status}

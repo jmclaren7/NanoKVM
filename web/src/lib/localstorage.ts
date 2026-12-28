@@ -10,6 +10,7 @@ const MOUSE_MODE_KEY = 'nano-kvm-mouse-mode';
 const MOUSE_SCROLL_DIRECTION_KEY = 'nano-kvm-mouse-scroll-direction';
 const MOUSE_SCROLL_INTERVAL_KEY = 'nano-kvm-mouse-scroll-interval';
 const SKIP_UPDATE_KEY = 'nano-kvm-check-update';
+const AUTO_CHECK_UPDATE_KEY = 'nano-kvm-auto-check-update';
 const KEYBOARD_SYSTEM_KEY = 'nano-kvm-keyboard-system';
 const KEYBOARD_LANGUAGE_KEY = 'nano-kvm-keyboard-language';
 const MENU_DISABLED_ITEMS_KEY = 'nano-kvm-menu-disabled-items';
@@ -158,6 +159,19 @@ export function getSkipUpdate() {
 export function setSkipUpdate(skip: boolean) {
   const expiry = 3 * 24 * 60 * 60 * 1000; // 3 days
   setWithExpiry(SKIP_UPDATE_KEY, String(skip), expiry);
+}
+
+// Off until the user turns it on: a check makes the device contact the update server.
+export function getAutoCheckUpdate() {
+  return localStorage.getItem(AUTO_CHECK_UPDATE_KEY) === 'true';
+}
+
+export function setAutoCheckUpdate(enabled: boolean) {
+  localStorage.setItem(AUTO_CHECK_UPDATE_KEY, String(enabled));
+  if (enabled) {
+    // An older dismissed notice must not hold back the checks just asked for.
+    localStorage.removeItem(SKIP_UPDATE_KEY);
+  }
 }
 
 export function setKeyboardSystem(system: string) {
