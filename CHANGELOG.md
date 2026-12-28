@@ -28,6 +28,8 @@
 * Keyboard, mouse and paste input is no longer written to the log, at any log level. The Tailscale login URL and the Wi-Fi setup key are not logged either
 * The API refuses state-changing requests that a browser sends from a page on another origin, including another port or a sibling host. Scripts and API clients are not affected
 * The server no longer trusts the `X-Forwarded-Proto` header
+* With `authentication: disable`, the device skips the login only when it is opened by IP address, `localhost`, its hostname, its Tailscale name, or a name listed in the new `security.allowedHosts` setting. Under any other name it asks for a login
+* Removed the CORS policy that let any web page read the API when authentication was disabled
 
 ### Changed
 
@@ -77,6 +79,8 @@
 * If you ever changed the terminal session limit on an older version, look at `secretKey` in `/etc/kvm/server.yaml`. If you did not set it yourself, change it to `""` and restart the device
 * If you used the `debug` log level with a log file, delete the old file: it can contain what was typed
 * A reverse proxy has to pass on the `Host` the browser used, including a non-default port (nginx: `proxy_set_header Host $http_host;`). If it replaces `Host`, login and settings stop working over plain HTTP. The console's video and input already failed in that setup
+* Only for devices with `authentication: disable` that are opened by another DNS name, for example through a reverse proxy: that name now asks for a login, and scripts that use it get 401. To keep it open, add the name to `security.allowedHosts` in `/etc/kvm/server.yaml` just before updating. If the device still has the default password, do this first: that password is refused under an unlisted name
+* Web pages on another origin, such as a dashboard that calls the API from the browser, can no longer use the API of a device with authentication disabled
 
 ## 2.5.4 (2026-11-10)
 

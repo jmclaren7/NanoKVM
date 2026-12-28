@@ -39,6 +39,26 @@ func TestStateChangingRoutesRejectCrossOriginRequests(t *testing.T) {
 	}
 }
 
+// Without a login nothing else stands between another page and the handlers.
+// Only routes that change nothing are used here, see above.
+func TestDisabledAuthenticationStaysClosedToOtherOrigins(t *testing.T) {
+	setAuthentication(t, "disable")
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	server(r)
+
+	if recorder := crossOriginRequest(r, http.MethodPost, "/api/auth/logout"); recorder.Code != http.StatusForbidden {
+		t.Errorf("state-changing request: status = %d, want 403", recorder.Code)
+	}
+	for _, method := range []string{http.MethodOptions, http.MethodGet} {
+		for name := range crossOriginRequest(r, method, "/api/auth/account").Header() {
+			if strings.HasPrefix(name, "Access-Control-") {
+				t.Errorf("%s answered with %s", method, name)
+			}
+		}
+	}
+}
+
 func setAuthentication(t *testing.T, value string) {
 	t.Helper()
 	conf := config.GetInstance()
@@ -51,6 +71,7 @@ func crossOriginRequest(handler http.Handler, method, path string) *httptest.Res
 	request := httptest.NewRequest(method, path, nil)
 	request.Host = "192.0.2.5"
 	request.Header.Set("Origin", "http://evil.example")
+	request.Header.Set("Access-Control-Request-Method", http.MethodPost)
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 	return recorder

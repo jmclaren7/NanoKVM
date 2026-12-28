@@ -135,7 +135,7 @@ func TestMustChangePasswordIsIgnoredWithoutAuthentication(t *testing.T) {
 
 	router := gin.New()
 	router.GET("/api/vm/info", CheckToken(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
-	if status := requestWithToken(router, "/api/vm/info", ""); status != http.StatusNoContent {
+	if status := requestWithToken(router, "http://192.0.2.5/api/vm/info", ""); status != http.StatusNoContent {
 		t.Fatalf("status = %d", status)
 	}
 }

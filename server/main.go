@@ -18,7 +18,6 @@ import (
 	"NanoKVM-Server/utils"
 
 	"github.com/gin-gonic/gin"
-	cors "github.com/rs/cors/wrapper/gin"
 )
 
 func main() {
@@ -83,9 +82,6 @@ func run() {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Recovery())
-	if conf.Authentication == "disable" {
-		r.Use(cors.AllowAll())
-	}
 
 	router.Init(r)
 

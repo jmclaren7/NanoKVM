@@ -21,6 +21,7 @@ const en = {
       invalidUser: 'Invalid username or password',
       locked: 'Too many logins, please try again later',
       globalLocked: 'System under protection, please try again later',
+      unknownAddress: 'Default password: open the device by its IP address instead',
       error: 'Unexpected error',
       invalidCurrentPassword: 'Current password is incorrect',
       changePassword: 'Change Password',

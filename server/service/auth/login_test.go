@@ -1,12 +1,15 @@
 package auth
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
 
 	"NanoKVM-Server/authn"
+	"NanoKVM-Server/config"
+	"NanoKVM-Server/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -52,5 +55,64 @@ func TestLoginCookiesAreSecureOnlyForHTTPSPages(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLoginWithAuthenticationDisabled(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	store := authn.NewStore(filepath.Join(t.TempDir(), "pwd"))
+	defer useTestStore(store)()
+	config.GetInstance().Authentication = "disable"
+
+	service := NewService()
+	router := gin.New()
+	router.POST("/login", service.Login)
+	router.POST("/logout", middleware.CheckToken(), service.Logout)
+
+	login := func(host, username, password string) (int, []*http.Cookie) {
+		t.Helper()
+		request := jsonRequest(http.MethodPost, "/login", map[string]string{
+			"username": username,
+			"password": encryptForRequest(password),
+		})
+		request.Host = host
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		var response struct {
+			Code int `json:"code"`
+		}
+		if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		return response.Code, recorder.Result().Cookies()
+	}
+
+	if code, cookies := login("192.0.2.5", "", ""); code != 0 || len(cookies) != 0 {
+		t.Errorf("by address: code %d, %d cookies, want 0 and none", code, len(cookies))
+	}
+	if code, cookies := login("kvm.example.com", "admin", "admin"); code != -6 || len(cookies) != 0 {
+		t.Errorf("default password under an unknown name: code %d, %d cookies, want -6 and none", code, len(cookies))
+	}
+	if _, err := store.SetPassword("admin", "valid-password"); err != nil {
+		t.Fatal(err)
+	}
+	code, cookies := login("kvm.example.com", "admin", "valid-password")
+	if code != 0 || len(cookies) != 2 || cookies[0].Name != middleware.CookieName {
+		t.Fatalf("under an unknown name: code %d, cookies %v, want 0 and the session cookie first", code, cookies)
+	}
+
+	logout := func() int {
+		request := jsonRequest(http.MethodPost, "/logout", nil)
+		request.Host = "kvm.example.com"
+		request.AddCookie(cookies[0])
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		return recorder.Code
+	}
+	if status := logout(); status != http.StatusOK {
+		t.Fatalf("logout status = %d", status)
+	}
+	if status := logout(); status != http.StatusUnauthorized {
+		t.Fatalf("session still works after logout: status %d", status)
 	}
 }

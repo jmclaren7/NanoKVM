@@ -52,6 +52,7 @@ jwt:
 security:
    loginLockoutDuration: 300        # How long (in seconds) an address is refused after reaching the failure limit. An IPv6 /64 network counts as one address. `0`, which older releases wrote into this file, means the default of `300`. A negative value turns off this limit and the one per account
    loginMaxFailures: 5              # The number of failed logins in a row allowed per address. An account accepts twice as many from all addresses together, then one attempt at a time with a delay that grows up to 30 seconds. Default is `5`
+   allowedHosts: []                 # Only used with `authentication: disable`: further DNS names that open the device without a login, for example `[kvm.example.com]`. Default is empty. See "Disabled Authentication" below
 
 
 # Image Download by URL
@@ -80,6 +81,26 @@ default one. In nginx that is `proxy_set_header Host $http_host;`. The device do
 If the proxy replaces `Host`, the video, the keyboard and mouse, and the terminal do not connect. Over plain HTTP, login
 and every change are refused as well, because browsers send `Sec-Fetch-Site` only over HTTPS. The device logs each
 refused request with both values.
+
+## Disabled Authentication
+
+With `authentication: disable`, everyone who can reach the device is its administrator, including root access through the
+terminal and scripts. Use it only on a network where that is acceptable, or behind a proxy that does its own login.
+
+A web page can point its own domain at the device's address, and the browser then lets that page use the API. To stop
+that, the device skips the login only when the address in the browser is one of these:
+
+- an IP address, or `localhost`
+- the hostname, alone, with `.local`, or with a search domain from `/etc/resolv.conf`
+- the device's Tailscale name
+- a name listed in `security.allowedHosts`
+
+Under any other name the login page appears and the normal accounts apply. The default password is refused there. The
+log names the address that caused it. To skip the login, add the name to `security.allowedHosts` and restart the server
+with `/etc/init.d/S95nanokvm restart`. A proxy has to pass on the `Host` the browser used. If it replaces it with the
+device's IP address, the device cannot tell which name was used and skips the login for all of them.
+
+The API sends no CORS headers in any mode, so a page on another origin cannot read its answers.
 
 ## Web Users
 

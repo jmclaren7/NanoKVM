@@ -67,6 +67,7 @@ export const Login = (): ReactElement => {
           if (rsp.code === -2) errorMsg = t('auth.invalidUser');
           else if (rsp.code === -5) errorMsg = t('auth.locked');
           else if (rsp.code === -4) errorMsg = t('auth.globalLocked');
+          else if (rsp.code === -6) errorMsg = t('auth.unknownAddress');
 
           setMsg(errorMsg);
           return;

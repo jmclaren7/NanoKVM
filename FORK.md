@@ -917,6 +917,24 @@ Entry template:
   - `web/src/lib/service.ts` still understands `VITE_SERVER_IP`. Nothing sets it any more.
 - **Verify:** `scripts/ci/go-test.sh ./router/... ./middleware/...` passes; `grep -rn X-Forwarded server --include=*.go` finds only tests and one comment in `login.go`.
 
+### F-024 — Safer "authentication: disable"
+
+- **Issue:** #14
+- **Status:** done. Not yet tried on a device.
+- **Why:** in this mode every request was the administrator's, and a wildcard CORS policy let any web page read the API.
+- **What:**
+  - No CORS policy in any mode. The `rs/cors` dependency is removed.
+  - `middleware.LoginRequired()` replaces the direct checks of `conf.Authentication`. In this mode it skips the login only for IP addresses, `localhost`, the device's own names and `security.allowedHosts`.
+  - Under other names the normal login applies, and the default password is refused with code `-6`.
+- **Touches:**
+  - Added: `server/middleware/device_host.go` and its test, `server/config/allowed_hosts_test.go`.
+  - Edited: `server/main.go` (CORS lines removed), `server/middleware/jwt.go` (`authenticate`), `server/service/auth/login.go`, `password.go`, `server/config/types.go`, `server/go.mod`, `go.sum`, `server/README.md`, `README_ZH.md`, `README_JA.md`, `web/src/pages/auth/login/index.tsx` (one line), `web/src/i18n/locales/en.ts` (one string), and the tests in `server/router/` and `server/service/auth/`.
+- **Carrying it forward:**
+  - If upstream adds another `Authentication == "disable"` check in a request handler, use `!middleware.LoginRequired(c.Request)`.
+  - If upstream restores or changes the CORS policy in `main.go`, delete it again and run `go mod tidy`.
+  - In `Login`, the default-password check must stay before the session cookie is set.
+- **Verify:** `scripts/ci/go-test.sh ./middleware/... ./service/auth/... ./config/...` passes; `grep -rn rs/cors server` finds nothing; `grep -rn 'Authentication [!=]= "disable"' server --include=*.go` finds only `device_host.go`, `config.go`, and `login.go` (the default-password check).
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

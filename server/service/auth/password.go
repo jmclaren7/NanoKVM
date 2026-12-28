@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"NanoKVM-Server/authn"
-	"NanoKVM-Server/config"
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/proto"
 	"NanoKVM-Server/utils"
@@ -58,7 +57,7 @@ func (s *Service) ChangePassword(c *gin.Context) {
 
 func (s *Service) IsPasswordUpdated(c *gin.Context) {
 	var rsp proto.Response
-	if config.GetInstance().Authentication == "disable" {
+	if !middleware.LoginRequired(c.Request) {
 		rsp.OkRspWithData(c, &proto.IsPasswordUpdatedRsp{IsUpdated: true})
 		return
 	}
