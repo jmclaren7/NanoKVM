@@ -119,23 +119,9 @@ AppInitResult new_app_init(void)
 	return hardware_init_changed ? APP_INIT_REBOOT : APP_INIT_OK;
 }
 
-void build_complete_resolv(void)
-{
-	FILE *fp = NULL;
-	// fp = fopen("/boot/resolv.conf", "w+");
-	fp = fopen("/boot/resolv.conf", "w");
-	if(fp == NULL) return;	// Keep the current /etc/resolv.conf
-	// 阿里: 223.5.5.5
-	// 腾讯: 119.29.29.29
-	fprintf(fp, "nameserver 192.168.0.1\nnameserver 8.8.4.4\nnameserver 8.8.8.8\nnameserver 114.114.114.114\nnameserver 119.29.29.29\nnameserver 223.5.5.5");
-	fclose(fp);
-	system("rm -rf /etc/resolv.conf");
-	system("cp -vf /etc/resolv.conf /etc/resolv.conf.old");
-	system("cp -vf /boot/resolv.conf /etc/resolv.conf");
-}
-
 void new_img_init(void)
 {
-	build_complete_resolv();
+	// /boot/resolv.conf is left alone: once it exists, the base image uses it
+	// in place of the DNS servers from DHCP.
 	system("rm /kvmapp/kvm_new_img");
 }

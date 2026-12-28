@@ -54,7 +54,7 @@ security:
 
 
 # WebRTC 内网穿透
-stun: stun.l.google.com:19302    # 默认使用的 STUN 服务器地址，用于打洞获取公网 IP 建立 P2P 流
+stun: disable                    # STUN 服务器地址（格式如 `host:port`），用于打洞获取公网 IP 建立 P2P 流。设备和浏览器都会连接该服务器。默认为 `disable`（不使用），留空效果相同
 turn:
     turnAddr: example_addr       # 当 P2P 直连失败时，作为备用的中继（TURN）服务器地址（格式如 `ip:port`）。留空表示不使用 TURN 中继
     turnUser: example_user       # TURN 服务器授权连接时使用的用户名

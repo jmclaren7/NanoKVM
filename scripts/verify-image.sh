@@ -75,6 +75,14 @@ no_picoclaw() {
     fi
 }
 
+# kvm_system writes no DNS servers of its own, so the base system has to take
+# them from DHCP. It stops doing that if the boot partition has a resolv.conf.
+dns_from_dhcp() {
+    grep -q '^RESOLV_CONF="/etc/resolv.conf"$' \
+        "$ROOT/usr/share/udhcpc/default.script" \
+        && ! on_boot_partition resolv.conf
+}
+
 # Merging strips debug information from the server, whose headers patchelf has
 # already rewritten. Some versions of strip then move .dynamic without moving
 # the address it is loaded at, and still exit 0. The result crashes on start.
@@ -137,6 +145,7 @@ check "app: S16lontium"                    test -x "$ROOT/kvmapp/system/init.d/S
 # kvm_system installs the firmware and init scripts when it finds this marker.
 check "first boot: install scheduled"      test -e "$ROOT/kvmapp/kvm_new_app"
 check "first boot: new image marker"       test -e "$ROOT/kvmapp/kvm_new_img"
+check "DNS servers come from DHCP"         dns_from_dhcp
 check "SSH is off until enabled"           test -e "$ROOT/etc/kvm/ssh_stop"
 check "PicoClaw is absent"                 no_picoclaw
 

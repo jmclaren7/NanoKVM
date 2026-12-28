@@ -68,6 +68,33 @@ Choose the NanoKVM model that best fits your deployment:
 | Power Input        | USB-C or PoE                          | USB-C                             | USB-C                              | USB-C                               |
 | Dimensions         | 65x65x26mm                            | 40x36x36mm                        | 80x60x17.5mm                       | 60x43x(24~31)mm                     |
 
+## Outbound Connections
+
+On a new installation, the only thing that contacts an outside host by itself is the time service. Everything else waits for a user. This is the full list, for owners who want to firewall the device:
+
+| Purpose | Contacts | When | How to turn it off |
+| --- | --- | --- | --- |
+| Time (NTP) | `0.pool.ntp.org` to `3.pool.ntp.org`, UDP 123 | Always, from boot. `ntpd` belongs to the base system image, not to this repository. | Name your own time server in `/etc/ntp.conf`. Or run `/etc/init.d/S49ntp stop` and delete that script; HTTPS downloads then fail if the clock is wrong. |
+| DNS | The servers from DHCP, the gateway if `/boot/eth.nodhcp` sets a static address, or the servers entered under **Settings > Network > DNS**. Port 53. | When something else in this list needs a name, so also for the time service. | Turn off what needs it. |
+| STUN | The server set as `stun`. Contacted by the device and by the browser. | **Off by default.** If on, at the start of each H.264 (WebRTC) video session. | `stun: disable` in `/etc/kvm/server.yaml` |
+| TURN | The server set as `turn.turnAddr`. Contacted by the device and by the browser. | **Off by default.** If on, as for STUN. | Leave `turnAddr` empty. |
+| Updates | `github.com` and `*.githubusercontent.com`, or your custom update server. HTTPS. | When a user opens **Settings > Check for Updates** or installs an online update. With **Automatic Check** on, also each time that browser opens the console; **off by default**. | Leave Automatic Check off and use offline updates. |
+| Image download | The host in the URL | When a user downloads an image from a URL | Do not use it. |
+| Tailscale | `pkgs.tailscale.com` to install it, then Tailscale's own servers and your other machines | Only after a user installs or starts it, and from then on at every boot | Stop it under **Settings > Tailscale**. |
+
+On the local network, the device also uses DHCP, answers mDNS (switch under **Settings > Device**), sends Wake-on-LAN packets when asked, and pings its default gateway every few seconds to show the network state. To stop the ping, create the file `/etc/kvm/stop_ping` and reboot.
+
+### Video from another network
+
+H.264 (WebRTC) video works without STUN wherever the browser can reach the device's own address, such as on a LAN or through a VPN. Through NAT it may need a STUN server. To use one, set it in `/etc/kvm/server.yaml` as `host:port`, for example `stun: stun.example.com:3478`, and run `/etc/init.d/S95nanokvm restart`. The video modes H.264 (Direct) and MJPEG never need one.
+
+### Devices set up with other firmware
+
+An update changes neither of these settings, which upstream firmware and earlier versions of this fork wrote on first start:
+
+- **STUN:** `/etc/kvm/server.yaml` usually names `stun.l.google.com:19302`. Change it to `disable` and run `/etc/init.d/S95nanokvm restart`.
+- **DNS:** `/boot/resolv.conf` lists public DNS servers, which are used in place of those from DHCP. To use DHCP, switch the mode under **Settings > Network > DNS**.
+
 ## 📂 Project Structure
 
 ```text

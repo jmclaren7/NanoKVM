@@ -124,7 +124,7 @@ A picked commit is upstream's change, so it gets no change-register entry.
 
 ## Releases and updates
 
-- A device running this fork checks
+- When somebody looks for an update, a device running this fork checks
   `https://github.com/jmclaren7/NanoKVM/releases/latest/download/latest.json`,
   the manifest attached to the GitHub Release marked "latest", and downloads
   the package named there from the same place.
@@ -132,7 +132,8 @@ A picked commit is upstream's change, so it gets no change-register entry.
   - `publish-prerelease` is not offered to devices. Install it with offline
     update to test it.
   - `publish-stable` and `promote-stable` mark the release latest. From that
-    moment every device running the fork is offered it.
+    moment every device running the fork is offered it at its next check. The
+    automatic check is off unless somebody turned it on in the browser they use.
 - Versions must only go up. The device refuses an online update to a lower
   version, and the settings page offers an update only when the release is
   newer than what is installed. Offline update can still install any version.
@@ -1050,6 +1051,53 @@ Entry template:
   - `main.cpp` and `oled_ctrl.h` have CRLF line endings.
 - **Verify:** `grep -rn "passwd root" support/sg2002/kvm_system` finds nothing; `scripts/ci/go-test.sh ./authn/...` passes; on a
   device with a screen, hold the button for 10 seconds and log in with the password it shows.
+
+### F-029 — No outbound connections by default
+
+- **Issue:** #38
+- **Status:** done. Not yet tried on a device.
+- **Why:** a KVM is often used on an isolated network, but by default it used a
+  public STUN server, a public DNS list and an update check on every console
+  open.
+- **What:**
+  - `stun` defaults to `disable`, and an empty or missing value means the same.
+    A server named in the file is kept, including upstream's old default: every
+    earlier version wrote it, so it cannot be told from an owner's choice.
+  - The update check on opening the console runs only if Automatic Check is on.
+    The setting is stored per browser, like the three-day pause after a notice
+    was seen, and turning it on ends that pause. The update page still checks
+    when opened.
+  - `kvm_system` no longer writes public resolvers to `/boot/resolv.conf` on a
+    new image. The base image uses that file in place of the DNS servers from
+    DHCP; without it, DHCP works, and `S30eth` adds the gateway as DNS server
+    for a static address.
+  - `README.md` lists every outbound connection and how to turn it off.
+- **Touches:**
+  - Added: `server/config/default_test.go`,
+    `server/service/stream/webrtc/ice_test.go`,
+    `web/src/pages/desktop/menu/settings/update/auto-check.tsx`.
+  - Edited: `server/config/default.go`; `server/README.md`, `README_ZH.md`,
+    `README_JA.md`;
+    `support/sg2002/kvm_system/main/lib/system_init/system_init.cpp`
+    (`build_complete_resolv()` removed); `web/src/lib/localstorage.ts`;
+    `index.tsx` in `web/src/pages/desktop/menu/settings/` and its `update/`;
+    `web/src/i18n/locales/en.ts`; `scripts/verify-image.sh`; `README.md`.
+- **Left as is:** `ntpd` from the base image, which contacts `pool.ntp.org`
+  from boot. The STUN and DNS servers already stored on existing devices.
+- **Carrying it forward:**
+  - Keep `disable` written out as the default. Upstream reads an empty value as
+    its public server, so an empty default would turn STUN on for a device that
+    goes back to upstream firmware.
+  - If upstream changes `build_complete_resolv()`, delete it again.
+  - When `SDK_SHA` changes, check that the SDK's `udhcpc/default.script` and
+    `S02config` still treat `/boot/resolv.conf` this way.
+  - When upstream adds something that contacts an outside host, turn it off by
+    default and add it to the list in `README.md`.
+- **Verify:** `scripts/ci/go-test.sh` and `scripts/verify-image.sh` pass;
+  `grep -rnE 'stun\.l\.google|8\.8\.8\.8' server support --include='*.go'
+  --include='*.cpp'` finds only `default_test.go`. With the browser's network
+  panel open, loading the console sends no request to
+  `/api/application/version`.
 
 ## Superseded changes
 
