@@ -1,9 +1,7 @@
 package mjpeg
 
 import (
-	"NanoKVM-Server/common"
 	"NanoKVM-Server/proto"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -25,7 +23,7 @@ func UpdateFrameDetect(c *gin.Context) {
 		frame = FrameDetectInterval
 	}
 
-	common.GetKvmVision().SetFrameDetect(frame)
+	frameDetect.set(frame)
 
 	rsp.OkRsp(c)
 	log.Debugf("update frame detect: %t", req.Enabled)
@@ -40,16 +38,7 @@ func StopFrameDetect(c *gin.Context) {
 		return
 	}
 
-	duration := 10 * time.Second
-	if req.Duration > 0 {
-		duration = time.Duration(req.Duration) * time.Second
-	}
-
-	vision := common.GetKvmVision()
-
-	vision.SetFrameDetect(0)
-	time.Sleep(duration)
-	vision.SetFrameDetect(FrameDetectInterval)
+	frameDetect.pause(frameDetectPause(req.Duration))
 
 	rsp.OkRsp(c)
 }

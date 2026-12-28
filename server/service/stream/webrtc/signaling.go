@@ -116,9 +116,9 @@ func (s *SignalingHandler) unregisterH264ModeLocked() {
 // HandleMessage handle the received message
 func (s *SignalingHandler) HandleMessage(message *Message) error {
 	switch message.Event {
-	case "video-offer":
+	case videoOfferEvent:
 		return s.handleVideoOffer(message.Data)
-	case "video-candidate":
+	case videoCandidateEvent:
 		return s.handleVideoCandidate(message.Data)
 	case "heartbeat":
 		return s.handleHeartbeat()
@@ -168,6 +168,10 @@ func (s *SignalingHandler) handleVideoOffer(data string) error {
 
 // handle video candidate
 func (s *SignalingHandler) handleVideoCandidate(data string) error {
+	if s.client.video == nil {
+		return errors.New("video candidate received before an offer")
+	}
+
 	candidate := webrtc.ICECandidateInit{}
 	if err := json.Unmarshal([]byte(data), &candidate); err != nil {
 		log.Errorf("failed to unmarshal candidate: %s", err)

@@ -38,7 +38,7 @@ func (m *Manager) RemoveClient(ws *websocket.Conn) {
 func (m *Manager) NotifyUser(username string, event string, data string) {
 	for _, client := range m.GetClients() {
 		if client.username == username {
-			_ = client.Write(event, data)
+			client.enqueueStatus(event, event, data)
 		}
 	}
 }

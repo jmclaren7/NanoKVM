@@ -18,6 +18,7 @@ let reportedFrameHeight = 0;
 
 const maxQueuedFrames = 1;
 const maxReconnectDelayMs = 5_000;
+const tooManyConnectionsCode = 1013;
 const frameAckMessage = 2;
 const streamResyncMessage = 3;
 const flowControlWindow = 8;
@@ -103,9 +104,15 @@ function connect() {
       }
     };
 
-    nextSocket.onclose = () => {
+    nextSocket.onclose = (event) => {
       if (socket !== nextSocket) {
         return;
+      }
+
+      // The server closed this stream because the account has too many open.
+      // Reconnecting at once would push out the next one just as quickly.
+      if (event.code === tooManyConnectionsCode) {
+        reconnectDelayMs = maxReconnectDelayMs;
       }
 
       socket = null;

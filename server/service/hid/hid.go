@@ -121,7 +121,10 @@ func (h *Hid) devices() []hidDevice {
 
 func (h *Hid) OpenNoLock() error {
 	h.CloseNoLock()
+	return h.openMissingNoLock()
+}
 
+func (h *Hid) openMissingNoLock() error {
 	var errs []error
 	for _, device := range h.devices() {
 		if err := h.openDeviceNoLock(device); err != nil {
@@ -294,13 +297,29 @@ func isRetryableWriteError(err error) bool {
 	return errors.Is(err, syscall.EAGAIN) || errors.Is(err, syscall.EWOULDBLOCK)
 }
 
+// Open opens the devices that are not open yet. The handles are shared by every
+// client, so a new client must not close the ones already in use; a failed
+// write closes its handle, and the next write opens it again.
 func (h *Hid) Open() {
 	h.kbMutex.Lock()
 	defer h.kbMutex.Unlock()
 	h.mouseMutex.Lock()
 	defer h.mouseMutex.Unlock()
 
-	h.OpenNoLock()
+	_ = h.openMissingNoLock()
+}
+
+// OpenKeyboardLedReader starts following the lock-key LEDs without opening any
+// device for writing, for clients that may watch but not send input.
+func (h *Hid) OpenKeyboardLedReader() {
+	h.kbMutex.Lock()
+	defer h.kbMutex.Unlock()
+
+	if err := h.openKeyboardLedReaderNoLock(); err != nil {
+		log.Debugf("open keyboard LED reader failed: %s", err)
+		return
+	}
+	h.startKeyboardLedReader()
 }
 
 func (h *Hid) Close() {

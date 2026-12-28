@@ -8,6 +8,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"sync"
+	"time"
 )
 
 const h264SDPFmtpLine = "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=4d001f"
@@ -43,6 +44,7 @@ func (c *Client) WriteMessage(event string, data string) error {
 		Data:  data,
 	}
 
+	_ = c.ws.SetWriteDeadline(time.Now().Add(signalingWriteWait))
 	if err := c.ws.WriteJSON(message); err != nil {
 		log.Errorf("failed to send message %s: %v", event, err)
 		return err

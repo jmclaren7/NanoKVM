@@ -93,10 +93,13 @@ func sendCaptureStatusSnapshot(client *Client) {
 }
 
 func broadcastCaptureStatus(status stream.CaptureStatus) {
+	payload, err := json.Marshal(status)
+	if err != nil {
+		log.Errorf("failed to marshal capture status: %s", err)
+		return
+	}
 	for _, client := range GetManager().GetClients() {
-		if err := sendCaptureStatus(client, status); err != nil {
-			log.Errorf("failed to send capture status: %s", err)
-		}
+		client.enqueueStatus(stream.CaptureStatusEvent+"/"+status.Mode, stream.CaptureStatusEvent, string(payload))
 	}
 }
 
