@@ -50,6 +50,12 @@ int oled_exist(void)
 	return 1;
 }
 
+int oled_responds(void)
+{
+	const uint8_t nop[] = {OLED_CMD, 0xE3};
+	return OLED_state && oled_fd >= 0 && write(oled_fd, nop, sizeof(nop)) == sizeof(nop);
+}
+
 // 坐标设置
 void OLED_Set_Pos(uint8_t x, uint8_t y) 
 { 

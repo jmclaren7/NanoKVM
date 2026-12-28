@@ -1020,6 +1020,37 @@ Entry template:
   `r.Run`, `r.RunTLS` or `http.ListenAndServe` in `server/` outside
   `server/middleware/http_server.go`.
 
+### F-028 — Reset button without known passwords
+
+- **Issue:** #28
+- **Status:** done
+- **Why:** holding the button set the root password to `root` and the web login to `admin`/`admin`, so brief access to the device
+  became remote root access.
+- **What:**
+  - A reset turns SSH off, removes all web accounts, and gives `admin` and root one random password, shown on the OLED until a
+    button press or for 10 minutes.
+  - Without a working screen, or if the password cannot be stored or shown, the account file is removed, so the server creates
+    its default account with a forced password change (F-019, #7). The root entry in `/etc/shadow` becomes `*`.
+  - `kvm_system` writes both files itself, by rename. For the web account it uses the server's legacy single-account format.
+  - The button press is timed with the monotonic clock, and a release without a press is ignored.
+  - A reset ends login lockouts. The server sees it from the account file, which is missing or in the old format then. It checks
+    no password before that file has the current format again, so this cannot be used to get around the limit.
+- **Touches:**
+  - Added: `support/sg2002/kvm_system/main/lib/system_ctrl/password_reset.cpp`, `password_reset.h`;
+    `support/sg2002/kvm_system/main/lib/oled_ui/reset_ui.cpp`, `reset_ui.h`; `server/authn/device_reset_test.go`.
+  - Edited: `support/sg2002/kvm_system/main/src/main.cpp` (OLED and key threads); `lib/system_ctrl/system_ctrl.cpp` (old
+    `kvm_reset_password` removed; the new one is in `reset_ui.cpp`); `lib/oled_ctrl/oled_ctrl.cpp`, `oled_ctrl.h`
+    (`oled_responds`); `server/authn/first_read.go`; `server/service/auth/login.go`, `login_throttle.go`, `login_limit_test.go`;
+    `server/README.md`; `web/src/i18n/locales/en.ts` (one string); `web/src/pages/auth/login/tips.tsx` (one line).
+- **Carrying it forward:**
+  - If upstream changes `kvm_reset_password()` in `system_ctrl.cpp`, delete it there again.
+  - In `main.cpp`, `kvm_reset_ui_disp()` has to run before the page switch and `kvm_reset_ui_dismiss()` before the handling of
+    long and short presses.
+  - The server has to keep reading the legacy account format. `TestResetButtonPasswordReplacesAllAccounts` fails if it stops.
+  - `main.cpp` and `oled_ctrl.h` have CRLF line endings.
+- **Verify:** `grep -rn "passwd root" support/sg2002/kvm_system` finds nothing; `scripts/ci/go-test.sh ./authn/...` passes; on a
+  device with a screen, hold the button for 10 seconds and log in with the password it shows.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

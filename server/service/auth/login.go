@@ -41,6 +41,13 @@ func (s *Service) Login(c *gin.Context) {
 	}
 	password, passwordErr := utils.DecodeDecrypt(req.Password)
 
+	// The reset button replaces the accounts while the server runs, and shows the
+	// new password for a short time only. Whoever pressed it has often failed to
+	// log in before, which must not keep them out now.
+	if authn.DefaultStore.WasReset() {
+		logins.forget()
+	}
+
 	// A known client has its own limit and is not turned away while others keep
 	// the device busy.
 	source, account, maxWait := loginSource(c.RemoteIP()), loginAccount(req.Username), loginQueueTimeout
