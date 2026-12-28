@@ -133,6 +133,20 @@ func (t *loginThrottle) begin(source, account string, limits loginLimits) (*logi
 	return attempt, 0
 }
 
+// forget drops all failures and lockouts. Attempts in progress stay counted.
+func (t *loginThrottle) forget() {
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
+	for _, records := range []map[string]*loginRecord{t.sources, t.accounts} {
+		for key, record := range records {
+			record.failures, record.blockedUntil = 0, time.Time{}
+			if record.pending == 0 {
+				delete(records, key)
+			}
+		}
+	}
+}
+
 // succeed forgets the failures of the source. Those of the account stay: they
 // can be someone else's, and must not start over whenever the owner logs in.
 func (a *loginAttempt) succeed() {

@@ -1,4 +1,5 @@
 #include "config.h"
+#include "reset_ui.h"
 
 using namespace maix;
 using namespace maix::sys;
@@ -40,6 +41,11 @@ void* thread_oled_handle(void * arg)
 		kvm_oled_state.page = kvm_sys_state.page;
 		kvm_oled_state.sub_page = kvm_sys_state.sub_page;
 
+		if(kvm_reset_ui_disp()){
+			kvm_oled_state.page = -1;	// Draw the covered page again afterwards
+			time::sleep_ms(OLED_DELAY);
+			continue;
+		}
 
 		switch(kvm_oled_state.page){
 			case 0 : // main page
@@ -60,7 +66,7 @@ void* thread_oled_handle(void * arg)
 
 void* thread_key_handle(void * arg)
 {
-	uint64_t __attribute__((unused)) press_time;
+	uint64_t press_time = 0;	// 0: no press seen, so a release means nothing
 	uint32_t press_cycle;
 	int fd = open ("/dev/input/event0", O_RDONLY | O_CLOEXEC);
 	if (fd == -1) {
@@ -74,13 +80,17 @@ void* thread_key_handle(void * arg)
 		if (event.type == EV_KEY) {
 			if (event.value == 1){
 				// printf ("[kvmk]按键按下\n");
-				press_time = time::time_ms();
-			} else if (event.value == 0){
+				// Not the wall clock: setting it must not turn a short press into a reset
+				press_time = time::ticks_ms();
+			} else if (event.value == 0 && press_time != 0){
 				oled_auto_sleep_time_update();
 				// printf ("[kvmk]按键抬起\n");
-				press_cycle = time::time_ms() - press_time;
+				press_cycle = time::ticks_ms() - press_time;
+				press_time = 0;
 				if(press_cycle >= KEY_LONGLONG_PRESS){
 					kvm_reset_password();
+				} else if(kvm_reset_ui_dismiss()){
+					// The press was for the page with the new password
 				} else if (press_cycle >= KEY_LONG_PRESS && press_cycle < KEY_LONGLONG_PRESS){
 					// long
 					// printf ("[kvmk]按键长按\n");

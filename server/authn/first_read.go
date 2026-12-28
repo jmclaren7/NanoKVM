@@ -46,6 +46,16 @@ func (s *Store) loadLocked(migrate bool) (*database, error) {
 	}
 }
 
+// WasReset reports whether the account file is missing or has the single-user
+// format. The reset button leaves it like that while the server runs. The next
+// login that is let through writes the current format.
+func (s *Store) WasReset() bool {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+	db, err := s.loadLocked(false)
+	return err == nil && db.unsaved
+}
+
 func (s *Store) runUnlocked(writing bool, run func() error) error {
 	if writing {
 		s.mutex.Unlock()

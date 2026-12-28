@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -230,4 +231,34 @@ func TestPasswordChangeReplacesTheKnownClientCookie(t *testing.T) {
 	l.lockOut(address, "admin")
 	l.want(-5, l.login(address, "alice", "new-password", withCookie(old)))
 	l.want(0, l.login(address, "alice", "new-password", withCookie(current)))
+}
+
+// The reset button is pressed after the password was forgotten, so usually after
+// too many failed logins. kvm_system replaces or removes the account file.
+func TestResetButtonEndsLockout(t *testing.T) {
+	const address = "192.0.2.1"
+	for name, reset := range map[string]struct{ content, password string }{
+		"password on the screen": {`{"username":"admin","password":"$2a$10$abcdefghijklmnopqrstuuU2R8Z9ShA.97CdxGg/Ap1quK6kEhZCy"}`, "cdfh-jkmp-rtwx-y234"},
+		"default login":          {"", "admin"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			l := newLoginTester(t)
+			path := filepath.Join(t.TempDir(), "pwd")
+			authn.DefaultStore = authn.NewStore(path) // newLoginTester puts it back
+			if _, err := authn.DefaultStore.SetPassword("admin", "forgotten-password"); err != nil {
+				t.Fatal(err)
+			}
+			l.lockOut(address, "admin")
+
+			err := os.Remove(path)
+			if err == nil && reset.content != "" {
+				err = os.WriteFile(path, []byte(reset.content), 0o600)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			l.want(0, l.login(address, "admin", reset.password))
+			l.lockOut(address, "admin")
+		})
+	}
 }

@@ -34,6 +34,7 @@ export const Tips = () => {
         <Card style={{ marginTop: '20px' }}>
           <div className="flex w-[430px] flex-col space-y-5">
             <div>{t('auth.tips.reset1')}</div>
+            <div>{t('auth.tips.resetResult')}</div>
 
             <div className="flex items-center space-x-1">
               <span>{t('auth.tips.reset2')}</span>
