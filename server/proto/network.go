@@ -14,7 +14,7 @@ type DeleteMacReq struct {
 
 type SetMacNameReq struct {
 	Mac  string `form:"mac" validate:"required"`
-	Name string `form:"name" validate:"required"`
+	Name string `form:"name" validate:"required,max=64"`
 }
 
 type GetWifiRsp struct {

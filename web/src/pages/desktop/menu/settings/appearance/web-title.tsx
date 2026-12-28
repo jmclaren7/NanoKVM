@@ -54,6 +54,7 @@ export const WebTitle = () => {
       <div>
         <Input
           disabled={isLoading}
+          maxLength={256}
           style={{ width: 180 }}
           value={webTitle}
           onChange={(e) => setWebTitle(e.target.value)}

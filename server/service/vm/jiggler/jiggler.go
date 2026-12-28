@@ -13,17 +13,26 @@ import (
 )
 
 const (
-	ConfigFile = "/etc/kvm/mouse-jiggler"
-	Interval   = 15 * time.Second
+	Interval = 15 * time.Second
+
+	modeRelative = "relative"
+	modeAbsolute = "absolute"
 )
 
 var (
+	ConfigFile = "/etc/kvm/mouse-jiggler"
+
 	jiggler Jiggler
 	once    sync.Once
 )
 
 type Jiggler struct {
-	mutex       sync.Mutex
+	// configMutex keeps the saved setting and the state in step. It is separate
+	// from mutex because every input report calls Update, which must not wait
+	// for a file.
+	configMutex sync.Mutex
+
+	mutex       sync.Mutex // guards the fields below
 	enabled     bool
 	running     bool
 	mode        string
@@ -36,7 +45,7 @@ func GetJiggler() *Jiggler {
 			mutex:       sync.Mutex{},
 			enabled:     false,
 			running:     false,
-			mode:        "relative",
+			mode:        modeRelative,
 			lastUpdated: time.Now(),
 		}
 
@@ -45,9 +54,8 @@ func GetJiggler() *Jiggler {
 			return
 		}
 
-		mode := strings.ReplaceAll(string(content), "\n", "")
-		if mode != "" {
-			jiggler.mode = mode
+		if strings.TrimSpace(string(content)) == modeAbsolute {
+			jiggler.mode = modeAbsolute
 		}
 
 		jiggler.enabled = true
@@ -57,69 +65,107 @@ func GetJiggler() *Jiggler {
 }
 
 func (j *Jiggler) Enable(mode string) error {
+	if mode != modeAbsolute {
+		mode = modeRelative
+	}
+
+	j.configMutex.Lock()
+	defer j.configMutex.Unlock()
+
 	err := os.WriteFile(ConfigFile, []byte(mode), 0644)
 	if err != nil {
 		return err
 	}
 
-	j.enabled = true
-	j.mode = mode
+	j.setState(true, mode)
 	j.Run()
 
 	return nil
 }
 
 func (j *Jiggler) Disable() error {
+	j.configMutex.Lock()
+	defer j.configMutex.Unlock()
+
 	if err := os.Remove(ConfigFile); err != nil {
 		return err
 	}
 
-	j.enabled = false
-	j.mode = "relative"
+	j.setState(false, modeRelative)
 
 	return nil
 }
 
+func (j *Jiggler) setState(enabled bool, mode string) {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+
+	j.enabled = enabled
+	j.mode = mode
+}
+
 func (j *Jiggler) Run() {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+
 	if !j.enabled || j.running {
 		return
 	}
 
-	j.mutex.Lock()
 	j.running = true
-	j.mutex.Unlock()
-
-	j.Update()
+	j.lastUpdated = time.Now()
 
 	go func() {
 		ticker := time.NewTicker(Interval)
 		defer ticker.Stop()
 
 		for range ticker.C {
-			if !j.enabled {
-				j.running = false
+			mode, due, running := j.tick()
+			if !running {
 				return
 			}
 
-			if time.Since(j.lastUpdated) > Interval {
-				move(j.mode)
+			if due {
+				move(mode)
 				j.Update()
 			}
 		}
 	}()
 }
 
+// tick tells the background loop what to do next: whether it is still wanted,
+// and whether the pointer has been idle long enough to move it.
+func (j *Jiggler) tick() (mode string, due bool, running bool) {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+
+	if !j.enabled {
+		j.running = false
+	}
+
+	return j.mode, time.Since(j.lastUpdated) > Interval, j.running
+}
+
 func (j *Jiggler) Update() {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+
 	if j.running {
 		j.lastUpdated = time.Now()
 	}
 }
 
 func (j *Jiggler) IsEnabled() bool {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+
 	return j.enabled
 }
 
 func (j *Jiggler) GetMode() string {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+
 	return j.mode
 }
 
@@ -138,7 +184,7 @@ func move(mode string) {
 
 	h := hid.GetHid()
 
-	if mode == "absolute" {
+	if mode == modeAbsolute {
 		if err := h.WriteAbsoluteMouseReport([]byte{0x00, 0x00, 0x3f, 0x00, 0x3f, 0x00}); err != nil {
 			return
 		}

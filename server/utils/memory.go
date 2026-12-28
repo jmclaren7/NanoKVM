@@ -10,8 +10,17 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-const GoMemLimitFile = "/etc/kvm/GOMEMLIMIT"
+// Bounds of the memory limit, in MB. The upper one is what DelGoMemLimit applies
+// as "no limit": it is more than the device has.
+const (
+	MinGoMemLimit int64 = 50
+	MaxGoMemLimit int64 = 1024
+)
 
+var GoMemLimitFile = "/etc/kvm/GOMEMLIMIT"
+
+// InitGoMemLimit applies the saved limit. The server starts without one when the
+// file cannot be used.
 func InitGoMemLimit() {
 	if !IsGoMemLimitExist() {
 		return
@@ -26,9 +35,16 @@ func InitGoMemLimit() {
 	log.Debugf("set GOMEMLIMIT to %d MB", limit)
 }
 
+func IsGoMemLimitValid(limit int64) bool {
+	return limit >= MinGoMemLimit && limit <= MaxGoMemLimit
+}
+
 func SetGoMemLimit(limit int64) error {
-	memoryLimit := max(limit, 50)
-	debug.SetMemoryLimit(memoryLimit * 1024 * 1024)
+	if !IsGoMemLimitValid(limit) {
+		return fmt.Errorf("memory limit %d MB is not between %d and %d", limit, MinGoMemLimit, MaxGoMemLimit)
+	}
+
+	debug.SetMemoryLimit(limit * 1024 * 1024)
 
 	log.Debugf("set GOMEMLIMIT to %d MB", limit)
 
@@ -42,6 +58,8 @@ func SetGoMemLimit(limit int64) error {
 	return nil
 }
 
+// GetGoMemLimit returns the saved limit as it is applied. Earlier versions saved
+// any number, so the file can hold one that is out of bounds.
 func GetGoMemLimit() (int64, error) {
 	data, err := os.ReadFile(GoMemLimitFile)
 	if err != nil {
@@ -56,11 +74,11 @@ func GetGoMemLimit() (int64, error) {
 		return 0, err
 	}
 
-	return limit, nil
+	return min(max(limit, MinGoMemLimit), MaxGoMemLimit), nil
 }
 
 func DelGoMemLimit() error {
-	debug.SetMemoryLimit(1024 * 1024 * 1024)
+	debug.SetMemoryLimit(MaxGoMemLimit * 1024 * 1024)
 
 	err := os.Remove(GoMemLimitFile)
 	if err != nil {

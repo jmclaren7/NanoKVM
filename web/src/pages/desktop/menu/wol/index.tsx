@@ -176,6 +176,7 @@ export const Wol = () => {
                 {item.isEdit ? (
                   <Input
                     placeholder={item.mac}
+                    maxLength={64}
                     onFocus={() => setKeyboardLock({ source: 'wol-edit-input', locked: true })}
                     onBlur={() => setKeyboardLock({ source: 'wol-edit-input', locked: false })}
                     defaultValue={item.name}

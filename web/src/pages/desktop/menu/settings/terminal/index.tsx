@@ -384,6 +384,7 @@ export const TerminalSessions = () => {
           <div className="flex shrink-0 items-start gap-3">
             <InputNumber
               min={0}
+              max={64}
               precision={0}
               value={maxSessions}
               disabled={isConfigLoading || !canManageConfig}

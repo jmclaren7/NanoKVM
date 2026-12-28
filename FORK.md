@@ -752,6 +752,46 @@ Entry template:
 - **Verify:** `scripts/ci/go-test.sh -race ./authn ./service/auth ./config` passes, and `grep -rn "bcrypt\.\(Generate\|Compare\)" server
   --include=*.go` finds, outside tests, only the two variables in `server/authn/password.go`.
 
+### F-018 — Script runner and device settings hardened
+
+- **Issue:** #30
+- **Status:** done. Not yet tried on a device.
+- **Why:** script names from requests went into a root shell, and several device settings took any value.
+- **What:**
+  - Scripts, init scripts and system tools are started with an argument vector, never through `sh -c`.
+  - Script and autostart names are plain file names in their directory (`scriptFile`).
+  - Foreground scripts: 10 minutes and 4 MiB of output, then the process group is killed. Uploads: 10 MiB, autostart
+    scripts 1 MiB. Background scripts have no time limit.
+  - Ranges: swap 0 to 2048 MB, GPIO press up to 60 s, memory limit 50 to 1024 MB, web title 256 characters, Wake-on-LAN
+    name 64 characters, terminal sessions 0 to 64. A session limit of 0 allows 64.
+  - The saved memory limit is applied at start-up.
+  - `/etc/inittab` holds at most one swap entry and is replaced atomically.
+  - The mouse jiggler's state is guarded by its mutex.
+  - Closing a terminal also ends the program in its foreground.
+  - Tailscale logins share one process.
+- **Touches:**
+  - Added: in `server/service/vm/`: `script_runner.go`, `inittab.go`, `terminal_process.go`, `script_test.go`,
+    `inittab_test.go`, `terminal_process_test.go`, `jiggler/jiggler_test.go`; `server/service/extensions/tailscale/login.go`,
+    `login_test.go`; `server/config/terminal_test.go`; `server/proto/vm_test.go`; `server/service/network/wol_test.go`;
+    `server/utils/memory_test.go`.
+  - Edited: in `server/service/vm/`: `script.go`, `autostart.go`, `swap.go`, `memory.go`, `mdns.go`, `ssh.go`, `tls.go`,
+    `terminal_session.go`, `virtual-device.go`, `jiggler/jiggler.go`; `server/service/hid/status.go` (one command);
+    `server/service/network/wol.go`; `server/service/extensions/tailscale/cli.go`; `server/config/config.go`, `default.go`;
+    `server/proto/vm.go`, `network.go` (validation tags); `server/utils/memory.go`; `server/main.go` (one call);
+    `web/src/pages/desktop/menu/settings/terminal/index.tsx`, `settings/appearance/web-title.tsx`, `wol/index.tsx` (one
+    attribute each); `web/src/i18n/locales/en.ts` (one string).
+- **Left as is:** the other locales still say that 0 means unlimited sessions. Editing 24 locale files costs more in rebase
+  conflicts than the difference is worth.
+- **Carrying it forward:**
+  - If upstream changes `RunScript`, keep `runScriptInForeground` and `runScriptInBackground` and take over the rest.
+  - If upstream adds a swap size, a longer press or another choice in the web UI, check it against the tags in
+    `server/proto/vm.go`. `TestDeviceSettingRanges` lists what the UI offers today.
+  - If upstream calls `InitGoMemLimit` itself, drop the call in `main.go`.
+  - New `exec.Command("sh", "-c", ...)` calls from upstream should become argument vectors.
+- **Verify:** `scripts/ci/go-test.sh ./service/vm/... ./service/extensions/... ./utils/... ./proto/...` passes;
+  `grep -rnE '"sh", *"-c"' server --include=*.go` finds nothing (only `wifi.go` until #18 is merged);
+  `grep -n InitGoMemLimit server/main.go` finds the call.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

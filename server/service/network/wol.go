@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -319,6 +320,15 @@ func formatWolMacLine(mac string, name string) string {
 	return mac + " " + name
 }
 
+// sanitizeWolMacName keeps a name on one line of the file it is stored in.
 func sanitizeWolMacName(name string) string {
-	return strings.Join(strings.Fields(name), " ")
+	name = strings.Join(strings.Fields(name), " ")
+	name = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, name)
+
+	return strings.TrimSpace(name)
 }

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -36,13 +38,10 @@ func (s *Service) EnableMdns(c *gin.Context) {
 		return
 	}
 
-	commands := []string{
-		fmt.Sprintf("cp -f %s %s", AvahiDaemonBackupScript, AvahiDaemonScript),
-		fmt.Sprintf("%s start", AvahiDaemonScript),
+	err := exec.Command("cp", "-f", AvahiDaemonBackupScript, AvahiDaemonScript).Run()
+	if err == nil {
+		err = exec.Command(AvahiDaemonScript, "start").Run()
 	}
-
-	command := strings.Join(commands, " && ")
-	err := exec.Command("sh", "-c", command).Run()
 	if err != nil {
 		log.Errorf("failed to start avahi-daemon: %s", err)
 		rsp.ErrRsp(c, -1, "failed to enable mdns")
@@ -62,8 +61,10 @@ func (s *Service) DisableMdns(c *gin.Context) {
 		return
 	}
 
-	command := fmt.Sprintf("kill -9 %s", pid)
-	err := exec.Command("sh", "-c", command).Run()
+	number, err := parsePid(pid)
+	if err == nil {
+		err = syscall.Kill(number, syscall.SIGKILL)
+	}
 	if err != nil {
 		log.Errorf("failed to stop avahi-daemon: %s", err)
 		rsp.ErrRsp(c, -1, "failed to disable mdns")
@@ -89,4 +90,18 @@ func getAvahiDaemonPid() string {
 	}
 
 	return strings.ReplaceAll(string(content), "\n", "")
+}
+
+// parsePid reads the content of a pid file. A signal to 1, 0 or a negative
+// number would go to init, to this process group or to every process.
+func parsePid(content string) (int, error) {
+	pid, err := strconv.Atoi(strings.TrimSpace(content))
+	if err != nil {
+		return 0, err
+	}
+	if pid <= 1 {
+		return 0, fmt.Errorf("invalid pid %d", pid)
+	}
+
+	return pid, nil
 }

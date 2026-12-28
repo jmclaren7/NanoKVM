@@ -497,7 +497,8 @@ const en = {
         renameOk: 'Save',
         renameCancel: 'Cancel',
         sessionLimit: 'Terminal session limit',
-        sessionLimitHint: 'Set the maximum number of sessions; enter 0 for unlimited sessions.',
+        sessionLimitHint:
+          'Set the maximum number of sessions, up to 64; enter 0 for as many as the device can handle.',
         maxSessions: 'Maximum sessions',
         sessionsUnit: 'sessions',
         saveSessionLimit: 'Save',
