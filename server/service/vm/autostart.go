@@ -10,7 +10,7 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-const autostartDirectory = "/etc/kvm/autostart"
+var autostartDirectory = "/etc/kvm/autostart"
 
 func (s *Service) GetAutostart(c *gin.Context) {
 	var rsp proto.Response
@@ -49,11 +49,20 @@ func (s *Service) UploadAutostart(c *gin.Context) {
 		return
 	}
 
+	target, err := scriptFile(autostartDirectory, fileName)
+	if err != nil {
+		rsp.ErrRsp(c, -1, "invalid arguments")
+		return
+	}
+
+	if len(req.Content) > maxAutostartSize {
+		rsp.ErrRsp(c, -1, fmt.Sprintf("script is larger than %d MB", maxAutostartSize>>20))
+		return
+	}
+
 	if _, err := os.Stat(autostartDirectory); err != nil {
 		_ = os.MkdirAll(autostartDirectory, 0o755)
 	}
-
-	target := fmt.Sprintf("%s/%s", autostartDirectory, fileName)
 
 	f, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
 	if err != nil {
@@ -78,8 +87,13 @@ func (s *Service) DeleteAutostart(c *gin.Context) {
 
 	fileName := c.Param("name")
 
-	file := fmt.Sprintf("%s/%s", autostartDirectory, fileName)
-	if err := os.Remove(file); err != nil {
+	file, err := scriptFile(autostartDirectory, fileName)
+	if err != nil {
+		rsp.ErrRsp(c, -1, "invalid arguments")
+		return
+	}
+
+	if err := removeScriptFile(file); err != nil {
 		log.Errorf("delete autostart file %s fail", fileName)
 		rsp.ErrRsp(c, -3, "remove file fail")
 		return
@@ -92,7 +106,12 @@ func (s *Service) DeleteAutostart(c *gin.Context) {
 func (s *Service) GetAutostartContent(c *gin.Context) {
 	var rsp proto.Response
 	fileName := c.Param("name")
-	file := fmt.Sprintf("%s/%s", autostartDirectory, fileName)
+	file, err := scriptFile(autostartDirectory, fileName)
+	if err != nil {
+		rsp.ErrRsp(c, -1, "invalid arguments")
+		return
+	}
+
 	content, err := os.ReadFile(file)
 	if err != nil {
 		rsp.ErrRsp(c, -1, "read file fail")

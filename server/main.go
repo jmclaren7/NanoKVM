@@ -39,6 +39,9 @@ func main() {
 func initialize() {
 	logger.Init()
 
+	// apply the saved memory limit
+	utils.InitGoMemLimit()
+
 	// init screen parameters
 	_ = common.GetScreen()
 

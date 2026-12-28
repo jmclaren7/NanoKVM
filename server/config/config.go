@@ -3,6 +3,7 @@ package config
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"log"
 	"os"
 	"sync"
@@ -22,6 +23,9 @@ var (
 const (
 	DefaultMaxTerminalSessions = 8
 	MinTerminalSessions        = 0
+	// TerminalSessionsCeiling is the most sessions the device carries. It also
+	// ends a limit of 0, which means that the owner set none.
+	TerminalSessionsCeiling = 64
 )
 
 func init() {
@@ -39,8 +43,8 @@ func GetMaxTerminalSessions() int {
 }
 
 func SetTerminalSessionsConfig(value int) error {
-	if value < MinTerminalSessions {
-		return errors.New("maximum terminal sessions must be zero or greater")
+	if value < MinTerminalSessions || value > TerminalSessionsCeiling {
+		return fmt.Errorf("maximum terminal sessions must be between %d and %d", MinTerminalSessions, TerminalSessionsCeiling)
 	}
 
 	terminalConfigMu.Lock()

@@ -312,11 +312,12 @@ func (s *terminalSession) closeWithCode(code int, reason string) {
 			}
 			_ = ws.Close()
 		}
+		foreground := terminalForegroundGroup(s.ptmx)
 		if s.ptmx != nil {
 			_ = s.ptmx.Close()
 		}
 		if s.cmd != nil && s.cmd.Process != nil {
-			_ = s.cmd.Process.Kill()
+			killTerminalGroups(s.cmd.Process.Pid, foreground)
 		}
 		if s.cmd != nil {
 			_ = s.cmd.Wait()
@@ -419,7 +420,7 @@ func (r *terminalSessionRegistry) add(session *terminalSession) bool {
 func (r *terminalSessionRegistry) addWithLimit(session *terminalSession, maxSessions int) bool {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
-	if maxSessions > 0 && len(r.sessions) >= maxSessions {
+	if len(r.sessions) >= terminalSessionCeiling(maxSessions) {
 		return false
 	}
 
@@ -431,8 +432,7 @@ func (r *terminalSessionRegistry) hasCapacity() bool {
 	r.mutex.RLock()
 	defer r.mutex.RUnlock()
 
-	maxSessions := config.GetMaxTerminalSessions()
-	return maxSessions == 0 || len(r.sessions) < maxSessions
+	return len(r.sessions) < terminalSessionCeiling(config.GetMaxTerminalSessions())
 }
 
 func (r *terminalSessionRegistry) remove(id string) {

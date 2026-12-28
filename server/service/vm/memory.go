@@ -19,6 +19,10 @@ func (s *Service) SetMemoryLimit(c *gin.Context) {
 	}
 
 	if req.Enabled {
+		if !utils.IsGoMemLimitValid(req.Limit) {
+			rsp.ErrRsp(c, -1, "invalid arguments")
+			return
+		}
 		err = utils.SetGoMemLimit(req.Limit)
 	} else {
 		err = utils.DelGoMemLimit()

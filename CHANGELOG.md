@@ -13,6 +13,8 @@
   attacked from many addresses accepts one attempt at a time, with up to 30 seconds in between. A browser that has logged in
   before is not affected by failed logins of others.
 * Login attempts no longer slow down session checks of users who are logged in, and no longer reveal which usernames exist.
+* Script and autostart names can no longer point outside their directory or be interpreted by a shell
+* Swap size, power button press time, memory limit, web title, Wake-on-LAN names and the terminal session limit only accept values in a fixed range
 
 ### Changed
 
@@ -22,6 +24,14 @@
 * An update that is installed but cannot restart the service no longer blocks further updates until a reboot
 * An image download that stops receiving data fails after a minute. Before, it blocked other transfers and offline updates until someone cancelled it
 * "Download from a URL" checks that the name in the URL ends in `.iso` or `.img` before it starts. Before, it failed after the whole download
+* A script run in the foreground is stopped after 10 minutes or 4 MiB of output. Use "Run Background" for longer ones
+* Scripts can be up to 10 MiB, autostart scripts up to 1 MiB
+* Scripts with a space in their name can be run
+* Closing a terminal session also ends the program running in it. Programs started with "&" keep running
+* A terminal session limit of 0 now allows up to 64 sessions
+* The saved memory limit is applied after a restart, not only when it is set
+* Changing the swap size no longer adds a line to `/etc/inittab` each time, and removes the extra ones
+* Asking for a Tailscale login again returns the link of the login that is still waiting
 
 ### Removed
 
@@ -46,6 +56,7 @@
   wrote that value by default. To turn the limits off, set it to `-1` and restart the server.
 * A program that logs in through the API can now receive code `-5` with `data.retryAfter` (seconds), also when it sends more than
   5 logins at the same time.
+* If you turned on the memory limit, or started Tailscale from the settings page (which turns it on at 75 MB), it now applies to the server after every restart
 
 ## 2.5.4 (2026-11-10)
 

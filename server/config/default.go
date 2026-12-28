@@ -42,6 +42,7 @@ func checkDefaultValue() {
 	if !viper.IsSet("terminal.maxSessions") || instance.Terminal.MaxSessions < MinTerminalSessions {
 		instance.Terminal.MaxSessions = DefaultMaxTerminalSessions
 	}
+	instance.Terminal.MaxSessions = min(instance.Terminal.MaxSessions, TerminalSessionsCeiling)
 	storeMaxTerminalSessions(instance.Terminal.MaxSessions)
 
 	if instance.JWT.SecretKey == "" {

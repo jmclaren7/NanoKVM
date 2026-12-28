@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -169,7 +170,8 @@ func (s *Service) UpdateVirtualDevice(c *gin.Context) {
 
 	var commandErr error
 	for _, command := range commands {
-		if commandErr = exec.Command("sh", "-c", command).Run(); commandErr != nil {
+		args := strings.Fields(command)
+		if commandErr = exec.Command(args[0], args[1:]...).Run(); commandErr != nil {
 			log.Errorf("run %q failed: %s", command, commandErr)
 			break
 		}

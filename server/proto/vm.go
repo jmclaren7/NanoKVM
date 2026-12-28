@@ -23,7 +23,7 @@ type GetHardwareRsp struct {
 
 type SetGpioReq struct {
 	Type     string `validate:"required"`  // reset / power
-	Duration uint   `validate:"omitempty"` // press time (unit: milliseconds)
+	Duration uint   `validate:"lte=60000"` // press time (unit: milliseconds)
 }
 
 type GetGpioRsp struct {
@@ -131,7 +131,7 @@ type GetSwapRsp struct {
 }
 
 type SetSwapReq struct {
-	Size int64 `validate:"omitempty"` // unit: MB
+	Size int64 `validate:"gte=0,lte=2048"` // unit: MB
 }
 
 type GetMouseJigglerRsp struct {
@@ -157,7 +157,7 @@ type GetHostnameRsp struct {
 }
 
 type SetWebTitleReq struct {
-	Title string `validate:"omitempty"`
+	Title string `validate:"max=256"`
 }
 
 type GetWebTitleRsp struct {

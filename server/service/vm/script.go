@@ -1,9 +1,9 @@
 package vm
 
 import (
+	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -14,7 +14,7 @@ import (
 	"NanoKVM-Server/utils"
 )
 
-const ScriptDirectory = "/etc/kvm/scripts"
+var ScriptDirectory = "/etc/kvm/scripts"
 
 func (s *Service) GetScripts(c *gin.Context) {
 	var rsp proto.Response
@@ -57,11 +57,21 @@ func (s *Service) UploadScript(c *gin.Context) {
 		return
 	}
 
+	target, err := scriptFile(ScriptDirectory, header.Filename)
+	if err != nil {
+		rsp.ErrRsp(c, -2, "invalid arguments")
+		return
+	}
+
+	if header.Size > maxScriptSize {
+		rsp.ErrRsp(c, -2, fmt.Sprintf("script is larger than %d MB", maxScriptSize>>20))
+		return
+	}
+
 	if _, err = os.Stat(ScriptDirectory); err != nil {
 		_ = os.MkdirAll(ScriptDirectory, 0o755)
 	}
 
-	target := fmt.Sprintf("%s/%s", ScriptDirectory, header.Filename)
 	err = c.SaveUploadedFile(header, target)
 	if err != nil {
 		rsp.ErrRsp(c, -2, "save failed")
@@ -87,38 +97,31 @@ func (s *Service) RunScript(c *gin.Context) {
 		return
 	}
 
-	command := fmt.Sprintf("%s/%s", ScriptDirectory, req.Name)
-
-	name := strings.ToLower(req.Name)
-	if strings.HasSuffix(name, ".py") {
-		command = fmt.Sprintf("python %s", command)
+	path, err := scriptFile(ScriptDirectory, req.Name)
+	if err != nil {
+		rsp.ErrRsp(c, -1, "invalid arguments")
+		return
 	}
 
-	var output []byte
-	var err error
-	cmd := exec.Command("sh", "-c", command)
-
+	output := ""
 	if req.Type == "foreground" {
-		output, err = cmd.CombinedOutput()
+		output, err = runScriptInForeground(path, foregroundLimits)
 	} else {
-		cmd.Stdout = nil
-		cmd.Stderr = nil
-		go func() {
-			err := cmd.Run()
-			if err != nil {
-				log.Errorf("run script %s in background failed: %s", req.Name, err)
-			}
-		}()
+		err = runScriptInBackground(path)
 	}
 
 	if err != nil {
 		log.Errorf("run script %s failed: %s", req.Name, err.Error())
-		rsp.ErrRsp(c, -2, "run script failed")
+		message := "run script failed"
+		if errors.Is(err, errScriptTimeout) || errors.Is(err, errScriptOutput) {
+			message = err.Error()
+		}
+		rsp.ErrRsp(c, -2, message)
 		return
 	}
 
 	rsp.OkRspWithData(c, &proto.RunScriptRsp{
-		Log: string(output),
+		Log: output,
 	})
 
 	log.Debugf("run script %s success", req.Name)
@@ -133,9 +136,13 @@ func (s *Service) DeleteScript(c *gin.Context) {
 		return
 	}
 
-	file := fmt.Sprintf("%s/%s", ScriptDirectory, req.Name)
+	file, err := scriptFile(ScriptDirectory, req.Name)
+	if err != nil {
+		rsp.ErrRsp(c, -1, "invalid arguments")
+		return
+	}
 
-	if err := os.Remove(file); err != nil {
+	if err := removeScriptFile(file); err != nil {
 		log.Errorf("delete script %s failed: %s", file, err)
 		rsp.ErrRsp(c, -3, "delete failed")
 		return
