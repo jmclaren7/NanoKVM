@@ -9,6 +9,14 @@
 
 PIDFILE="/var/run/sshd.pid"
 
+# SSH runs only after it was switched on, which creates ENABLED. STOPPED is kept
+# in step because older versions of this script, which a downgrade brings back,
+# start SSH unless it exists. Either way of being off wins.
+ENABLED=/etc/kvm/ssh_enabled
+STOPPED=/etc/kvm/ssh_stop
+# Recovery: this file on the boot partition starts SSH for one boot.
+ONCE=/boot/start_ssh_once
+
 umask 077
 
 startssh() {
@@ -22,16 +30,17 @@ startssh() {
 }
 
 start() {
-    if [ -e /etc/kvm/ssh_stop ]; then
-        if [ -e /boot/start_ssh_once ]; then
-            rm -f /boot/start_ssh_once
-            startssh
-        else
-            echo "SSH does not start"
-            exit 0
-        fi
-    else
+    once=
+    if [ -e "$ONCE" ]; then
+        rm -f "$ONCE"
+        sync
+        once=1
+    fi
+    if [ -n "$once" ] || { [ -e "$ENABLED" ] && [ ! -e "$STOPPED" ]; }; then
         startssh
+    else
+        echo "SSH does not start"
+        exit 0
     fi
 }
 
@@ -58,12 +67,17 @@ case "$1" in
         restart
         ;;
     permanent_on)
-        rm -f /etc/kvm/ssh_stop
+        mkdir -p /etc/kvm && touch "$ENABLED" && rm -f "$STOPPED" || exit 1
+        sync
         start
         ;;
     permanent_off)
-        touch /etc/kvm/ssh_stop
+        mkdir -p /etc/kvm
+        touch "$STOPPED"
+        rm -f "$ENABLED"
+        sync
         stop
+        [ -e "$STOPPED" ] || [ ! -e "$ENABLED" ] || exit 1
         ;;
     *)
         echo "Usage: $0 {start|stop|restart|permanent_on|permanent_off}"

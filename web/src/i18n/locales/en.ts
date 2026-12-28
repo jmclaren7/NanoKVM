@@ -584,7 +584,11 @@ const en = {
         },
         ssh: {
           description: 'Enable SSH remote access',
-          tip: 'Set a strong password before enabling (Account - Change Password)'
+          tip: 'Set a strong password before enabling (Account - Change Password)',
+          defaultPassword:
+            'Anyone can log in: root still has the default password. Change the password of the device owner account (Account - Change Password). Root gets the same one.',
+          defaultPasswordRefused:
+            'Root still has the default password. First change the password of the device owner account (Account - Change Password). Root gets the same one.'
         },
         advanced: 'Advanced Settings',
         swap: {

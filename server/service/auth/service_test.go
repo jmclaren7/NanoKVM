@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -18,6 +19,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/mervick/aes-everywhere/go/aes256"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func TestLoginCookieAndUserAuthorizationLifecycle(t *testing.T) {
@@ -213,6 +215,53 @@ func TestAdministratorCannotResetDeviceOwnerPassword(t *testing.T) {
 	}
 	if _, ok, err := store.Authenticate("admin", "new-password"); err != nil || ok {
 		t.Fatalf("unauthorized password became active: ok=%v err=%v", ok, err)
+	}
+}
+
+// With authentication disabled every request comes from "admin", also on a device
+// whose owner account got another name in an earlier release. SSH cannot be
+// switched on there before the password of that account was changed.
+func TestOwnerWithAnotherNameChangesPasswordWithoutLogin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	path := filepath.Join(t.TempDir(), "pwd")
+	hash, err := bcrypt.GenerateFromPassword([]byte("old-password"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(path, []byte(`{"username":"john","password":"`+string(hash)+`"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store := authn.NewStore(path)
+	defer useTestStore(store)()
+	config.GetInstance().Authentication = "disable"
+
+	originalUpdater := systemPasswordUpdater
+	rootPassword := ""
+	systemPasswordUpdater = func(password string) error {
+		rootPassword = password
+		return nil
+	}
+	defer func() { systemPasswordUpdater = originalUpdater }()
+
+	router := gin.New()
+	router.POST("/password", middleware.CheckToken(), NewService().ChangePassword)
+	change := func(current string) {
+		t.Helper()
+		request := jsonRequest(http.MethodPost, "/password", map[string]any{
+			"currentPassword": encryptForRequest(current), "password": encryptForRequest("new-password"),
+		})
+		request.Host = "192.0.2.5"
+		router.ServeHTTP(httptest.NewRecorder(), request)
+	}
+
+	if change("a wrong password"); rootPassword != "" {
+		t.Fatal("the password changed without the current one")
+	}
+	if change("old-password"); rootPassword != "new-password" {
+		t.Fatalf("root password = %q", rootPassword)
+	}
+	if _, ok, err := store.Authenticate("john", "new-password"); err != nil || !ok {
+		t.Fatalf("log in with the new password: ok=%v err=%v", ok, err)
 	}
 }
 

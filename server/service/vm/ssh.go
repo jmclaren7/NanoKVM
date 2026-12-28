@@ -11,21 +11,33 @@ import (
 )
 
 const (
-	SSHScript   = "/etc/init.d/S50sshd"
-	SSHStopFlag = "/etc/kvm/ssh_stop"
+	SSHEnableFlag = "/etc/kvm/ssh_enabled"
+	SSHStopFlag   = "/etc/kvm/ssh_stop"
+)
+
+// Variables so that tests do not reach the real files.
+var (
+	SSHScript  = "/etc/init.d/S50sshd"
+	shadowFile = "/etc/shadow"
 )
 
 func (s *Service) GetSSHState(c *gin.Context) {
 	var rsp proto.Response
 
-	enabled := isSSHEnabled()
+	enabled := isSSHEnabled(SSHEnableFlag, SSHStopFlag)
 	rsp.OkRspWithData(c, &proto.GetSSHStateRsp{
-		Enabled: enabled,
+		Enabled:         enabled,
+		DefaultPassword: enabled && rootHasKnownPassword(shadowFile),
 	})
 }
 
 func (s *Service) EnableSSH(c *gin.Context) {
 	var rsp proto.Response
+
+	if rootHasKnownPassword(shadowFile) {
+		rsp.ErrRsp(c, errCodeKnownRootPassword, "root still has the default password, change the password of the device owner account first")
+		return
+	}
 
 	err := exec.Command(SSHScript, "permanent_on").Run()
 	if err != nil {
@@ -52,13 +64,11 @@ func (s *Service) DisableSSH(c *gin.Context) {
 	log.Debugf("SSH disabled")
 }
 
-func isSSHEnabled() bool {
-	_, err := os.Stat(SSHStopFlag)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return true
-		}
+// isSSHEnabled applies the same rule as SSHScript does at boot.
+func isSSHEnabled(enableFlag, stopFlag string) bool {
+	if _, err := os.Stat(enableFlag); err != nil {
+		return false
 	}
-
-	return false
+	_, err := os.Stat(stopFlag)
+	return errors.Is(err, os.ErrNotExist)
 }

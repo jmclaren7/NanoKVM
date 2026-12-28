@@ -31,6 +31,7 @@ from upstream further than the goals above require.
 | 2026-12-18 | Work is tracked in this repository's GitHub issues. Security issues are filed publicly, describing the weakness, its location and the fix, without step-by-step exploitation detail. |
 | 2026-12-18 | Devices take online updates from this repository's GitHub Releases. The "preview updates" channel is removed. |
 | 2026-12-18 | Release versions continue upstream's `MAJOR.MINOR.PATCH` numbering and start above the upstream base (2.5.4), for example 2.6.0. |
+| 2026-12-28 | SSH is off on new installations. An update leaves it as it is on a device. |
 
 ## Relationship to upstream
 
@@ -468,7 +469,7 @@ Entry template:
   - Edited: `.github/workflows/package.yml` (the concurrency group),
     `scripts/README.md`.
 - **Left as is:** what the SDK puts in the base system, including its bundled
-  `frpc` 0.59.0 and Tailscale 1.80.2, and the root password (issue #8).
+  `frpc` 0.59.0 and Tailscale 1.80.2.
 - **Carrying it forward:**
   - The fork's `full-image.yml` replaces upstream's, which the F-003 commit
     deletes. When upstream changes its file, delete it again in that commit,
@@ -1098,6 +1099,58 @@ Entry template:
   --include='*.cpp'` finds only `default_test.go`. With the browser's network
   panel open, loading the console sends no request to
   `/api/application/version`.
+
+### F-030 — SSH off by default, no known root password
+
+- **Issue:** #8
+- **Status:** done. Not yet tried on a device.
+- **Why:** a device on a shared network offered root login over SSH with a publicly
+  known password until the owner stepped in.
+- **What:**
+  - `S50sshd` starts SSH only if `/etc/kvm/ssh_enabled` exists and `ssh_stop` does
+    not. Switching SSH on or off changes both files.
+  - `migrate-access.sh` runs in the install migration before the init scripts are
+    replaced. If the installed `S50sshd` does not mention `ssh_enabled`, the device
+    follows the old rule, and its state is translated.
+  - The server refuses to switch SSH on while root has a known password, which it
+    finds by checking the hash in `/etc/shadow`. `GET /api/vm/ssh` reports
+    `defaultPassword` for a device that has SSH on in that state, and the settings
+    page warns.
+  - The image build replaces the root password with `*`.
+  - `/boot/start_ssh_once` starts SSH for one boot, and is used up at every start.
+  - The iptables rules in `S95nanokvm` are removed.
+  - With SSH off, the web terminal is the only remote shell, and the root password
+    depends on changing the web password. So both have to work:
+    - `S95nanokvm restart` survives the end of the terminal or script it was started
+      from. Before, the server stopped and did not come back.
+    - A password change removes an `/etc/shadow+` that a power cut left behind and
+      tries again. BusyBox's `passwd` refuses to work as long as that file exists.
+    - With `authentication: disable`, a password change is for the device owner
+      account, also if that is not called `admin`.
+- **Touches:**
+  - Added: `kvmapp/system/migrate-access.sh`, `scripts/ci/lock-root-password.sh`,
+    `server/service/vm/ssh_password.go`, `ssh_test.go`,
+    `restart_test.go`; `server/utils/unix_crypt.go`, `unix_crypt_test.go`;
+    `server/service/auth/root_password_test.go`.
+  - Edited: `kvmapp/system/init.d/S50sshd`, `S95nanokvm`; `kvmapp/system/factory.sh`;
+    `system_init.cpp` (two lines); `server/service/vm/ssh.go`; `server/proto/vm.go`;
+    `server/service/auth/password.go`, `service_test.go`; `server/authn/store.go`
+    (`DeviceOwner`); `web/src/pages/desktop/menu/settings/device/ssh.tsx`;
+    `web/src/i18n/locales/en.ts`; `.github/workflows/full-image.yml`;
+    `scripts/verify-image.sh`; `scripts/README.md`; `README.md`.
+- **Carrying it forward:**
+  - `migrate-access.sh` has to run before anything replaces `/etc/init.d/S50sshd`.
+  - If upstream changes `S50sshd`, keep the word `ssh_enabled` in it: the migration
+    recognises the new rule by it.
+  - If upstream adds iptables rules to `S95nanokvm` again, check whether they do
+    anything before keeping them.
+  - If the base system gets another default password, add it to
+    `knownRootPasswords`.
+  - If upstream changes `restart` in `S95nanokvm`, keep the two `trap` lines and the
+    redirection of the daemons. `restart_test.go` fails without them.
+- **Verify:** `scripts/ci/go-test.sh ./service/vm/... ./utils/...` passes as a user
+  other than root. A freshly flashed device does not listen on port 22, and
+  `grep ^root: /etc/shadow` there starts with `root:*:`.
 
 ## Superseded changes
 

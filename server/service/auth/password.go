@@ -17,6 +17,10 @@ import (
 
 var systemPasswordUpdater = changeRootPassword
 
+// unfinishedShadow is the copy of /etc/shadow that passwd writes before it
+// replaces the file.
+var unfinishedShadow = "/etc/shadow+"
+
 func (s *Service) ChangePassword(c *gin.Context) {
 	var req proto.ChangePasswordReq
 	var rsp proto.Response
@@ -29,30 +33,39 @@ func (s *Service) ChangePassword(c *gin.Context) {
 		rsp.ErrRsp(c, -2, "invalid session")
 		return
 	}
+	username := principal.Username
+	if !middleware.LoginRequired(c.Request) {
+		// Nobody is logged in. The stand-in administrator is always called
+		// "admin", which need not be the name of the device owner account, and
+		// SSH stays off until the password of that one is changed.
+		if owner, ownerErr := authn.DefaultStore.DeviceOwner(); ownerErr == nil {
+			username = owner
+		}
+	}
 	currentPassword, err := utils.DecodeDecrypt(req.CurrentPassword)
 	if err != nil || currentPassword == "" {
 		rsp.ErrRsp(c, -3, "current password is required")
 		return
 	}
-	if _, authenticated, authErr := authn.DefaultStore.Authenticate(principal.Username, currentPassword); authErr != nil {
+	if _, authenticated, authErr := authn.DefaultStore.Authenticate(username, currentPassword); authErr != nil {
 		rsp.ErrRsp(c, -4, "authentication unavailable")
 		return
 	} else if !authenticated {
 		rsp.ErrRsp(c, -3, "current password is incorrect")
 		return
 	}
-	if err := changeUserPassword(principal.Username, req.Password); err != nil {
+	if err := changeUserPassword(username, req.Password); err != nil {
 		rsp.ErrRsp(c, -5, err.Error())
 		return
 	}
 
-	middleware.RevokeUserSessions(principal.Username)
+	middleware.RevokeUserSessions(username)
 	clearSessionCookie(c)
-	if user, getErr := authn.DefaultStore.Get(principal.Username); getErr == nil {
+	if user, getErr := authn.DefaultStore.Get(username); getErr == nil {
 		setKnownClientCookie(c, user)
 	}
 	rsp.OkRsp(c)
-	log.Infof("password changed for user: %s", principal.Username)
+	log.Infof("password changed for user: %s", username)
 }
 
 func (s *Service) IsPasswordUpdated(c *gin.Context) {
@@ -97,7 +110,14 @@ func changeUserPassword(username, encryptedPassword string) error {
 }
 
 func changeRootPassword(password string) error {
-	if err := passwd(password); err != nil {
+	err := passwd(password)
+	// A power cut can leave the copy behind. passwd takes it for the work of
+	// another process and fails, every time, and an account that has to change its
+	// password could never be used again.
+	if err != nil && os.Remove(unfinishedShadow) == nil {
+		err = passwd(password)
+	}
+	if err != nil {
 		log.Errorf("failed to change root password: %s", err)
 		return err
 	}

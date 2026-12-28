@@ -73,6 +73,8 @@ AppInitResult new_app_init(void)
 	// Not fatal: a leftover file must not keep the KVM from starting.
 	system("/kvmapp/system/remove-picoclaw.sh");
 	system("rm -f /etc/init.d/S02udisk");
+	// Reads the installed init scripts, so it has to run before they are replaced.
+	if(!init_command("/kvmapp/system/migrate-access.sh")) return APP_INIT_FAILED;
 	if(!init_command("/kvmapp/system/install-init-scripts.sh S00kmod S01fs S02kvmapp S03usbdev "
 	                 "S10uuid S15kvmhwd S16lontium S30eth S50sshd S30wifi")) return APP_INIT_FAILED;
 	// Do not leave Wi-Fi secrets from older versions readable until the next boot.

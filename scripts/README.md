@@ -11,6 +11,7 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `verify-release-assets.sh` | Checks the three GitHub Release assets before publishing or promotion. |
 | `verify-release-tag.sh` | Requires an annotated numeric tag whose commit is on `main`. |
 | `verify-image.sh` | Checks the contents of a finished SD card image. |
+| `ci/lock-root-password.sh` | Removes the publicly known root password from a finished SD card image. |
 | `ci/base-system.sh` | Builds the base system of the SD card image from Sipeed's SDK, optionally in an Ubuntu chroot. |
 
 ## What the updater expects

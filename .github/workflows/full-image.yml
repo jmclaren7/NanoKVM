@@ -29,6 +29,7 @@ on:
     paths:
       - .github/workflows/full-image.yml
       - scripts/ci/base-system.sh
+      - scripts/ci/lock-root-password.sh
       - scripts/verify-image.sh
   workflow_dispatch:
     inputs:
@@ -273,6 +274,9 @@ jobs:
             -o "$PWD/dist/$IMAGE" 2>&1 | tee merge.log
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
 
+      - name: Remove the stock root password
+        run: ./scripts/ci/lock-root-password.sh "dist/$IMAGE"
+
       - name: Verify image
         run: ./scripts/verify-image.sh "dist/$IMAGE" "$VERSION"
 
@@ -324,5 +328,6 @@ jobs:
             echo '.img.xz file inside with balenaEtcher, without unpacking it further.'
             echo 'Flashing erases the card, including all settings of the device.'
             echo
-            echo 'SSH is off until it is enabled in the web UI. Nothing was published.'
+            echo 'SSH is off until it is enabled in the web UI, and root has no password'
+            echo 'until the password of the web account is changed. Nothing was published.'
           } >> "$GITHUB_STEP_SUMMARY"

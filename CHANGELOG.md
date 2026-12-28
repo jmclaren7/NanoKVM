@@ -40,6 +40,9 @@
 * Holding the BOOT button for 10 seconds no longer restores known passwords. A model with a screen shows a new random password for
   `admin` and `root`. A model without one goes back to the default web login, which has to be changed at the first login. SSH is
   turned off either way, and a login that was locked after too many wrong passwords works again.
+* SSH is off on a new installation until you switch it on in Settings > Device
+* SSH cannot be switched on while root still has the default password. Change the password of the device owner account first: root gets the same one
+* The SD card image no longer has a root password. It is set when you change the web password
 
 ### Changed
 
@@ -64,6 +67,11 @@
 * Turned off the automatic update check when the console opens. To get update notices, turn on Automatic Check in Settings > Check for Updates, in each browser you use
 * A new SD card image uses the DNS servers from DHCP instead of a built-in list of public ones
 * Listed every outbound connection, and how to turn it off, in the README
+* The settings page warns if SSH is on and root still has the default password
+* `/etc/init.d/S95nanokvm restart` works from the web terminal and from a script in the web UI. Before, the server stopped and did not start again
+* A power cut during a password change no longer makes every later password change fail
+* With `authentication: disable`, the password can be changed on devices whose owner account is not called `admin`
+* The file `start_ssh_once` on the boot partition, which starts SSH for one boot, is described in the README
 
 ### Removed
 
@@ -105,6 +113,9 @@
 * If `stun` is empty or missing in that file and you watch H.264 (WebRTC) video through NAT, set a STUN server or use H.264 (Direct) or MJPEG
 * The update keeps the DNS servers in `/boot/resolv.conf`, which include public ones on a device that never changed them. To use the ones from DHCP, switch the mode in Settings > Network > DNS
 * On a newly flashed image with a static address, the gateway is the only DNS server. If it does not answer DNS, enter servers in Settings > Network > DNS
+* An update leaves SSH as it was: on if it was on, off if it was off
+* If you changed your web password with a version older than 2.1.4 and never since, root may still have the default password. The settings page tells you
+* On a newly flashed device, no password works on the serial console until you have changed the web password
 
 ## 2.5.4 (2026-11-10)
 
