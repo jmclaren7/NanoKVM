@@ -8,19 +8,6 @@ using namespace maix::peripheral;
 kvm_sys_state_t kvm_sys_state;
 kvm_oled_state_t kvm_oled_state;
 
-void build_recovery(void)
-{
-	uint8_t need_recovery = 0;
-	if (access("/recovery", F_OK) != 0) {
-		printf("unexist /recovery\n");
-		mkdir("/recovery", 0777);
-		need_recovery = 1;
-	} else {
-		printf("exist /recovery\n");
-
-	}
-}
-
 void* thread_oled_handle(void * arg)
 {
 	OLED_Init();
@@ -208,20 +195,8 @@ int main(int argc, char* argv[])
 	}
 	if(migrate_only) return APP_INIT_OK;
 
-	// only for production testing
-	if (access("/tmp/S49kvmtest", F_OK) == 0){
-		printf("Production testing patch\n");
-		Production_testing_patch();
-	}
-
 	system("sync");
 
-	// Keep the factory picture until setup and self-checks finish.
-	while(access("/etc/nanokvm-factory-base", F_OK) == 0 &&
-	      access("/boot/factory.ini", F_OK) == 0){
-		if(app::need_exit()) return 0;
-		time::sleep_ms(100);
-	}
 	if(app::need_exit()) return 0;
 
 	OLED_state = oled_exist();

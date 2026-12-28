@@ -100,7 +100,7 @@ echo "[INFO] staging nanokvm_$VERSION"
 rm -rf "$OUT"
 mkdir -p "$STAGE"
 
-# 1. Everything tracked under kvmapp/ (init scripts, jpg_stream,
+# 1. Everything tracked under kvmapp/ (init scripts, firmware,
 #    kvm_stream) plus whatever the support build dropped in
 #    (kvm_system, server/dl_lib). -a carries the exec bits over from git, and
 #    install.go keeps the modes in the archive (older updaters set 0755 on
@@ -172,10 +172,6 @@ printf '1080\n'  > "$STAGE/kvm/height"
 printf '0\n'     > "$STAGE/kvm/state"
 printf 'mjpeg\n' > "$STAGE/kvm/type"
 printf '0'       > "$STAGE/kvm/res"
-
-# 8. Directories the released package has always carried, kept so the layout
-#    matches previous releases exactly (system_init.cpp probes inside them).
-mkdir -p "$STAGE/jpg_stream/dl_lib" "$STAGE/kvm_system/dl_lib"
 
 # --- archive -----------------------------------------------------------------
 # Normalise owner and timestamps so the same source tree yields the same

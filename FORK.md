@@ -1134,7 +1134,7 @@ Entry template:
     `server/service/vm/ssh_password.go`, `ssh_test.go`,
     `restart_test.go`; `server/utils/unix_crypt.go`, `unix_crypt_test.go`;
     `server/service/auth/root_password_test.go`.
-  - Edited: `kvmapp/system/init.d/S50sshd`, `S95nanokvm`; `kvmapp/system/factory.sh`;
+  - Edited: `kvmapp/system/init.d/S50sshd`, `S95nanokvm`;
     `system_init.cpp` (two lines); `server/service/vm/ssh.go`; `server/proto/vm.go`;
     `server/service/auth/password.go`, `service_test.go`; `server/authn/store.go`
     (`DeviceOwner`); `web/src/pages/desktop/menu/settings/device/ssh.tsx`;
@@ -1215,6 +1215,32 @@ Entry template:
   - When MaixCDK moves to a newer commit, regenerate `docker/requirements.txt` with the command at its top. The image build fails if a package is missing.
   - `HOST_TOOLS_SHA256` in `full-image.yml` and the hash in `docker/Dockerfile` are for the same file.
 - **Verify:** `grep -rn "uses: actions/" .github/workflows | grep -vE "@[0-9a-f]{40} # v"` prints nothing, and `builder_image` in a package's `BUILD_INFO.txt` equals the line in `scripts/builder-image.txt`.
+
+### F-033 — Dead files removed, no directory listing
+
+- **Issue:** #33
+- **Status:** done
+- **Why:** unused files and code hide what the device really runs, and the hooks for the vendor's production line could keep it from starting. The web server listed the files of a directory to anyone.
+- **What:**
+  - Removed from the package: `jpg_stream`, the unused `S80dnsmasq` and `S50ssdpd`, `factory.sh`, and two empty `dl_lib` directories.
+  - Removed the factory hooks: `migrate-only` and the start hold in `S95nanokvm`; in `kvm_system`, the wait for `/boot/factory.ini` and `Production_testing_patch()`.
+  - Removed unused code: `build_recovery()`, three Wi-Fi config generators, and the `Tls()` middleware with `github.com/unrolled/secure`.
+  - A Vite plugin deletes `mockServiceWorker.js` from every build.
+  - The web root answers a directory without an `index.html` with 404.
+- **Touches:**
+  - Deleted: `kvmapp/jpg_stream/`, `kvmapp/system/factory.sh`, `kvmapp/system/init.d/S50ssdpd`, `kvmapp/system/init.d/S80dnsmasq`, `server/middleware/tls.go`.
+  - Added: `server/router/web_root.go` with a test.
+  - Edited: `kvmapp/system/init.d/S95nanokvm`; in `support/sg2002/kvm_system/main/`: `src/main.cpp`, `lib/system_init/`, `lib/system_ctrl/`; `scripts/package.sh`; `server/router/router.go` (one line); `server/go.mod`, `server/go.sum`; `web/vite.config.ts`; `README.md` (one line).
+- **Carrying it forward:**
+  - If upstream changes a deleted file, delete it again. First check that nothing new installs or calls it.
+  - If upstream changes the factory flow, drop its part in `S95nanokvm` and `main.cpp`, and keep `maintenance-*`, `prepare_system` and `--migrate`.
+  - Keep `kvmapp/kvm_system/kvm_stream`. It is empty, but it keeps the directory that the build copies `kvm_system` into.
+  - Keep the two lines in `new_app_init()` that delete `/etc/init.d/S50ssdpd`, which the base system may bring, and `/kvmapp/jpg_stream`.
+  - `main.cpp` has CRLF line endings.
+- **Verify:**
+  - `git grep -n 'migrate-only\|factory_hold\|nanokvm-factory\|S49kvmtest' -- kvmapp support` prints nothing.
+  - `scripts/ci/go-test.sh ./router/` passes.
+  - After `pnpm build`, `web/dist` has no `mockServiceWorker.js`.
 
 ## Superseded changes
 
