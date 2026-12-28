@@ -966,6 +966,28 @@ Entry template:
 - **Verify:** `scripts/ci/go-test.sh ./router ./middleware ./service/auth ./service/vm` passes, and
   `grep -rn "terminalSessions.get(" server --include=*.go` finds, outside tests, only `terminal_access.go`.
 
+### F-026 — Limits on console and stream sockets
+
+- **Issue:** #26
+- **Status:** done. Not yet tried on a device.
+- **Why:** goal 2. An account with only `console.view` could use up the memory of the device or disturb the input of other users.
+- **What:**
+  - The console and WebRTC signaling sockets have a read limit. Signaling also limits the total size of offers and candidates of one connection.
+  - `middleware.ConnectionLimiter` counts console sockets (16 per user, 32 in total) and H.264 sockets, WebRTC and direct together (8 and 16). It never refuses a connection; it closes the one that has been silent longest with code 1013.
+  - The signaling socket is pinged, and closed when the peer is silent for 45 seconds or sends no valid offer within 15. The peer connection is created for the first offer.
+  - Opening the HID devices for a new client leaves open handles alone. View-only clients open only the LED reader and have no input queues.
+  - Status broadcasts go through a queue per client.
+  - The frame-detect pause is limited to 60 seconds, does not hold the request, and restores the previous setting.
+- **Touches:**
+  - Added: `server/middleware/connection_limiter.go`, `server/service/stream/connections.go`, `server/service/stream/webrtc/guard.go`, `server/service/stream/mjpeg/frame_detect_pause.go`, `server/service/ws/status_queue.go`, and tests (`connection_limiter_test.go`, `direct/connect_test.go`, `webrtc/guard_test.go`, `mjpeg/frame_detect_pause_test.go`, `ws/limits_test.go`).
+  - Edited: `server/service/ws/` (`client.go`, `service.go`, `types.go`, `manager.go`, `capture_status.go`, `h264_mode.go`, `storage.go`), `server/service/stream/webrtc/` (`h264.go`, `client.go`, `signaling.go`), `server/service/stream/direct/h264.go` (five lines), `server/service/stream/mjpeg/frame-detect.go`, `server/service/hid/hid.go` with its test, `web/src/pages/desktop/screen/direct.worker.ts`.
+- **Carrying it forward:**
+  - A new long-lived socket needs a read limit, a deadline and a slot from a `ConnectionLimiter`.
+  - A new broadcast to console clients has to use `enqueueStatus`, not `Write`.
+  - If upstream makes messages larger, raise `maxClientMessageSize` or the limits in `webrtc/guard.go`.
+  - `offerWait` in `guard.go` has to stay above the 13 seconds after which `h264-webrtc.tsx` gives up (its connection timeout plus its reconnect delay).
+- **Verify:** `go test ./middleware ./service/ws ./service/hid ./service/stream/...` passes. In the browser, WebRTC and direct video connect, and both still run after a minute.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

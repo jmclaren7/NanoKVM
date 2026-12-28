@@ -33,6 +33,8 @@
 * Only administrators can turn HTTPS or SSH on or off, or change Tailscale. The `network`, `device` and `tailscale` permissions no longer include it
 * A terminal session can only be seen, opened, renamed or closed by the account that started it and by administrators
 * The terminal sessions of an account are closed when it is disabled or deleted, changes its password, logs out, loses the terminal permission or stops being an administrator, also when no page is attached
+* Limited the size of messages and the number of open connections on the console and the H.264 video streams, so an account that may only watch cannot use up the memory of the device. One user can have 16 consoles and 8 H.264 streams open, and all users together 32 and 16. Opening more closes the connection that has been silent longest
+* The server now closes WebRTC connections whose browser has not answered for 45 seconds, and those that never start a video
 
 ### Changed
 
@@ -50,6 +52,9 @@
 * The saved memory limit is applied after a restart, not only when it is set
 * Changing the swap size no longer adds a line to `/etc/inittab` each time, and removes the extra ones
 * Asking for a Tailscale login again returns the link of the login that is still waiting
+* Opening the console no longer reopens the emulated keyboard and mouse for everyone who is connected
+* A browser that stopped responding no longer delays status messages to the other browsers
+* `POST /api/stream/mjpeg/detect/stop` answers at once instead of when the pause ends, limits the pause to 60 seconds, and restores the previous frame detection setting instead of always turning it on
 
 ### Removed
 

@@ -76,10 +76,13 @@ func sendH264ModeStatusSnapshot(client *Client) {
 }
 
 func broadcastH264ModeStatus(status stream.H264ModeStatus) {
+	payload, err := json.Marshal(status)
+	if err != nil {
+		log.Errorf("failed to marshal h264 mode status: %s", err)
+		return
+	}
 	for _, client := range GetManager().GetClients() {
-		if err := sendH264ModeStatus(client, status); err != nil {
-			log.Errorf("failed to send h264 mode status: %s", err)
-		}
+		client.enqueueStatus(stream.H264ModeStatusEvent, stream.H264ModeStatusEvent, string(payload))
 	}
 }
 

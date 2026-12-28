@@ -9,7 +9,14 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
+const (
+	maxConnectionsPerUser = 16
+	maxConnections        = 32
+)
+
 type Service struct{}
+
+var connections = middleware.NewConnectionLimiter("console", maxConnectionsPerUser, maxConnections)
 
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
@@ -41,7 +48,11 @@ func (s *Service) Connect(c *gin.Context) {
 		username = principal.Username
 	}
 
+	slot := connections.Acquire(username, ws)
+	defer slot.Release()
+
 	client := NewClient(ws, readOnly, username)
+	client.slot = slot
 
 	manager := GetManager()
 	manager.AddClient(ws, client)

@@ -3,9 +3,9 @@ package webrtc
 import (
 	"NanoKVM-Server/config"
 	"NanoKVM-Server/middleware"
+	"NanoKVM-Server/service/stream"
 	"encoding/json"
 	"sync"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -17,7 +17,7 @@ import (
 
 var (
 	upgrader = websocket.Upgrader{
-		WriteBufferSize: 256 * 1024,
+		WriteBufferSize: 16 * 1024,
 		CheckOrigin:     middleware.CheckWebSocketOrigin,
 	}
 	globalManager *WebRTCManager
@@ -46,39 +46,26 @@ func Connect(c *gin.Context) {
 	}()
 	log.Debugf("h264 websocket connected: %s", c.ClientIP())
 
-	var zeroTime time.Time
-	_ = wsConn.SetReadDeadline(zeroTime)
+	principal, _ := middleware.CurrentPrincipal(c)
+	slot := stream.Connections.Acquire(principal.Username, wsConn)
+	defer slot.Release()
 
-	// create video connection
-	iceServers := createICEServers()
-
-	mediaEngine, err := createMediaEngine()
-	if err != nil {
-		log.Errorf("failed to create h264 media engine: %s", err)
-		return
-	}
-
-	videoConn, err := createPeerConnection(iceServers, mediaEngine)
-	if err != nil {
-		log.Errorf("failed to create h264 video peer connection: %s", err)
-		return
-	}
+	// create client; the video connection follows with the first offer
+	client := NewClient(wsConn, nil)
 	defer func() {
-		_ = videoConn.Close()
-		log.Debugf("h264 video peer disconnected: %s", c.ClientIP())
+		if client.video != nil {
+			_ = client.video.Close()
+			log.Debugf("h264 video peer disconnected: %s", c.ClientIP())
+		}
 	}()
 
-	// create client
-	client := NewClient(wsConn, videoConn)
-	if err := client.AddTrack(); err != nil {
-		log.Errorf("failed to add track: %s", err)
-		return
-	}
+	guard := startSignalingGuard(wsConn, slot)
+	defer guard.stop()
 
 	// handle signaling
+	iceServers := createICEServers()
 	signalingHandler := NewSignalingHandler(client)
 	defer signalingHandler.Close()
-	signalingHandler.RegisterCallbacks()
 	if err := sendICEServers(client, iceServers); err != nil {
 		log.Errorf("failed to send ICE servers: %s", err)
 		return
@@ -90,9 +77,22 @@ func Connect(c *gin.Context) {
 		if err != nil {
 			return
 		}
+		guard.heard()
 		if message != nil {
+			if !guard.allows(message) {
+				log.Errorf("closing h264 websocket of %s: too much signaling data", c.ClientIP())
+				return
+			}
+			if message.Event == videoOfferEvent && client.video == nil {
+				if err := client.openVideo(iceServers); err != nil {
+					return
+				}
+				signalingHandler.RegisterCallbacks()
+			}
 			if err := signalingHandler.HandleMessage(message); err != nil {
 				log.Errorf("failed to handle signaling message: %s", err)
+			} else if message.Event == videoOfferEvent {
+				guard.negotiated()
 			}
 		}
 	}

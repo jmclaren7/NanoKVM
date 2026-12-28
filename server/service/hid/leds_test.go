@@ -2,6 +2,7 @@ package hid
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -164,5 +165,40 @@ func TestReopenKeyboardLedReaderDoesNotCloseReplacement(t *testing.T) {
 	buf := make([]byte, 1)
 	if _, err := replacement.Read(buf); err != nil {
 		t.Fatalf("replacement reader was closed: %v", err)
+	}
+}
+
+// A client that may only watch opens the LED reader and nothing for writing.
+func TestReopenKeyboardLedReaderWithoutWritableHandle(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hidg0")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	defer func(previous string) { keyboardLedReaderPath = previous }(keyboardLedReaderPath)
+	keyboardLedReaderPath = path
+
+	h := &Hid{}
+	h.kbMutex.Lock()
+	err := h.openKeyboardLedReaderNoLock()
+	h.kbMutex.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.ledReaderNotifyReader.Close()
+	defer h.ledReaderNotifyWriter.Close()
+
+	failed, _ := h.keyboardLedReaderHandles()
+	h.reopenKeyboardLedReader(failed)
+
+	current, _ := h.keyboardLedReaderHandles()
+	if current == nil {
+		t.Fatal("the LED reader stayed closed after an error")
+	}
+	defer current.Close()
+	if current == failed {
+		t.Fatal("the failed LED reader is still in use")
+	}
+	if h.g0 != nil {
+		t.Fatal("recovering the LED reader opened the keyboard for writing")
 	}
 }

@@ -2,8 +2,6 @@ package ws
 
 import (
 	"NanoKVM-Server/service/storage"
-
-	log "github.com/sirupsen/logrus"
 )
 
 // StorageEvent tells the web UI that the shared files view was refreshed: the
@@ -40,8 +38,6 @@ func broadcastStorageChanges() {
 
 func broadcastStorageChanged() {
 	for _, client := range GetManager().GetClients() {
-		if err := client.Write(StorageEvent, "{}"); err != nil {
-			log.Errorf("failed to send storage change: %s", err)
-		}
+		client.enqueueStatus(StorageEvent, StorageEvent, "{}")
 	}
 }

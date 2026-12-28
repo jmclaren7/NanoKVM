@@ -29,6 +29,9 @@ func Connect(c *gin.Context) {
 	}
 	stopSessionWatcher := middleware.WatchWebSocket(c.Request.Context(), ws)
 	defer stopSessionWatcher()
+	principal, _ := middleware.CurrentPrincipal(c)
+	slot := stream.Connections.Acquire(principal.Username, ws)
+	defer slot.Release()
 	client := newClient(ws)
 	if flowWindow, err := strconv.Atoi(c.Query("flow")); err == nil && flowWindow > 0 {
 		client.queue.enableFlowControl(flowWindow)
@@ -44,6 +47,7 @@ func Connect(c *gin.Context) {
 	ws.SetReadLimit(64)
 	_ = ws.SetReadDeadline(time.Now().Add(pongWait))
 	ws.SetPongHandler(func(string) error {
+		slot.Touch()
 		return ws.SetReadDeadline(time.Now().Add(pongWait))
 	})
 
@@ -58,6 +62,7 @@ func Connect(c *gin.Context) {
 			log.Debugf("failed to read message (client disconnected): %s", err)
 			return
 		}
+		slot.Touch()
 		_ = ws.SetReadDeadline(time.Now().Add(pongWait))
 		client.handleControl(messageType, data)
 	}

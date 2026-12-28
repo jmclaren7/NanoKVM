@@ -36,6 +36,9 @@ type keyboardLedStatusStore struct {
 
 var keyboardLeds = newKeyboardLedStatusStore(time.Now)
 
+// keyboardLedReaderPath is replaced in tests.
+var keyboardLedReaderPath = HID0
+
 func newKeyboardLedStatusStore(now func() time.Time) *keyboardLedStatusStore {
 	return &keyboardLedStatusStore{
 		subscribers: make(map[int]func(KeyboardLedStatus)),
@@ -181,10 +184,9 @@ func (h *Hid) reopenKeyboardLedReader(file *os.File) {
 	if h.g0Reader != file {
 		return
 	}
+	// Reopen it even when the keyboard is not open for writing: with only
+	// view-only clients connected, the reader is all there is.
 	h.closeKeyboardLedReaderNoLock()
-	if h.g0 == nil {
-		return
-	}
 	if err := h.openKeyboardLedReaderNoLock(); err != nil {
 		log.Debugf("reopen keyboard LED reader failed: %s", err)
 	}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
+	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/service/hid"
 	"NanoKVM-Server/service/inputcontrol"
 )
@@ -35,6 +36,8 @@ type Client struct {
 	keyboardLedWorkers sync.WaitGroup
 	closeOnce          sync.Once
 	workers            sync.WaitGroup
+	statuses           statusQueue
+	slot               *middleware.ConnectionSlot
 }
 
 type Message struct {

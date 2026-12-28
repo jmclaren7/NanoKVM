@@ -23,6 +23,8 @@ const (
 const (
 	manualPreemptTimeout   = 2 * time.Second
 	clientHeartbeatTimeout = 90 * time.Second
+	// The largest message is a keyboard report of 9 bytes.
+	maxClientMessageSize = 1024
 )
 
 func NewClient(ws *websocket.Conn, readOnly bool, username string) *Client {
@@ -32,14 +34,21 @@ func NewClient(ws *websocket.Conn, readOnly bool, username string) *Client {
 		username:          username,
 		hid:               hid.GetHid(),
 		manual:            inputcontrol.NewManualSession(controlmode.GetManager(), inputcontrol.GetCoordinator()),
-		keyboard:          make(chan hid.QueuedReport, 200),
-		mouse:             make(chan hid.QueuedReport, 200),
 		heartbeatTimeout:  clientHeartbeatTimeout,
 		keyboardLedNotify: make(chan struct{}, 1),
 		keyboardLedDone:   make(chan struct{}),
 		lastHeartbeat:     time.Time{},
 	}
 
+	ws.SetReadLimit(maxClientMessageSize)
+
+	if readOnly {
+		client.hid.OpenKeyboardLedReader()
+		return client
+	}
+
+	client.keyboard = make(chan hid.QueuedReport, 200)
+	client.mouse = make(chan hid.QueuedReport, 200)
 	client.hid.Open()
 
 	return client
@@ -48,15 +57,17 @@ func NewClient(ws *websocket.Conn, readOnly bool, username string) *Client {
 func (c *Client) Start() {
 	c.startKeyboardLedStatusWorker()
 
-	c.workers.Add(2)
-	go func() {
-		defer c.workers.Done()
-		c.hid.KeyboardReports(c.keyboard)
-	}()
-	go func() {
-		defer c.workers.Done()
-		c.hid.MouseReports(c.mouse)
-	}()
+	if !c.readOnly {
+		c.workers.Add(2)
+		go func() {
+			defer c.workers.Done()
+			c.hid.KeyboardReports(c.keyboard)
+		}()
+		go func() {
+			defer c.workers.Done()
+			c.hid.MouseReports(c.mouse)
+		}()
+	}
 
 	_ = c.Read()
 	c.Close()
@@ -179,6 +190,7 @@ func (c *Client) Write(event string, data string) error {
 }
 
 func (c *Client) UpdateHeartbeat() error {
+	c.slot.Touch()
 	now := time.Now()
 	timeout := c.heartbeatTimeout
 	if timeout <= 0 {
@@ -197,6 +209,7 @@ func (c *Client) Close() {
 			_ = c.ws.Close()
 		}
 		c.stopKeyboardLedStatusWorker()
+		c.statuses.close()
 
 		if c.keyboard != nil {
 			close(c.keyboard)
