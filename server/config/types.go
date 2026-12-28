@@ -12,12 +12,19 @@ type Config struct {
 	Turn           Turn     `yaml:"turn"`
 	Security       Security `yaml:"security"`
 	Terminal       Terminal `yaml:"terminal"`
+	Download       Download `yaml:"download"`
 
 	Hardware Hardware `yaml:"-"`
 }
 
 type Terminal struct {
 	MaxSessions int `yaml:"maxSessions"`
+}
+
+type Download struct {
+	// AllowPrivateNetworks lets an image be downloaded from a private address,
+	// such as a NAS on the same network.
+	AllowPrivateNetworks bool `yaml:"allowPrivateNetworks"`
 }
 
 type Logger struct {

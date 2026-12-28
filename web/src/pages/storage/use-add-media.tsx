@@ -143,7 +143,7 @@ export function useAddMedia({ writeBlocked, onChanged, onError }: Props) {
       }
       if (disposed || rsp.code !== 0) return;
 
-      const { status, file, percentage, loaded, total } = rsp.data;
+      const { status, reason, file, percentage, loaded, total } = rsp.data;
 
       // A transfer that was already running when the page opened - started
       // from another tab, or before a reload - is picked up and followed.
@@ -185,7 +185,13 @@ export function useAddMedia({ writeBlocked, onChanged, onError }: Props) {
       } else if (status === 'checksum_failed') {
         finish(followed.id, 'failed', t('storage.add.checksumFailed'));
       } else if (status === 'failed') {
-        finish(followed.id, 'failed');
+        const message =
+          reason === 'address_refused'
+            ? t('storage.add.addressRefused')
+            : reason === 'insecure_redirect'
+              ? t('storage.add.insecureRedirect')
+              : '';
+        finish(followed.id, 'failed', message);
       } else if (status === 'idle') {
         // Cancelled on the server, possibly from another tab.
         finish(followed.id, 'cancelled');

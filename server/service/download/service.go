@@ -1,6 +1,7 @@
 package download
 
 import (
+	"NanoKVM-Server/config"
 	"NanoKVM-Server/proto"
 	"NanoKVM-Server/service/storage"
 	"NanoKVM-Server/service/storage/diskfs"
@@ -12,7 +13,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -28,14 +31,11 @@ import (
 type downloadStatus string
 
 const (
-	transferSentinelPath                        = utils.TransferSentinelPath
 	downloadStatusIdle           downloadStatus = "idle"
 	downloadStatusInProgress     downloadStatus = "in_progress"
 	downloadStatusSuccess        downloadStatus = "success"
 	downloadStatusFailed         downloadStatus = "failed"
 	downloadStatusChecksumFailed downloadStatus = "checksum_failed"
-
-	imageDirectory = "/data"
 
 	// transferTempPrefix marks the partial files of the uploads and downloads
 	// this service writes. The file manager hides them and refuses to delete
@@ -53,16 +53,34 @@ var (
 	errSHA256Mismatch     = errors.New("sha256 mismatch")
 )
 
+// Variables only so that the tests can run a whole download away from a device.
+var (
+	transferSentinelPath    = utils.TransferSentinelPath
+	imageDirectory          = "/data"
+	beginDataPartitionWrite = storage.BeginDataPartitionWrite
+	installImage            = storage.InstallImage
+)
+
+// Reasons the status endpoint gives for a failed download, for what the owner
+// can act on. Everyone who can read the library sees them, so they never name
+// the address or the URL.
+const (
+	downloadReasonAddressRefused   = "address_refused"
+	downloadReasonInsecureRedirect = "insecure_redirect"
+)
+
 // maxUploadBytes caps a single upload even when the client lies about its
 // length, so a runaway request cannot fill the card before the free space
 // check has had its say.
 const maxUploadBytes = 8 << 30
 
 type Service struct {
+	source         *remoteSource
 	downloadMutex  sync.Mutex
 	downloadCancel context.CancelFunc
 	downloadDone   chan struct{}
 	downloadStatus downloadStatus
+	downloadReason string
 	downloadFile   string
 	downloadLoaded int64
 	downloadTotal  int64
@@ -74,7 +92,14 @@ func NewService() *Service {
 	_ = os.Remove(transferSentinelPath)
 	go removeStaleTransfers()
 
-	return &Service{downloadStatus: downloadStatusIdle}
+	policy := addressPolicy{
+		allowPrivate:   config.GetInstance().Download.AllowPrivateNetworks,
+		interfaceAddrs: net.InterfaceAddrs,
+	}
+	return &Service{
+		source:         newRemoteSource(func(addr netip.AddrPort) error { return policy.check(addr.Addr()) }),
+		downloadStatus: downloadStatusIdle,
+	}
 }
 
 // removeStaleTransfers deletes the temporary files of uploads and downloads
@@ -170,6 +195,7 @@ func (s *Service) beginDownload(file string, cancel context.CancelFunc) (chan st
 	s.downloadCancel = cancel
 	s.downloadDone = done
 	s.downloadStatus = downloadStatusInProgress
+	s.downloadReason = ""
 	s.downloadFile = file
 	s.downloadLoaded = 0
 	s.downloadTotal = 0
@@ -183,6 +209,15 @@ func (s *Service) setDownloadFile(done chan struct{}, file string) {
 
 	if s.downloadDone == done {
 		s.downloadFile = file
+	}
+}
+
+func (s *Service) setDownloadReason(done chan struct{}, reason string) {
+	s.downloadMutex.Lock()
+	defer s.downloadMutex.Unlock()
+
+	if s.downloadDone == done {
+		s.downloadReason = reason
 	}
 }
 
@@ -281,6 +316,7 @@ func (s *Service) StatusImage(c *gin.Context) {
 
 	s.downloadMutex.Lock()
 	status := s.downloadStatus
+	reason := s.downloadReason
 	file := s.downloadFile
 	loaded := s.downloadLoaded
 	total := s.downloadTotal
@@ -288,6 +324,7 @@ func (s *Service) StatusImage(c *gin.Context) {
 
 	rsp.OkRspWithData(c, &proto.StatusImageRsp{
 		Status:     string(status),
+		Reason:     reason,
 		File:       file,
 		Percentage: utils.FormatPercentage(loaded, total),
 		Loaded:     loaded,
@@ -459,27 +496,30 @@ func (s *Service) DownloadImage(c *gin.Context) {
 	}
 
 	u, err := url.Parse(req.File)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.Path == "" {
 		rsp.ErrRsp(c, -1, "invalid url")
 		return
 	}
+	// The image is stored under the name in the requested URL. Neither a
+	// redirect nor a Content-Disposition header changes it: a remote server must
+	// not choose which file on this device is replaced.
 	filename := filepath.Base(u.Path)
-	if filename == "." || filename == "/" || filename == "" {
-		rsp.ErrRsp(c, -1, "invalid url")
+	if err := validateImageFilename(filename); err != nil {
+		rsp.ErrRsp(c, -1, err.Error())
 		return
 	}
 
 	// The download runs after this handler returns, and its temporary file is
 	// on the same partition the raw medium exposes. Keep the partition reserved
 	// until the goroutine has installed or removed that file.
-	releaseDataPartitionWrite, err := storage.BeginDataPartitionWrite()
+	releaseDataPartitionWrite, err := beginDataPartitionWrite()
 	if err != nil {
 		rsp.ErrRsp(c, -1, err.Error())
 		return
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
-	done, err := s.beginDownload(req.File, cancel)
+	done, err := s.beginDownload(filename, cancel)
 	if err != nil {
 		releaseDataPartitionWrite()
 		cancel()
@@ -502,8 +542,13 @@ func (s *Service) DownloadImage(c *gin.Context) {
 
 			log.Errorf("Failed to download image: %v", err)
 			status := downloadStatusFailed
-			if errors.Is(err, errSHA256Mismatch) {
+			switch {
+			case errors.Is(err, errSHA256Mismatch):
 				status = downloadStatusChecksumFailed
+			case errors.Is(err, errAddressRefused):
+				s.setDownloadReason(done, downloadReasonAddressRefused)
+			case errors.Is(err, errInsecureRedirect):
+				s.setDownloadReason(done, downloadReasonInsecureRedirect)
 			}
 			s.finishDownload(done, status)
 			return
@@ -513,7 +558,7 @@ func (s *Service) DownloadImage(c *gin.Context) {
 
 	rsp.OkRspWithData(c, &proto.StatusImageRsp{
 		Status:     string(downloadStatusInProgress),
-		File:       req.File,
+		File:       filename,
 		Percentage: "",
 	})
 }
@@ -539,14 +584,9 @@ func (s *Service) downloadRemoteImage(
 	filename string,
 	onProgress func(loaded, total int64),
 ) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	resp, err := s.source.open(ctx, rawURL)
 	if err != nil {
-		return fmt.Errorf("create download request failed: %w", err)
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("download request failed: %w", err)
+		return err
 	}
 	defer resp.Body.Close()
 
@@ -619,7 +659,7 @@ func (s *Service) downloadRemoteImage(
 	}
 
 	destPath := filepath.Join(imageDirectory, filename)
-	if err := storage.InstallImage(tempPath, destPath); err != nil {
+	if err := installImage(tempPath, destPath); err != nil {
 		return err
 	}
 

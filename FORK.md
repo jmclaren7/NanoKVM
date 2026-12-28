@@ -659,6 +659,46 @@ Entry template:
   after an update, `/etc/init.d/S02kvmapp` exists; with `/kvmapp` renamed to
   `/root/old` by hand, a reboot brings it back.
 
+### F-015 — Image download by URL limited to public addresses
+
+- **Issue:** #20
+- **Status:** done. Not yet tried on a device.
+- **Why:** an account with `library.write` could make the device send requests to
+  its own services and to the management network. A stalled download blocked
+  offline updates until someone cancelled it.
+- **What:**
+  - Every connection of an image download is checked when it is dialed, after name
+    resolution. Private ranges and the networks the device is connected to are
+    refused unless `download.allowPrivateNetworks` is set in `server.yaml`.
+    Loopback, link-local, reserved and the device's own addresses are always
+    refused.
+  - At most 10 redirects, none from HTTPS to HTTP, and no use of a proxy from the
+    environment.
+  - Limits on connecting, on the start of the response and on silence, but not on
+    the whole transfer.
+  - The name in the requested URL must end in `.iso` or `.img` before the download
+    starts, and is the name that is stored.
+  - The status endpoint returns the file name instead of the URL, and a `reason`
+    that the storage page explains.
+- **Touches:**
+  - Added: `server/service/download/address.go`, `remote.go`, and their tests;
+    `server/config/download_test.go`.
+  - Edited: `server/service/download/service.go`, `server/config/types.go`,
+    `server/proto/download.go`, `server/README.md`,
+    `web/src/pages/storage/use-add-media.tsx`, `web/src/i18n/locales/en.ts`.
+- **Left as is:** the Chinese and Japanese server READMEs and the other locale
+  files.
+- **Carrying it forward:**
+  - The policy and the HTTP client are in files of the fork. In `service.go`,
+    `downloadRemoteImage` has to get its response from `s.source.open`, and
+    `DownloadImage` has to check the name before `beginDownload` and pass it the
+    file name.
+  - Four values in `service.go` are variables instead of constants or direct calls,
+    so that the tests can run a whole download. If upstream adds another request to
+    a URL that a user supplies, send it through `newRemoteSource` too.
+- **Verify:** `go test ./service/download/` passes in `server/`;
+  `grep -rn "http.DefaultClient" server/service/download` finds nothing.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

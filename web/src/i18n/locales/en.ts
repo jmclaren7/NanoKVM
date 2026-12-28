@@ -305,6 +305,10 @@ const en = {
         downloading: 'Downloading {{name}}',
         done: '{{name}} is ready',
         checksumFailed: 'The image does not match the SHA-256 checksum.',
+        addressRefused:
+          'This URL leads to a private or local address. To allow downloads from private addresses, set download.allowPrivateNetworks to true in /etc/kvm/server.yaml on the device and restart it.',
+        insecureRedirect:
+          'The server redirected from HTTPS to HTTP, which is refused. Try another URL for this image.',
         blocked:
           'The target machine is using the disk. Safely eject the virtual USB drive on the target machine, then turn off the Virtual Disk switch in Settings > Device.',
         copyHint:
