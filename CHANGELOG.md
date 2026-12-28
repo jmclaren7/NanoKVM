@@ -16,7 +16,7 @@
 
 * The update stops PicoClaw and deletes everything it stored on the device: the program, its settings, the model API keys, the chat history and the screenshots. This cannot be undone, so copy anything you want to keep from `/root/.picoclaw` first
 * Deleting an API key from the device does not cancel it. If others could reach the device, revoke the key with the model provider
-* An installed Tailscale is not changed by this update. If you uninstall it and install it again, you get version 1.106.6, even if you had a newer one
+* An installed Tailscale is not changed by this update. That includes the old version 1.80.2 that comes with the SD card image. To get 1.106.6, uninstall Tailscale on the settings page and install it again. This also replaces a newer version
 
 ## 2.5.4 (2026-11-10)
 

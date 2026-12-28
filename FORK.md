@@ -499,8 +499,11 @@ Entry template:
   - Edited: `install.go` (mostly rewritten) and `service.go` (the `Install`
     handler) in the same directory; `web/src/api/extensions/tailscale.ts`.
   - Deleted: `server/utils/untar.go`, `server/utils/unzip.go`.
-- **Left as is:** the settings page and `S98tailscaled` link to Tailscale's
-  latest archive in their instructions for a manual install.
+- **Left as is:**
+  - The settings page and `S98tailscaled` link to Tailscale's latest archive in
+    their instructions for a manual install.
+  - The base system brings Tailscale 1.80.2, which counts as installed. It stays
+    until someone uninstalls it and installs again; there is no update button.
 - **Carrying it forward:**
   - Tailscale's security fixes reach new installs only when the pin moves. Look
     at it before each release. `release.go` says how to move it.
