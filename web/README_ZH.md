@@ -22,17 +22,10 @@ src
 
 ## 本地开发
 
-> 开发需要启用 SSH 功能。请在 Web `设置 - SSH` 中检查 SSH 是否已经启用。
+开发服务器会将 `/api`（包括 WebSocket）转发到 NanoKVM，页面与接口同源，登录等功能与设备上一致。
 
-由于 CORS 的限制，在本地开发时，需要关闭鉴权功能。
-
-如果想要开发鉴权相关的功能，需要编译后在 NanoKVM 中进行测试。
-
-1. 通过 SSH 登录到 NanoKVM：`ssh root@your-nanokvm-ip`（默认密码为 root）；
-2. 修改配置文件 `/etc/kvm/server.yaml`，添加一行 `authentication: disable`。⚠️注意：该选项会禁用所有鉴权功能，生产环境请勿开启该选项！
-3. 执行 `/etc/init.d/S95nanokvm restart` 重启服务。
-4. 编辑 `.env.development` 文件，将 `VITE_SERVER_IP` 修改为你的 NanoKVM IP 地址。
-5. 执行 `pnpm dev` 启动服务，然后在浏览器中访问 http://localhost:3001/ 。
+1. 编辑 `.env.development` 文件，将 `NANOKVM_URL` 修改为你的 NanoKVM 地址，例如 `http://192.168.0.1`。
+2. 执行 `pnpm dev` 启动服务，然后在浏览器中访问 http://localhost:3001/ 。
 
 
 建议在浏览器中禁用缓存，防止在开发过程中出现无法访问的情况。

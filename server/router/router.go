@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/controlmode"
 	"NanoKVM-Server/service/ws"
@@ -38,6 +39,8 @@ func server(r *gin.Engine) {
 	control := controlmode.GetManager()
 
 	auth.SessionNotifier = ws.GetManager().NotifyUser
+
+	r.Use(middleware.RejectCrossOrigin())
 
 	authRouter(r)
 	applicationRouter(r)

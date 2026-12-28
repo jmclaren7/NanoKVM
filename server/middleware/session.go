@@ -187,12 +187,12 @@ func CheckWebSocketOrigin(request *http.Request) bool {
 	if err != nil || parsed.Host == "" {
 		return false
 	}
-	requestScheme := "http"
+	// The scheme is certain only when TLS ends here. On plain HTTP a proxy may
+	// have ended it, so a Host without a port stands for the default port of the
+	// scheme the page itself was loaded with.
+	requestScheme := parsed.Scheme
 	if request.TLS != nil {
 		requestScheme = "https"
-	}
-	if forwarded := strings.TrimSpace(strings.Split(request.Header.Get("X-Forwarded-Proto"), ",")[0]); forwarded != "" {
-		requestScheme = strings.ToLower(forwarded)
 	}
 	return equalOrigin(parsed, request.Host, requestScheme)
 }

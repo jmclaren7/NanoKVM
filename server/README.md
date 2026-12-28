@@ -67,6 +67,20 @@ turn:
     turnCred: example_cred    # The credential/password required for authorization to the TURN server
 ```
 
+## Other Origins and Reverse Proxies
+
+The API answers 403 to a state-changing request (anything but `GET`, `HEAD` and `OPTIONS`) that a browser sent from a
+page of another origin. Another port or a sibling host counts as another origin. The WebSockets check `Origin` the same
+way. Scripts and API clients are not affected: they send neither `Origin` nor `Sec-Fetch-Site`.
+
+A reverse proxy in front of the device has to pass on the `Host` the browser used, including the port if it is not the
+default one. In nginx that is `proxy_set_header Host $http_host;`. The device does not read `X-Forwarded-Proto` or
+`X-Forwarded-Host`; it takes the page's scheme from `Origin`, so a proxy that terminates TLS needs no further setting.
+
+If the proxy replaces `Host`, the video, the keyboard and mouse, and the terminal do not connect. Over plain HTTP, login
+and every change are refused as well, because browsers send `Sec-Fetch-Site` only over HTTPS. The device logs each
+refused request with both values.
+
 ## Web Users
 
 NanoKVM uses two device-wide roles:

@@ -26,6 +26,8 @@
 * Logging out always ends every session of that user, also when `revokeTokensOnLogout: false` is set
 * Logins now end after 24 hours without use, and after 7 days instead of 31. An open console, video stream or terminal counts as use
 * Keyboard, mouse and paste input is no longer written to the log, at any log level. The Tailscale login URL and the Wi-Fi setup key are not logged either
+* The API refuses state-changing requests that a browser sends from a page on another origin, including another port or a sibling host. Scripts and API clients are not affected
+* The server no longer trusts the `X-Forwarded-Proto` header
 
 ### Changed
 
@@ -74,6 +76,7 @@
 * To keep longer logins, set `refreshTokenDuration` and `idleTimeout` under `jwt` in `/etc/kvm/server.yaml`, in seconds. `refreshTokenDuration: 2678400`, the old default, now means 7 days; use `2678401` for 31 days. `idleTimeout: 0` turns the idle limit off
 * If you ever changed the terminal session limit on an older version, look at `secretKey` in `/etc/kvm/server.yaml`. If you did not set it yourself, change it to `""` and restart the device
 * If you used the `debug` log level with a log file, delete the old file: it can contain what was typed
+* A reverse proxy has to pass on the `Host` the browser used, including a non-default port (nginx: `proxy_set_header Host $http_host;`). If it replaces `Host`, login and settings stop working over plain HTTP. The console's video and input already failed in that setup
 
 ## 2.5.4 (2026-11-10)
 
