@@ -49,6 +49,8 @@ const en = {
       description: 'Configure Wi-Fi for NanoKVM',
       success: 'Please go to the device to check the network status of NanoKVM.',
       failed: 'Operation failed, please try again.',
+      invalidCredentials:
+        'The network name must be 1 to 32 bytes long, and the password 8 to 63 characters or 64 hex digits.',
       invalidMode:
         'The current mode does not support network setup. Please go to your device and enable Wi-Fi configuration mode.',
       confirmBtn: 'Ok',

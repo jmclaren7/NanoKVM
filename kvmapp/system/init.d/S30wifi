@@ -1,5 +1,15 @@
 #!/bin/sh
 
+# Older versions left these files world-readable. This has to come before the
+# check for wlan0, because the files stay when the Wi-Fi module is removed.
+chmod 600 /etc/kvm/wifi.ssid /etc/kvm/wifi.pass /etc/wpa_supplicant.conf \
+    /etc/hostapd.conf /kvmapp/kvm/ap.pass 2>/dev/null
+
+# The install migration runs "S30wifi permissions" for the line above only.
+if [ "$1" = "permissions" ]; then
+    exit 0
+fi
+
 if [ "$1" != "stop" ] && [ ! -d /sys/class/net/wlan0 ]; then
     exit 0
 fi
@@ -7,6 +17,48 @@ fi
 . /etc/profile
 
 APFLAG_FILE=/tmp/wifiap
+
+# Writes stdin to a file that only root can read, also if the file exists.
+write_private() {
+    : >"${1}"
+    chmod 600 "${1}"
+    cat >>"${1}"
+}
+
+# Files from /boot reach this without any validation, so neither value is copied
+# into the configuration: the SSID is hex-encoded and the passphrase is replaced
+# by the key derived from it. Credentials that cannot make a WPA network are left
+# out, because wpa_supplicant does not start with an invalid network block.
+gen_wpa_supplicant_conf() {
+    ssid="${1}"
+    pass="${2}"
+    echo "ctrl_interface=/var/run/wpa_supplicant"
+    ssid_hex=$(printf '%s' "$ssid" | hexdump -v -e '1/1 "%02x"')
+    # 1 to 32 bytes
+    if [ "${#ssid_hex}" -lt 2 ] || [ "${#ssid_hex}" -gt 64 ]; then
+        echo "no usable WiFi SSID" >&2
+        return
+    fi
+    psk=""
+    if [ "${#pass}" -eq 64 ]; then
+        case "$pass" in
+            *[!0-9a-fA-F]*) ;;
+            *) psk="$pass" ;;
+        esac
+    else
+        # The key is in the last matching line even if the SSID has line breaks.
+        psk=$(wpa_passphrase "$ssid" "$pass" |
+            sed -n 's/^[[:space:]]*psk=\([0-9a-f]\{64\}\)$/\1/p' | tail -n 1)
+    fi
+    if [ -z "$psk" ]; then
+        echo "no usable WiFi password" >&2
+        return
+    fi
+    echo "network={"
+    echo "	ssid=${ssid_hex}"
+    echo "	psk=${psk}"
+    echo "}"
+}
 
 gen_hostapd_conf() {
     ssid="${1}"
@@ -65,7 +117,7 @@ start() {
         mv /boot/wifi.pass /etc/kvm/wifi.pass
 
         chown root:root /etc/kvm/wifi.ssid /etc/kvm/wifi.pass
-        chmod 644 /etc/kvm/wifi.ssid /etc/kvm/wifi.pass
+        chmod 600 /etc/kvm/wifi.ssid /etc/kvm/wifi.pass
     fi
     if [ -e /etc/kvm/wifi.ssid ]; then
         ssid=$(cat /etc/kvm/wifi.ssid)
@@ -73,8 +125,7 @@ start() {
     if [ -e /etc/kvm/wifi.pass ]; then
         pass=$(cat /etc/kvm/wifi.pass)
     fi
-    echo "ctrl_interface=/var/run/wpa_supplicant" >/etc/wpa_supplicant.conf
-    wpa_passphrase "$ssid" "$pass" >>/etc/wpa_supplicant.conf
+    gen_wpa_supplicant_conf "$ssid" "$pass" | write_private /etc/wpa_supplicant.conf
     wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant.conf
     if [ ! -e /boot/wifi.nodhcp ]; then
         (udhcpc -i wlan0 -t 10 -T 1 -A 5 -b -p /run/udhcpc.wlan0.pid) &
@@ -102,7 +153,7 @@ ap_start() {
     if [ -e /kvmapp/kvm/ap.pass ]; then
         pass=$(cat /kvmapp/kvm/ap.pass)
     fi
-    gen_hostapd_conf "$ssid" "$pass" >/etc/hostapd.conf
+    gen_hostapd_conf "$ssid" "$pass" | write_private /etc/hostapd.conf
     ipv4_prefix=10.$id3.$id2
     if [ ! -e /etc/udhcpd.wlan0.conf ]; then
         gen_udhcpd_conf wlan0 "${ipv4_prefix}" >/etc/udhcpd.wlan0.conf

@@ -17,6 +17,8 @@
 * Swap size, power button press time, memory limit, web title, Wake-on-LAN names and the terminal session limit only accept values in a fixed range
 * The default password has to be changed before the device can be used. Until then, a login with `admin`/`admin` can only change the password or log out, in the web UI and in the API
 * The login page no longer shows the default web and SSH passwords
+* Wi-Fi names and passwords are checked before they are saved, and can no longer add lines to the Wi-Fi configuration. The password can also be entered as a 64-digit hex key
+* Wi-Fi passwords on the device are readable by root only, and the plaintext copy in the generated configuration is gone
 
 ### Changed
 
