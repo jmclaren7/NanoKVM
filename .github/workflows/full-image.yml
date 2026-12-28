@@ -172,6 +172,9 @@ jobs:
         if: steps.base.outputs.cache-hit != 'true'
         working-directory: sdk
         run: |
+          # Some packages take an inherited VERSION for their own, and the
+          # cached result must not depend on the version being built.
+          unset VERSION
           export CMAKE_POLICY_VERSION_MINIMUM=3.5
           source build/cvisetup.sh
           defconfig sg2002_licheervnano_sd

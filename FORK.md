@@ -446,7 +446,8 @@ Entry template:
   - The SDK is pinned to a commit and the vendor's toolchain to a SHA-256.
     Upstream follows a branch and does not check the download.
   - The base system is cached per SDK commit. Upstream's other caches (ccache,
-    buildroot downloads, apt) are left out.
+    buildroot downloads, apt) are left out. The step that builds it does not see
+    the `VERSION` of the image, which would otherwise end up in the cached copy.
   - `scripts/verify-image.sh` checks the finished image. Beyond upstream's
     checks, it requires that PicoClaw is absent and that the server can be
     loaded: Ubuntu's `riscv64-linux-gnu-strip` damages it and reports success,
