@@ -577,6 +577,47 @@ Entry template:
 - **Verify:** `scripts/ci/go-test.sh ./service/vm/...` passes as a normal user.
   Setting the hostname to `a_b` in the settings page shows an error.
 
+### F-013 — Bounded reads and no shell for file content in kvm_system
+
+- **Issue:** #24
+- **Status:** done. Not yet tried on a device.
+- **Why:** the root daemon read whole files into 10 and 16 byte buffers without a
+  length check, used `fopen` and `popen` results unchecked, and formatted the
+  content of `/etc/kvm/gateway` into a command for `system()`. The USB state
+  `not attached` alone overran its buffer, and so could the video quality set
+  by a signed-in API client.
+- **What:**
+  - `system_io.{h,cpp}` holds the helpers: a bounded file read, a bounded read of
+    a command's first line, an IP address check, and running a command from an
+    argument list with a time limit. They do not depend on MaixCDK.
+  - A missing or unreadable state file counts as empty.
+  - The gateway must be an IPv4 or IPv6 address. Anything else counts as
+    unreachable and is not passed to `ping`.
+  - The route fields hold `INET6_ADDRSTRLEN` bytes, so that a cut-off address
+    cannot pass for a valid IPv4 one.
+  - `ip_changed()` compares strings. It compared all 16 bytes and missed changes
+    whenever the bytes after the terminator were zero.
+  - `kvm_system`'s own sources are built with `-fstack-protector-strong` if a
+    CMake check can link it. `_FORTIFY_SOURCE` has no effect with musl.
+  - The thread functions return a value. SIGINT now reaches the daemon while
+    `ping` runs, so their ends are reached more often.
+- **Touches:**
+  - Added: `support/sg2002/kvm_system/main/lib/system_state/system_io.{h,cpp}`.
+  - Edited, under `support/sg2002/kvm_system/main`: `CMakeLists.txt`,
+    `include/config.h`, `src/main.cpp`, `lib/oled_ui/oled_ui.cpp`,
+    `lib/system_ctrl/system_ctrl.cpp`, `lib/system_init/system_init.cpp`,
+    `lib/system_state/system_state.cpp`.
+- **Left as is:** `system()` and `popen()` with constant commands, and the
+  unused `gen_*_conf` functions in `system_ctrl.cpp`.
+- **Carrying it forward:**
+  - When upstream adds a file read or a command to `kvm_system`, move it to the
+    helpers. `read_command_line()` is for constant commands only.
+  - `config.h` and `main.cpp` have CRLF line endings. Keep them.
+- **Verify:** the build log says `HAVE_STACK_PROTECTOR_STRONG - Success`.
+  `grep -rnE "fread|fgets|ftell" support/sg2002/kvm_system/main --include=*.cpp`
+  finds only `system_io.cpp` and the logo in `oled_ctrl.cpp`. On a device, the
+  OLED shows the address, USB state and stream values as before.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.
