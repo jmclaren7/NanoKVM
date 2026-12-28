@@ -46,6 +46,7 @@
 * The computer that NanoKVM controls can no longer open the web UI, SSH or any other port of NanoKVM over the virtual USB network. An administrator can allow it in Settings > Device
 * The virtual disk serves only the data partition or an image file in `/data`
 * Programs on the data partition (`/data`), which the controlled computer can write, cannot be run on NanoKVM. After an update this applies from the next restart of the device
+* The web server no longer lists the files of a directory
 
 ### Changed
 
@@ -79,6 +80,7 @@
 ### Removed
 
 * Removed PicoClaw, the on-device AI agent: its chat sidebar, its service and API, the `ai` permission and its files in the device package. The MCP server stays
+* Removed leftovers from the package: files for updating very old versions, unused startup scripts and the hooks for the vendor's production line
 
 ### Upgrade Notes
 

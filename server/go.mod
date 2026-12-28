@@ -19,7 +19,6 @@ require (
 	github.com/pion/webrtc/v4 v4.2.30
 	github.com/sirupsen/logrus v1.9.3
 	github.com/spf13/viper v1.21.0
-	github.com/unrolled/secure v1.15.0
 	golang.org/x/crypto v0.61.0
 	golang.org/x/sys v0.51.0
 	gopkg.in/yaml.v3 v3.0.1

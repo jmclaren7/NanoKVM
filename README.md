@@ -118,7 +118,6 @@ An update changes neither of these settings, which upstream firmware and earlier
 
 ```text
 ├── kvmapp          # APP update package
-│   ├── jpg_stream  # Legacy support for direct updates from older versions
 │   ├── kvm_new_app # Triggers components for kvm_system updates
 │   ├── kvm_system  # Core KVM application
 │   ├── server      # Front-end and back-end integration

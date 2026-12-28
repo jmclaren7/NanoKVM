@@ -33,7 +33,7 @@ func web(r *gin.Engine) {
 	webPath := fmt.Sprintf("%s/web", execDir)
 
 	r.Use(webcache.Headers(webPath))
-	r.Use(static.Serve("/", static.LocalFile(webPath, true)))
+	r.Use(static.Serve("/", newWebRoot(webPath)))
 }
 
 func server(r *gin.Engine) {

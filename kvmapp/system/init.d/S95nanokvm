@@ -4,8 +4,6 @@
 server_bin=/tmp/server/NanoKVM-Server
 system_bin=/tmp/kvm_system/kvm_system
 maintenance_marker=/run/nanokvm-hdmi-maintenance
-# The station writes "ready" here after syncing the factory configuration.
-factory_hold=/run/nanokvm-factory-hold
 
 if [ "${NANOKVM_SERVICE_LOCK_FD:-}" = 9 ]; then
     # The EDID tool holds this lock across stop, driver handoff and resume.
@@ -23,21 +21,12 @@ flock -n 9 || { echo "NanoKVM service operation already in progress" >&2; exit 1
 
 if [ -e "$maintenance_marker" ]; then
     case "$1" in
-        start|restart|migrate-only)
+        start|restart)
             echo "HDMI maintenance needs recovery; run nanokvm_update_edid --recover" >&2
             exit 1
             ;;
     esac
 fi
-
-case "$1" in
-    start|restart)
-        if [ -e "$factory_hold" ]; then
-            echo "Factory installation: NanoKVM will start at the next boot"
-            exit 0
-        fi
-        ;;
-esac
 
 running() {
     pidof "${1##*/}" >/dev/null 2>&1
@@ -146,10 +135,6 @@ resume_saved_services() {
 }
 
 case "$1" in
-  migrate-only)
-    : > "$factory_hold" && stop_services && prepare_system || exit 1
-   ;;
-
   maintenance-check)
     [ "$2" = 1 ] || exit 1
     NANOKVM_SERVICE_LOCK_FD=9 /etc/init.d/S16lontium maintenance-check 1 || exit 1
@@ -203,7 +188,7 @@ case "$1" in
    ;;
 
   *)
-    echo "Usage: $0 {start|stop|restart|migrate-only}"
+    echo "Usage: $0 {start|stop|restart}"
     exit 1
   ;;
 esac

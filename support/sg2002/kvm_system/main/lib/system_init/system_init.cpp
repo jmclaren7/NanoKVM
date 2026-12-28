@@ -40,13 +40,6 @@ static bool write_hdmi_state(uint8_t active)
     return failure == 0;
 }
 
-void Production_testing_patch(void)
-{	
-	// New products default to disabling mDNS functionality
-	system("rm -f /etc/init.d/S50ssdpd");
-	system("sync");
-}
-
 static bool init_command(const char *command)
 {
 	if(system(command) == 0) return true;
