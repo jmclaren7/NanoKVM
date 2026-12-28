@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"NanoKVM-Server/authn"
-	"NanoKVM-Server/config"
 
 	"github.com/gin-gonic/gin"
 )
@@ -41,10 +40,8 @@ func setKnownClientCookie(c *gin.Context, user *authn.User) {
 	_, _ = rand.Read(id) // never returns an error
 	value := base64.RawURLEncoding.EncodeToString(id) + "." +
 		base64.RawURLEncoding.EncodeToString(knownClientSignature(user.Username, user.PasswordHash, id))
-	secure := config.GetInstance().Proto == "https" || c.Request.TLS != nil ||
-		strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https")
 	c.SetSameSite(http.SameSiteStrictMode)
-	c.SetCookie(knownClientCookie, value, knownClientLifetime, knownClientPath, "", secure, true)
+	c.SetCookie(knownClientCookie, value, knownClientLifetime, knownClientPath, "", isSecureContext(c), true)
 }
 
 // knownClient returns the source that this browser's logins to the account

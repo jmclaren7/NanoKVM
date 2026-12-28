@@ -898,6 +898,25 @@ Entry template:
   - Look through new `log.` calls in `service/hid` and `service/ws` for report contents.
 - **Verify:** `scripts/ci/go-test.sh` passes. On a device, after changing the terminal session limit, `ls -l /etc/kvm/server.yaml` shows `-rw-------` and `secretKey` is still empty.
 
+### F-023 — Same-origin check for state-changing requests
+
+- **Issue:** #16
+- **Status:** done. Not yet tried on a device.
+- **Why:** protection against cross-site requests rested on the session cookie's `SameSite` attribute, which treats other ports and sibling hosts as the same site.
+- **What:**
+  - `middleware.RejectCrossOrigin()` runs before every API route and answers 403 to a state-changing request from another origin. Requests without `Origin` and `Sec-Fetch-Site` pass.
+  - `X-Forwarded-Proto` is not read anywhere. The WebSocket check and the cookie's `Secure` attribute take the scheme from `Origin`, or from TLS on the device.
+  - The vite development server forwards `/api` to `NANOKVM_URL` instead of calling the device across origins.
+- **Touches:**
+  - Added: `server/middleware/cross_origin.go`; `cross_origin_test.go` beside it; `server/router/router_test.go`; `server/service/auth/login_test.go`.
+  - Edited: `server/router/router.go` (one line and an import), `server/middleware/session.go` (`CheckWebSocketOrigin`), `server/service/auth/login.go` (the two cookie functions), `server/README.md` (one section), `web/vite.config.ts`, `web/.env.development`, `web/README.md`, `README_ZH.md`, `README_JA.md`.
+- **Carrying it forward:**
+  - Keep `r.Use(middleware.RejectCrossOrigin())` in `server()` before the first route. gin applies it only to routes registered after it.
+  - If upstream reads `X-Forwarded-Proto` or `X-Forwarded-Host` in a new place, use `Origin` instead or require a configured proxy.
+  - A new `GET` route must not change state. The check does not cover it.
+  - `web/src/lib/service.ts` still understands `VITE_SERVER_IP`. Nothing sets it any more.
+- **Verify:** `scripts/ci/go-test.sh ./router/... ./middleware/...` passes; `grep -rn X-Forwarded server --include=*.go` finds only tests and one comment in `login.go`.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

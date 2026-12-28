@@ -138,8 +138,6 @@ func (s *Service) GetAccount(c *gin.Context) {
 
 func setSessionCookie(c *gin.Context, token string) {
 	conf := config.GetInstance()
-	secure := conf.Proto == "https" || c.Request.TLS != nil ||
-		strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https")
 	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(
 		middleware.CookieName,
@@ -147,15 +145,21 @@ func setSessionCookie(c *gin.Context, token string) {
 		int(conf.JWT.RefreshTokenDuration),
 		"/",
 		"",
-		secure,
+		isSecureContext(c),
 		true,
 	)
 }
 
 func clearSessionCookie(c *gin.Context) {
-	conf := config.GetInstance()
-	secure := conf.Proto == "https" || c.Request.TLS != nil ||
-		strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https")
 	c.SetSameSite(http.SameSiteStrictMode)
-	c.SetCookie(middleware.CookieName, "", -1, "/", "", secure, true)
+	c.SetCookie(middleware.CookieName, "", -1, "/", "", isSecureContext(c), true)
+}
+
+// isSecureContext reports whether the browser reached the device over HTTPS.
+// Behind a proxy that terminates TLS the device sees plain HTTP, but the browser
+// states the scheme in Origin, and unlike X-Forwarded-Proto that does not depend
+// on what the proxy sets or passes on.
+func isSecureContext(c *gin.Context) bool {
+	return config.GetInstance().Proto == "https" || c.Request.TLS != nil ||
+		strings.HasPrefix(strings.ToLower(c.GetHeader("Origin")), "https://")
 }

@@ -25,17 +25,11 @@ src
 
 Requirements: Node.js >= 22 and pnpm >= 11 (the versions CI uses; enforced via the `engines` field in `package.json`).
 
-> Development requires SSH. You can enable it in the Web Settings: `Settings > SSH`.
+The development server forwards `/api`, including the WebSockets, to a NanoKVM, so the page and the API share one
+origin and login works as it does on the device.
 
-Due to CORS restrictions, authentication needs to be disabled during local development.
-
-To develop authentication features, you need to build the project and test in NanoKVM.
-
-1. Log in to NanoKVM via SSH: `ssh root@your-nanokvm-ip` (default password is root).
-2. Open the configuration file `/etc/kvm/server.yaml/` and add `authentication: disable`. ⚠️CAUTION: This option disables all authentication and should NOT be enabled in production environment!
-3. Restart the service: `/etc/init.d/S95nanokvm restart`.
-4. Edit the `.env.development` file and change `VITE_SERVER_IP` to your NanoKVM IP address.
-5. Run `pnpm dev` to start the server and visit http://localhost:3001/ in browser.
+1. Edit the `.env.development` file and set `NANOKVM_URL` to the address of your NanoKVM, for example `http://192.168.0.1`.
+2. Run `pnpm dev` to start the server and visit http://localhost:3001/ in browser.
 
 
 It's recommended to disable browser caching to avoid access issues during development:

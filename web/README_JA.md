@@ -22,17 +22,10 @@ src
 
 ## ローカル開発
 
-> 開発には SSH が必要です。Web 設定で有効にすることができます: `設定 > SSH`
+開発サーバーは `/api`（WebSocket を含む）を NanoKVM に転送します。ページと API が同一オリジンになるため、ログインも実機と同じように動作します。
 
-CORS 制限のため、ローカル開発中は認証を無効にする必要があります。
-
-認証機能を開発するには、プロジェクトをビルドして NanoKVM でテストする必要があります。
-
-1. SSH を介して NanoKVM にログインします：`ssh root@your-nanokvm-ip`（デフォルトのパスワードは root です）。
-2. 設定ファイル `/etc/kvm/server.yaml/` を開き、`authentication: disable` を追加します。⚠️注意：このオプションはすべての認証を無効にし、本番環境では有効にしないでください！
-3. サービスを再起動します：`/etc/init.d/S95nanokvm restart`。
-4. `.env.development` ファイルを編集し、`VITE_SERVER_IP` を NanoKVM の IP アドレスに変更します。
-5. `pnpm dev` を実行してサーバーを起動し、ブラウザで http://localhost:3001/ にアクセスします。
+1. `.env.development` ファイルを編集し、`NANOKVM_URL` を NanoKVM のアドレス（例: `http://192.168.0.1`）に変更します。
+2. `pnpm dev` を実行してサーバーを起動し、ブラウザで http://localhost:3001/ にアクセスします。
 
 
 開発中のアクセス問題を避けるため、ブラウザのキャッシュを無効にすることをお勧めします：
