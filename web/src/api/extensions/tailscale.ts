@@ -1,8 +1,11 @@
 import { http } from '@/lib/http.ts';
 
 // install tailscale
+// The device answers when it is done, and gives the download 20 minutes.
 export function install() {
-  return http.post('/api/extensions/tailscale/install');
+  return http.post('/api/extensions/tailscale/install', undefined, {
+    timeout: 25 * 60 * 1000
+  });
 }
 
 // uninstall tailscale
