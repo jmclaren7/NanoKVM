@@ -5,6 +5,9 @@
 * Installing Tailscale from the settings page now installs a fixed version, 1.106.6, and checks its SHA-256 before unpacking it. It used to install whatever was newest without checking it
 * The hostname can only contain letters, digits and hyphens, up to 63 characters. Before, a crafted hostname could add entries to `/etc/hosts` on the device
 * The system daemon no longer reads past its buffers when a state file is longer than expected, and no longer passes the content of `/etc/kvm/gateway` to a shell
+* "Download from a URL" on the storage page connects only to public addresses by default. It could be used to reach the device's own services and other machines on its network
+* The download status shows the file name instead of the full URL, which could contain a password or a signature
+* An image download no longer follows a redirect from HTTPS to HTTP
 
 ### Changed
 
@@ -12,6 +15,8 @@
 * The OLED now shows a new IP address even if the connection state did not change
 * A power cut while an update is being installed no longer leaves a half-installed application: the device starts the previous or the new version at the next boot. The exception is a release with a new kernel image, where the few seconds of writing that image are still critical
 * An update that is installed but cannot restart the service no longer blocks further updates until a reboot
+* An image download that stops receiving data fails after a minute. Before, it blocked other transfers and offline updates until someone cancelled it
+* "Download from a URL" checks that the name in the URL ends in `.iso` or `.img` before it starts. Before, it failed after the whole download
 
 ### Removed
 
@@ -25,6 +30,13 @@
 * A hostname with dots or underscores that is already set stays. Spaces and other special characters are removed from a stored hostname at the first restart after the update
 * If you created `/etc/kvm/gateway`, it must hold an IP address. A host name there now makes the OLED show the network as unreachable. A file that ends in a newline used to count as reachable without being checked and is now really pinged; to turn the check off, create `/etc/kvm/stop_ping`
 * The update to this version is still installed by the old updater, so do not cut the power during it. Later updates are protected
+* "Download from a URL" no longer reaches a NAS or another machine on your network, including over Tailscale. To allow it again, add the lines below to `/etc/kvm/server.yaml` and restart the device. This lets every account with the media library write permission send requests to those networks
+  ```yaml
+  download:
+    allowPrivateNetworks: true
+  ```
+* In the API, `file` in the answers of `/api/download/image` and `/api/download/image/status` is now the file name, not the URL
+* Image downloads ignore the `HTTP_PROXY` and `HTTPS_PROXY` environment variables. The device does not set them itself
 
 ## 2.5.4 (2026-11-10)
 

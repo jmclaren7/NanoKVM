@@ -54,6 +54,11 @@ security:
    loginMaxFailures:     5,         # The maximum number of continuous failed login attempts allowed per IP before triggering protection. Default is `5`
 
 
+# Image Download by URL
+download:
+    allowPrivateNetworks: false   # Whether "Download from a URL" may connect to private addresses, for example a NAS on the same network. That covers 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 (carrier NAT, Tailscale), 198.18.0.0/15, fc00::/7 and every network the device is connected to. It lets any account with the `library.write` grant send requests to those networks. Loopback and link-local addresses and the addresses of the device itself are always refused. Takes effect after a restart. Default is `false`
+
+
 # WebRTC Traversal Settings
 stun: stun.l.google.com:19302 # The default STUN server address used for NAT hole-punching to establish P2P streams
 turn:
