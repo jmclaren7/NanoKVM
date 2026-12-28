@@ -39,3 +39,4 @@ kvmapp/kvm_system/kvm_system
 kvmapp/server
 kvmapp/version
 tools/nanokvm_update_edid/build/**
+tools/nanokvm_update_edid/nanokvm_update_edid

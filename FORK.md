@@ -92,7 +92,8 @@ After the rebase:
    can reintroduce something the fork removed without causing a conflict (for
    example, a new file that references PicoClaw). Run
    `scripts/ci/check-removed.sh` before pushing: it finds PicoClaw anywhere in
-   the tree.
+   the tree. Run `scripts/ci/check-binaries.py` too: it lists every binary that
+   upstream changed or added.
 2. Review what upstream added since the previous base
    (`git log <old-base>..upstream/main`) for new AI features, new network
    endpoints, new outbound connections, and new prebuilt binaries. File issues
@@ -151,7 +152,7 @@ A picked commit is upstream's change, so it gets no change-register entry.
 
 | Workflow | Runs on | Purpose |
 | --- | --- | --- |
-| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and a check that PicoClaw stays removed. Fork addition. |
+| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and checks that PicoClaw stays removed and that the prebuilt binaries are the recorded ones. Fork addition. |
 | NanoKVM Package (`package.yml`) | pull requests that touch code, manual | Full riscv64 package build. Publishes nothing. |
 | NanoKVM Full Image (`full-image.yml`) | manual, pull requests that touch the image build | Builds the package, then a flashable `.img.xz` with it. Publishes nothing. Fork version of upstream's workflow. |
 | Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder` used by the package build. |
@@ -526,6 +527,25 @@ Entry template:
   - Edited: `.github/workflows/checks.yml` (one job and the header comment).
 - **Carrying it forward:** no upstream file is touched. When the check fails after a sync, follow the notes in F-005 to F-007. Change the list only for an intended use, together with the "Verify" step of F-007.
 - **Verify:** `scripts/ci/check-removed.sh` passes, and fails after `echo picoclaw > x && git add x`.
+
+### F-011 — Prebuilt binaries recorded and checked
+
+- **Issue:** #36
+- **Status:** done. Open: building the kernel and `lontium_hdmi.ko` from the SDK, and dropping the tracked `libkvm.so` and `libkvm_mmf.so`.
+- **Why:** nobody can review these files, they run as root or in the kernel, and an upstream sync could replace one unnoticed.
+- **What:**
+  - `docs/prebuilt-binaries.md` records the hash, size, origin and last upstream commit of every binary.
+  - `scripts/ci/check-binaries.py` compares it with the repository in the Checks workflow. It finds binaries by content.
+  - The committed `nanokvm_update_edid` tool is gone. The release build compiles it, and `package.sh` requires a riscv64 build of it.
+- **Touches:**
+  - Added: `docs/prebuilt-binaries.md`, `scripts/ci/check-binaries.py`.
+  - Deleted: `tools/nanokvm_update_edid/nanokvm_update_edid`.
+  - Edited: `.github/workflows/checks.yml` (one step), `.gitignore` (one line), `scripts/package.sh` (the checks for the tool).
+- **Carrying it forward:**
+  - When upstream changes a binary, the check fails after the rebase. Find the reason and origin of the new file, then update its row.
+  - When upstream changes the committed EDID tool, delete it again.
+  - Upstream's modules and boot image come from the `NanoKVM` branch of `sipeed/LicheeRV-Nano-Build`. Compare the source there when they change.
+- **Verify:** `scripts/ci/check-binaries.py` passes, and fails after `printf x >> server/dl_lib/libisp.so`.
 
 ## Superseded changes
 
