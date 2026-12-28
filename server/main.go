@@ -93,7 +93,7 @@ func run() {
 		httpsPortStr := strconv.Itoa(conf.Port.Https)
 
 		go func() {
-			err := r.RunTLS(utils.ListenAddr(conf.Host, httpsPortStr), conf.Cert.Crt, conf.Cert.Key)
+			err := middleware.ListenAndServeTLS(utils.ListenAddr(conf.Host, httpsPortStr), conf.Cert.Crt, conf.Cert.Key, r)
 			if err != nil {
 				panic("start https server failed")
 			}
@@ -105,13 +105,13 @@ func run() {
 	} else {
 		if needsLoopbackHTTP {
 			go func() {
-				if err := r.Run(loopbackHTTPAddr); err != nil {
+				if err := middleware.ListenAndServe(loopbackHTTPAddr, r); err != nil {
 					panic("start loopback http server failed")
 				}
 			}()
 		}
 
-		if err := r.Run(httpAddr); err != nil {
+		if err := middleware.ListenAndServe(httpAddr, r); err != nil {
 			panic("start http server failed")
 		}
 	}

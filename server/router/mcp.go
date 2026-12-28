@@ -28,5 +28,5 @@ func mcpRouter(r *gin.Engine, control *controlmode.Manager) {
 
 	handler := mcpservice.NewMCPHandler(control, kvmcapture.New())
 	handler = http.NewCrossOriginProtection().Handler(handler)
-	r.Any("/api/mcp", mcpservice.APIKeyMiddleware(control), gin.WrapH(handler))
+	r.Any("/api/mcp", mcpservice.APIKeyMiddleware(control), middleware.BufferBody, gin.WrapH(handler))
 }

@@ -9,7 +9,7 @@ import (
 // ListenAndServeHTTPSRedirect answers plain HTTP with a redirect to the HTTPS
 // port and nothing else.
 func ListenAndServeHTTPSRedirect(httpAddr string, httpsPort string) error {
-	return http.ListenAndServe(httpAddr, httpsRedirectHandler(httpsPort))
+	return ListenAndServe(httpAddr, httpsRedirectHandler(httpsPort))
 }
 
 func httpsRedirectHandler(httpsPort string) http.Handler {

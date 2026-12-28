@@ -44,7 +44,8 @@ func (r *Response) OkRspWithData(c *gin.Context, data interface{}) {
 
 // ErrRsp Failed response.
 func (r *Response) ErrRsp(c *gin.Context, code int, msg string) {
+	status, msg := errStatus(c, msg)
 	r.Err(code, msg)
 
-	c.JSON(http.StatusOK, r)
+	c.JSON(status, r)
 }

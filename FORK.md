@@ -980,13 +980,45 @@ Entry template:
   - The frame-detect pause is limited to 60 seconds, does not hold the request, and restores the previous setting.
 - **Touches:**
   - Added: `server/middleware/connection_limiter.go`, `server/service/stream/connections.go`, `server/service/stream/webrtc/guard.go`, `server/service/stream/mjpeg/frame_detect_pause.go`, `server/service/ws/status_queue.go`, and tests (`connection_limiter_test.go`, `direct/connect_test.go`, `webrtc/guard_test.go`, `mjpeg/frame_detect_pause_test.go`, `ws/limits_test.go`).
-  - Edited: `server/service/ws/` (`client.go`, `service.go`, `types.go`, `manager.go`, `capture_status.go`, `h264_mode.go`, `storage.go`), `server/service/stream/webrtc/` (`h264.go`, `client.go`, `signaling.go`), `server/service/stream/direct/h264.go` (five lines), `server/service/stream/mjpeg/frame-detect.go`, `server/service/hid/hid.go` with its test, `web/src/pages/desktop/screen/direct.worker.ts`.
+  - Edited: `server/service/ws/` (`client.go`, `service.go`, `types.go`, `manager.go`, `capture_status.go`, `h264_mode.go`, `storage.go`), `server/service/stream/webrtc/` (`h264.go`, `client.go`, `signaling.go`), `server/service/stream/direct/h264.go` (five lines), `server/service/stream/mjpeg/frame-detect.go`, `server/service/hid/` (`hid.go`, `leds.go`, their tests), `web/src/pages/desktop/screen/direct.worker.ts`.
 - **Carrying it forward:**
   - A new long-lived socket needs a read limit, a deadline and a slot from a `ConnectionLimiter`.
   - A new broadcast to console clients has to use `enqueueStatus`, not `Write`.
   - If upstream makes messages larger, raise `maxClientMessageSize` or the limits in `webrtc/guard.go`.
   - `offerWait` in `guard.go` has to stay above the 13 seconds after which `h264-webrtc.tsx` gives up (its connection timeout plus its reconnect delay).
 - **Verify:** `go test ./middleware ./service/ws ./service/hid ./service/stream/...` passes. In the browser, WebRTC and direct video connect, and both still run after a minute.
+
+### F-027 — Request body limits and server timeouts
+
+- **Issue:** #22
+- **Status:** done
+- **Why:** request bodies were read without a limit, also before login, and the
+  server had no timeouts. The device has 256 MB of RAM, so one client could use
+  up its memory or hold connections open for good.
+- **What:** a middleware limits the body of every route to 64 KiB and answers
+  413 above that. Routes that need more are listed by method and path in one
+  table. Small bodies are read before the handler runs; listed routes read
+  theirs after the login check, and `ErrRsp` answers 413 (or 408 for a stalled
+  upload) when that read failed. All listeners set header, request and idle
+  timeouts and a header size limit, and no write timeout. Uploads have no total
+  time limit, only a limit on how long nothing may arrive.
+- **Touches:** new `server/middleware/body_limit.go`,
+  `server/middleware/http_server.go`, `server/proto/err_status.go` and
+  `server/router/body_limits.go` with tests; small edits in `server/main.go`
+  (gin's `Run` and `RunTLS` replaced), `server/middleware/https_redirect.go`,
+  `server/proto/response.go` (`ErrRsp`), `server/router/router.go`,
+  `server/router/mcp.go` and `web/src/lib/http.ts`.
+- **Carrying it forward:** a new upstream route that takes a file or a large
+  body needs an entry in `server/router/body_limits.go`, or it answers 413. A
+  renamed route needs its entry renamed; the router test finds that. If upstream
+  raises an upload limit in a handler, raise it in the table too. If upstream
+  adds a listener, start it with `middleware.ListenAndServe` or
+  `ListenAndServeTLS`. A new handler that reads a listed route's body has to
+  report errors through `ErrRsp`, or use `middleware.BufferBody` as the MCP
+  route does.
+- **Verify:** `scripts/ci/go-test.sh ./middleware/ ./router/`. No
+  `r.Run`, `r.RunTLS` or `http.ListenAndServe` in `server/` outside
+  `server/middleware/http_server.go`.
 
 ## Superseded changes
 
