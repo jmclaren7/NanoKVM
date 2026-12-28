@@ -33,6 +33,7 @@ from upstream further than the goals above require.
 | 2026-12-18 | Release versions continue upstream's `MAJOR.MINOR.PATCH` numbering and start above the upstream base (2.5.4), for example 2.6.0. |
 | 2026-12-28 | SSH is off on new installations. An update leaves it as it is on a device. |
 | 2026-12-28 | The controlled machine cannot reach the web UI or SSH over the virtual USB network unless an administrator allows it. |
+| 2026-12-28 | New installations use HTTPS with a self-signed certificate. An update keeps the protocol of a device and asks its administrator once. |
 
 ## Relationship to upstream
 
@@ -1241,6 +1242,42 @@ Entry template:
   - `git grep -n 'migrate-only\|factory_hold\|nanokvm-factory\|S49kvmtest' -- kvmapp support` prints nothing.
   - `scripts/ci/go-test.sh ./router/` passes.
   - After `pnpm build`, `web/dist` has no `mockServiceWorker.js`.
+
+### F-034 — HTTPS by default with a device certificate
+
+- **Issue:** #10
+- **Status:** done. Not yet tried on a device.
+- **Why:** the web UI used plain HTTP unless the owner turned HTTPS on, and the certificate named only `localhost`.
+- **What:**
+  - A missing `server.yaml` means a new device, which gets `proto: https`. Everything else that falls back to defaults keeps the old
+    protocol (`server/config/proto.go`). `migrate-access.sh` writes a file with `proto: http` for a device from before that file existed.
+  - `server/certificate` provides the certificate of the listener. It makes the device's own one for the first client, keeps it, and falls
+    back to it when the configured one cannot be used.
+  - Administrators can upload or renew a certificate (`POST /api/vm/tls/certificate`, `.../renew`; state at `GET /api/vm/tls`).
+  - While HTTPS is on, the HTTP port redirects, except for the Wi-Fi setup page on the setup access point.
+  - `middleware.SecurityHeaders` sets a CSP and related headers. HSTS is left out on purpose, see the comment there.
+  - A login over HTTP also sets the cookies `nano-kvm-token-http` and `nano-kvm-known-client-http`. A browser that has the Secure ones from
+    HTTPS lets no HTTP answer replace them.
+- **Touches:**
+  - Deleted: `server/utils/cert.go`.
+  - Added, in `server/`: `certificate/`, `config/proto.go`, `middleware/security_headers.go`, `middleware/session_cookie.go`,
+    `router/wifi_setup_http.go`, and tests, also `service/vm/tls_test.go`. In `web/src/`: `lib/https.ts`, `pages/desktop/https-prompt.tsx`,
+    `pages/desktop/menu/settings/network/certificate.tsx`.
+  - Edited, in `server/`: `main.go` (`run`), `config/` (`config.go`, `default.go`, `file.go`, `types.go`), `middleware/http_server.go`,
+    `https_redirect.go`, `jwt.go` (one line), `proto/vm.go`, `router/router.go`, `router/vm.go`, `secret_files.go`, `service/auth/login.go` (the
+    cookie functions), `service/auth/known_client.go`, `service/network/wifi_setup.go` (one function), `service/vm/tls.go`, the three READMEs, and existing tests.
+  - Edited, elsewhere: `kvmapp/system/migrate-access.sh`, `scripts/verify-image.sh` (one check); in `web/src/`: `api/vm.ts`, `lib/http.ts`,
+    `lib/localstorage.ts`, `pages/desktop/index.tsx`, `settings/network/index.tsx`, `tls.tsx`, `i18n/locales/en.ts`.
+- **Carrying it forward:**
+  - Keep `Proto: "http"` in `default.go`. Only `protoWithoutFile` may choose HTTPS.
+  - If upstream changes `GenerateCert`, keep `cert.go` deleted and check whether `certificate/device.go` needs the same.
+  - Do not move `validFrom` past 2019-07-01, and do not add HSTS.
+  - If upstream loads a script, font, picture, worker or WebAssembly from another place, or needs `eval`, the CSP in
+    `security_headers.go` has to allow it. The browser console names what it blocked.
+  - A new login-free setup call has to be added to `isWifiSetupRequest`.
+- **Verify:** `scripts/ci/go-test.sh ./certificate ./config ./middleware ./router ./service/vm ./service/auth` passes. On a freshly flashed device,
+  `http://<address>/` redirects to HTTPS, and `openssl x509 -in /etc/kvm/server.crt -noout -text` names the hostname and the address. After an
+  update, `grep ^proto /etc/kvm/server.yaml` shows what it did before.
 
 ## Superseded changes
 

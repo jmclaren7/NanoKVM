@@ -231,6 +231,21 @@ export function disableMdns() {
   return http.post('/api/vm/mdns/disable');
 }
 
+// get the TLS state and the certificate in use
+export function getTLS() {
+  return http.get('/api/vm/tls');
+}
+
+// use a certificate of the owner (PEM)
+export function uploadCertificate(certificate: string, key: string) {
+  return http.post('/api/vm/tls/certificate', { certificate, key });
+}
+
+// make a new certificate for the current names and addresses
+export function renewCertificate() {
+  return http.post('/api/vm/tls/certificate/renew');
+}
+
 // enable / disable TLS
 export function setTLS(enabled: boolean) {
   return http.post('/api/vm/tls', { enabled });

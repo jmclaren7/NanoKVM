@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"NanoKVM-Server/config"
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/service/auth"
 	"NanoKVM-Server/service/controlmode"
@@ -17,6 +18,7 @@ import (
 )
 
 func Init(r *gin.Engine) {
+	r.Use(middleware.SecurityHeaders(config.GetInstance().Security.FrameAncestors))
 	r.Use(middleware.LimitBody(bodyLimits))
 	web(r)
 	server(r)

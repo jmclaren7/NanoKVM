@@ -23,7 +23,7 @@ func TestHTTPSRedirectServesNothingElse(t *testing.T) {
 			req.RemoteAddr = "127.0.0.1:40000"
 			req.Header.Set("X-NanoKVM-Internal-Token", "anything")
 			recorder := httptest.NewRecorder()
-			httpsRedirectHandler(tt.port).ServeHTTP(recorder, req)
+			HTTPSRedirectHandler(tt.port).ServeHTTP(recorder, req)
 			if recorder.Code != http.StatusTemporaryRedirect || recorder.Header().Get("Location") != tt.want {
 				t.Fatalf("got %d %q, want 307 %q", recorder.Code, recorder.Header().Get("Location"), tt.want)
 			}

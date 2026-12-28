@@ -5,6 +5,7 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '@/api/vm.ts';
+import { switchHttps } from '@/lib/https.ts';
 
 export const Tls = () => {
   const { t } = useTranslation();
@@ -13,39 +14,34 @@ export const Tls = () => {
 
   const [isEnabled, setIsEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFailed, setIsFailed] = useState(false);
 
   useEffect(() => {
     setIsEnabled(window.location.protocol === 'https:');
-  }, []);
+    if (!isAdmin) return;
+
+    // Behind a proxy, the page can be on HTTPS while the device is not.
+    api
+      .getTLS()
+      .then((rsp) => {
+        if (rsp.code === 0) setIsEnabled(rsp.data.enabled);
+      })
+      .catch(() => {});
+  }, [isAdmin]);
 
   async function update() {
     if (isLoading) return;
     setIsLoading(true);
+    setIsFailed(false);
 
     const enable = !isEnabled;
-
-    const seconds = enable ? 30 : 10;
-    setTimeout(() => {
-      reload(enable);
-    }, seconds * 1000);
-
-    try {
-      const rsp = await api.setTLS(enable);
-      if (rsp.code === 0) {
-        setIsEnabled(enable);
-      }
-    } catch (err) {
-      console.log(err);
+    const refusal = await switchHttps(enable);
+    if (refusal) {
+      setIsLoading(false);
+      setIsFailed(true);
+      return;
     }
-  }
-
-  function reload(enable: boolean) {
-    if (!enable) {
-      const target = window.location.href.replace(/^https:/, 'http:');
-      window.open(target, '_blank');
-    }
-
-    window.location.reload();
+    setIsEnabled(enable);
   }
 
   return (
@@ -65,6 +61,10 @@ export const Tls = () => {
         </div>
         <span className="text-xs text-neutral-500">{t('settings.network.tls.description')}</span>
         {!isAdmin && <span className="text-xs text-neutral-500">{t('settings.adminOnly')}</span>}
+        {isLoading && <span className="text-xs">{t('settings.network.tls.restarting')}</span>}
+        {isFailed && (
+          <span className="text-xs text-red-500">{t('settings.network.tls.failed')}</span>
+        )}
       </div>
 
       <Switch checked={isEnabled} loading={isLoading} disabled={!isAdmin} onChange={update} />

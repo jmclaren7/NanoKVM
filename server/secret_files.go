@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"NanoKVM-Server/authn"
+	"NanoKVM-Server/certificate"
 	"NanoKVM-Server/config"
 	"NanoKVM-Server/service/application"
 	mcpservice "NanoKVM-Server/service/mcp"
@@ -19,7 +20,8 @@ func secretFiles(conf *config.Config) []string {
 		authn.AccountFile,                  // password hashes
 		mcpservice.ConfigFile,              // API key
 		application.UpdateServerConfigFile, // the URL can contain a login
-		"/etc/kvm/server.key",              // TLS key, also while HTTPS is off
+		certificate.Device.Key,             // TLS key, also while HTTPS is off
+		certificate.Owner.Key,              // the owner's TLS key
 		conf.Cert.Key,
 	}
 	// Earlier releases logged keystrokes at debug level.

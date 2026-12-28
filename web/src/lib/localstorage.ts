@@ -17,6 +17,7 @@ const MENU_DISABLED_ITEMS_KEY = 'nano-kvm-menu-disabled-items';
 const MENU_AUTO_HIDE_KEY = 'nano-kvm-menu-auto-hide';
 const KEYBOARD_LED_STATUS_VISIBLE_KEY = 'nano-kvm-keyboard-led-status-visible';
 const POWER_CONFIRM_KEY = 'nano-kvm-power-confirm';
+const HTTPS_PROMPT_KEY = 'nano-kvm-https-prompt';
 
 type ItemWithExpiry = {
   value: string;
@@ -233,4 +234,12 @@ export function getPowerConfirm() {
 
 export function setPowerConfirm(enabled: boolean) {
   localStorage.setItem(POWER_CONFIRM_KEY, String(enabled));
+}
+
+export function isHttpsPromptDismissed(): boolean {
+  return localStorage.getItem(HTTPS_PROMPT_KEY) === 'dismissed';
+}
+
+export function dismissHttpsPrompt() {
+  localStorage.setItem(HTTPS_PROMPT_KEY, 'dismissed');
 }

@@ -3,6 +3,7 @@ package config
 import "github.com/spf13/viper"
 
 var defaultConfig = &Config{
+	// A new device gets "https", see protoWithoutFile.
 	Proto: "http",
 	Host:  "",
 	Port: Port{
@@ -10,8 +11,8 @@ var defaultConfig = &Config{
 		Https: 443,
 	},
 	Cert: Cert{
-		Crt: "server.crt",
-		Key: "server.key",
+		Crt: "/etc/kvm/server.crt",
+		Key: "/etc/kvm/server.key",
 	},
 	Logger: Logger{
 		Level: "info",

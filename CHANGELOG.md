@@ -47,6 +47,10 @@
 * The virtual disk serves only the data partition or an image file in `/data`
 * Programs on the data partition (`/data`), which the controlled computer can write, cannot be run on NanoKVM. After an update this applies from the next restart of the device
 * The web server no longer lists the files of a directory
+* A new device serves the web UI over HTTPS and redirects HTTP to it.
+* The device's certificate names its hostname and addresses, and stays the same across restarts and when HTTPS is turned off and on.
+* You can upload your own certificate under **Settings > Network**.
+* The web UI sends a Content-Security-Policy, and other sites cannot show it in a frame.
 
 ### Changed
 
@@ -76,6 +80,8 @@
 * A power cut during a password change no longer makes every later password change fail
 * With `authentication: disable`, the password can be changed on devices whose owner account is not called `admin`
 * The file `start_ssh_once` on the boot partition, which starts SSH for one boot, is described in the README
+* A missing, damaged or mismatched certificate no longer keeps the web UI from starting. The device makes its own one.
+* After HTTPS is turned off, you can log in over HTTP in the same browser again.
 
 ### Removed
 
@@ -125,6 +131,11 @@
 * A new installation has to be set up over Ethernet or Wi-Fi
 * If you wrote a path into `/boot/usb.disk0` yourself, the file has to be in `/data`
 * If you run your own programs from `/data`, move them, for example to `/root`
+* An updated device keeps HTTP or HTTPS as it was. Over plain HTTP, administrators are asked once per browser whether to turn HTTPS on.
+* If you turn HTTPS on, scripts and MCP clients need the `https://` address and have to trust the certificate. See `server/README.md`.
+* If another page shows the web UI in a frame, such as a dashboard, add its origin to `security.frameAncestors` in `/etc/kvm/server.yaml`.
+* If Chrome on macOS refuses a device that already used HTTPS, open it in another browser once and press **Renew** under
+  **Settings > Network**.
 
 ## 2.5.4 (2026-11-10)
 

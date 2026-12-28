@@ -26,14 +26,14 @@ server
 設定ファイルのパスは `/etc/kvm/server.yaml` です。
 
 ```yaml
-proto: http
+proto: https
 host: ""
 port:
     http: 80
     https: 443
 cert:
-    crt: server.crt
-    key: server.key
+    crt: /etc/kvm/server.crt
+    key: /etc/kvm/server.key
 
 # ログレベル (debug/info/warn/error)
 # 注意: 本番環境では 'info' または 'error' を使用し、'debug' は開発環境でのみ使用してください

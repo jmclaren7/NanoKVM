@@ -21,8 +21,12 @@ import (
 //
 // The cookie is signed with the stored password hash. It therefore survives a
 // restart, needs no storage, and ends with the next password change.
+//
+// Over plain HTTP it has a second name, for the same reason as the session
+// cookie: see middleware.PlainCookieName.
 const (
 	knownClientCookie   = "nano-kvm-known-client"
+	plainKnownClient    = knownClientCookie + "-http"
 	knownClientPath     = "/api/auth/login"
 	knownClientLifetime = 365 * 24 * 60 * 60 // seconds
 	knownClientIDSize   = 16
@@ -42,12 +46,18 @@ func setKnownClientCookie(c *gin.Context, user *authn.User) {
 		base64.RawURLEncoding.EncodeToString(knownClientSignature(user.Username, user.PasswordHash, id))
 	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(knownClientCookie, value, knownClientLifetime, knownClientPath, "", isSecureContext(c), true)
+	if !isSecureContext(c) {
+		c.SetCookie(plainKnownClient, value, knownClientLifetime, knownClientPath, "", false, true)
+	}
 }
 
 // knownClient returns the source that this browser's logins to the account
 // count against, or false if it has not logged in to it before.
 func knownClient(c *gin.Context, username string) (string, bool) {
 	value, err := c.Cookie(knownClientCookie)
+	if err != nil {
+		value, err = c.Cookie(plainKnownClient)
+	}
 	if err != nil {
 		return "", false
 	}

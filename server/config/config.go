@@ -64,6 +64,7 @@ func storeMaxTerminalSessions(value int) {
 
 func initialize() {
 	if err := readByFile(); err != nil {
+		defaultConfig.Proto = protoWithoutFile()
 		if errors.As(err, &viper.ConfigFileNotFoundError{}) {
 			create()
 		}
@@ -84,6 +85,10 @@ func initialize() {
 	}
 
 	checkDefaultValue()
+	if instance.Proto == "https" {
+		// For a file that is deleted and written again while the server runs.
+		defaultConfig.Proto = instance.Proto
+	}
 
 	if instance.Authentication == "disable" {
 		log.Println("NOTICE: Authentication is disabled! Please ensure your service is secure!")
@@ -134,6 +139,7 @@ func validate() error {
 		return nil
 	}
 
+	defaultConfig.Proto = protoWithoutFile()
 	_ = os.Remove("/etc/kvm/server.yaml")
 	log.Println("delete empty configuration file")
 

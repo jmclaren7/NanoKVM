@@ -15,6 +15,10 @@
 # exception is a device that has no other network, where somebody may depend on
 # it. This is decided once. After that, only the setting in the web UI counts.
 #
+# HTTPS: a server without a configuration file is new and uses HTTPS. A device that
+# was in use before server.yaml existed keeps plain HTTP. The rest of the settings
+# in a file this short follow the defaults.
+#
 # Usage: migrate-access.sh [root]    (tests pass a directory in place of /)
 
 set -eu
@@ -30,6 +34,13 @@ if [ -e "$installed/S50sshd" ] && ! grep -q ssh_enabled "$installed/S50sshd"; th
         rm -f "$settings/ssh_enabled"
     else
         touch "$settings/ssh_enabled"
+    fi
+
+    if [ ! -e "$settings/server.yaml" ] && [ ! -e "$settings/server.yml" ]; then
+        printf 'proto: http\nport:\n    http: 80\n    https: 443\n' > "$settings/.server.yaml.new"
+        chmod 600 "$settings/.server.yaml.new"
+        sync
+        mv -f "$settings/.server.yaml.new" "$settings/server.yaml"
     fi
 fi
 # Keeps SSH off after a downgrade as well.

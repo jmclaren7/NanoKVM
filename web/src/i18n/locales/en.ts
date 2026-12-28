@@ -80,6 +80,13 @@ const en = {
       nothing: 'This account has no feature permissions yet. Ask an administrator to grant some.'
     },
 
+    https: {
+      title: 'Use HTTPS?',
+      description:
+        'You opened this device over plain HTTP. Anyone on the network in between can read what you type and see, including passwords. With HTTPS, the browser first warns about the certificate, because the device made it itself. Scripts and MCP clients need the new address too. You can change this later under Settings > Network.',
+      enable: 'Turn on HTTPS',
+      later: 'Not now'
+    },
     screen: {
       scale: 'Scale',
       title: 'Screen',
@@ -665,7 +672,24 @@ const en = {
         },
         tls: {
           description: 'Enable HTTPS protocol',
-          tip: 'Be aware: Using HTTPS can increase latency, especially with MJPEG video mode.'
+          tip: 'Be aware: Using HTTPS can increase latency, especially with MJPEG video mode.',
+          failed: 'The setting could not be changed.',
+          restarting: 'The server is restarting. This page opens again by itself.',
+          certificate: 'Certificate',
+          madeByDevice: 'Made by this device, so browsers warn about it the first time.',
+          ownCertificate: 'Your own certificate',
+          fingerprint: 'SHA-256 fingerprint: {{value}}',
+          names: 'Valid for {{names}}, until {{date}}',
+          upload: 'Upload',
+          uploadDesc:
+            'Paste the files in PEM format. The device uses them after a restart of its web server.',
+          certificateFile: 'Certificate, followed by its chain',
+          keyFile: 'Private key without a passphrase',
+          renew: 'Renew',
+          renewConfirm:
+            'Make a new certificate for the current name and addresses of this device? It replaces the one in use, also your own. Browsers will warn about it again.',
+          okBtn: 'OK',
+          cancelBtn: 'Cancel'
         },
         dns: {
           title: 'DNS',
