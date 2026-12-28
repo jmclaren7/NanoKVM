@@ -935,6 +935,37 @@ Entry template:
   - In `Login`, the default-password check must stay before the session cookie is set.
 - **Verify:** `scripts/ci/go-test.sh ./middleware/... ./service/auth/... ./config/...` passes; `grep -rn rs/cors server` finds nothing; `grep -rn 'Authentication [!=]= "disable"' server --include=*.go` finds only `device_host.go`, `config.go`, and `login.go` (the default-password check).
 
+### F-025 — Remote access limited to administrators, terminal sessions per account
+
+- **Issue:** #17
+- **Status:** done. Not yet tried on a device.
+- **Why:** goal 2. The `network`, `device` and `tailscale` grants could turn HTTPS off, start SSH, or join the device to another
+  tailnet, and any `terminal` holder could use the shells of other accounts.
+- **What:**
+  - Changing TLS, SSH or Tailscale needs the administrator role. The SSH state and the Tailscale status stay readable with `device`
+    and `tailscale`.
+  - A terminal session can be listed, attached to, renamed and closed only by its owner and by administrators.
+  - The shells of an account end when its logins are revoked, when it loses `terminal`, and when it stops being an administrator.
+  - The web UI disables or hides the controls for other accounts.
+- **Touches:**
+  - Added: `server/middleware/terminal_sessions.go`, `server/service/vm/terminal_access.go`, their tests,
+    `server/router/permissions_test.go`, `server/service/auth/terminal_sessions_test.go`,
+    `web/src/pages/desktop/menu/settings/tailscale/overview.tsx`.
+  - Edited, server: `router/vm.go`, `router/extensions.go`, `middleware/session.go` (two calls), `service/auth/users.go` (one block),
+    `service/vm/terminal.go`, `terminal_session.go`, `terminal_test.go`, `README.md`, `README_ZH.md`.
+  - Edited, web: `settings/network/tls.tsx`, `settings/device/ssh.tsx`, `settings/tailscale/index.tsx` and `header.tsx`,
+    `pages/terminal/index.tsx`, three strings in every locale file, one new string in `en.ts`.
+- **Carrying it forward:**
+  - A new upstream route that changes TLS, SSH, Tailscale or another remote-access service belongs in the administrator group.
+  - Look up a session for a request with `terminalSessionFor`, never with `terminalSessions.get`.
+  - `RevokeUserSessions` and `RefreshUserSessions` must drop the connections before they close the shells. Otherwise a shell that is
+    just starting can survive.
+  - `TestTerminalSendsSessionIDOnWebSocketConnect` is upstream's and expected any account to use any session. The fork runs it as an
+    administrator.
+  - In the locale files, take upstream's version and correct `effectDevice`, `effectNetwork` and `effectTailscale` again.
+- **Verify:** `scripts/ci/go-test.sh ./router ./middleware ./service/auth ./service/vm` passes, and
+  `grep -rn "terminalSessions.get(" server --include=*.go` finds, outside tests, only `terminal_access.go`.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

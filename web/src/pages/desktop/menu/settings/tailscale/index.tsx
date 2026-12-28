@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/auth.ts';
 import { Divider } from 'antd';
 import { LoaderCircleIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +10,7 @@ import { Device } from './device.tsx';
 import { Header } from './header.tsx';
 import { Install } from './install.tsx';
 import { Login } from './login.tsx';
+import { Overview } from './overview.tsx';
 import { Run } from './run.tsx';
 import type { Status } from './types.ts';
 
@@ -18,6 +20,8 @@ type TailscaleProps = {
 
 export const Tailscale = ({ setIsLocked }: TailscaleProps) => {
   const { t } = useTranslation();
+  const { account } = useAuth();
+  const isAdmin = account.role === 'admin';
 
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<Status>();
@@ -59,6 +63,12 @@ export const Tailscale = ({ setIsLocked }: TailscaleProps) => {
           <LoaderCircleIcon className="animate-spin" size={18} />
           <span>{t('settings.tailscale.loading')}</span>
         </div>
+      ) : !isAdmin ? (
+        <>
+          {status && <Overview status={status} />}
+
+          {errMsg && <div className="pt-5 text-red-500">{errMsg}</div>}
+        </>
       ) : (
         <>
           {status?.state === 'notInstall' && (

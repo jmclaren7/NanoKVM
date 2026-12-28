@@ -823,13 +823,12 @@ const se = {
             'Laddar upp, skapar och tar bort avbildningar och ändrar filerna i dem.',
           effectTerminal: 'Ger ett root-skal på den här enheten, utan webbsessionen emellan.',
           effectDevice:
-            'Gör det möjligt att slå på SSH (också root), starta om enheten, lämna den råa datapartitionen till målmaskinen och ändra OLED, HDMI, mDNS, minne och swap.',
-          effectNetwork:
-            'Ändrar Wi-Fi, DNS och TLS, vilket kan koppla bort den här enheten från nätet.',
+            'Gör det möjligt att starta om enheten, lämna den råa datapartitionen till målmaskinen och ändra OLED, HDMI, mDNS, minne och swap.',
+          effectNetwork: 'Ändrar Wi-Fi och DNS, vilket kan koppla bort den här enheten från nätet.',
           effectUpdate: 'Installerar firmware och programpaket.',
           effectMcp:
             'Utfärdar en API-nyckel för hela enheten som styr tangentbord, mus och skärmbilder utanför webbsessionen; en kopia fungerar även efter att behörigheten tagits bort om inte nyckeln skapas på nytt, vilket erbjuds när behörigheten tas bort.',
-          effectTailscale: 'Ansluter den här enheten till ett VPN-nät.',
+          effectTailscale: 'Visar Tailscale-status för den här enheten.',
           fullControlWarning: 'Dessa behörigheter motsvarar full kontroll över enheten:',
           emptyWarning: 'Det här kontot får inga funktioner alls och kan bara logga in.',
           impliedBy: 'Ingår via {{name}}',

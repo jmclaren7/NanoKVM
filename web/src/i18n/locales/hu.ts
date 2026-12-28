@@ -833,13 +833,13 @@ const hu = {
             'Feltölt, létrehoz és töröl lemezképeket, valamint módosítja a bennük lévő fájlokat.',
           effectTerminal: 'Root shellt ad ezen az eszközön, a webes munkamenet megkerülésével.',
           effectDevice:
-            'Lehetővé teszi az SSH bekapcsolását (ez is root), az eszköz újraindítását, a nyers adatpartíció átadását a célgépnek, valamint az OLED, HDMI, mDNS, memória és swap beállításainak módosítását.',
+            'Lehetővé teszi az eszköz újraindítását, a nyers adatpartíció átadását a célgépnek, valamint az OLED, HDMI, mDNS, memória és swap beállításainak módosítását.',
           effectNetwork:
-            'Módosítja a Wi-Fi, DNS és TLS beállításokat, ami leválaszthatja ezt az eszközt a hálózatról.',
+            'Módosítja a Wi-Fi és DNS beállításokat, ami leválaszthatja ezt az eszközt a hálózatról.',
           effectUpdate: 'Firmware-t és alkalmazáscsomagokat telepít.',
           effectMcp:
             'Eszközszintű API-kulcsot ad ki, amely a webes munkameneten kívül vezérli a billentyűzetet, az egeret és a képernyőképeket; egy másolat az engedély visszavonása után is működik, hacsak nem generálják újra a kulcsot, amit az engedély eltávolításakor felajánlunk.',
-          effectTailscale: 'Csatlakoztatja ezt az eszközt egy VPN-hálózathoz.',
+          effectTailscale: 'Megjeleníti ennek az eszköznek a Tailscale-állapotát.',
           fullControlWarning: 'Ezek az engedélyek teljes eszközvezérlést jelentenek:',
           emptyWarning: 'Ennek a fióknak nem lesz semmilyen funkciója, csak bejelentkezni tud.',
           impliedBy: 'A(z) {{name}} tartalmazza',

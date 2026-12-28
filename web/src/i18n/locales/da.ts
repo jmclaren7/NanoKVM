@@ -825,12 +825,12 @@ const da = {
           effectLibraryWrite: 'Uploader, opretter og sletter images og ændrer filerne i dem.',
           effectTerminal: 'Giver et root-shell på denne enhed uden om websessionen.',
           effectDevice:
-            'Gør det muligt at slå SSH til (også root), genstarte enheden, give den rå datapartition til målmaskinen og ændre OLED, HDMI, mDNS, hukommelse og swap.',
-          effectNetwork: 'Ændrer Wi-Fi, DNS og TLS, hvilket kan tage denne enhed af netværket.',
+            'Gør det muligt at genstarte enheden, give den rå datapartition til målmaskinen og ændre OLED, HDMI, mDNS, hukommelse og swap.',
+          effectNetwork: 'Ændrer Wi-Fi og DNS, hvilket kan tage denne enhed af netværket.',
           effectUpdate: 'Installerer firmware og programpakker.',
           effectMcp:
             'Udsteder en API-nøgle for hele enheden, der styrer tastatur, mus og skærmbilleder uden for websessionen; en kopi virker stadig, efter rettigheden er fjernet, medmindre nøglen gendannes, hvilket tilbydes, når rettigheden fjernes.',
-          effectTailscale: 'Forbinder denne enhed til et VPN-mesh.',
+          effectTailscale: 'Viser Tailscale-status for denne enhed.',
           fullControlWarning: 'Disse rettigheder svarer til fuld kontrol over enheden:',
           emptyWarning: 'Denne konto har ingen funktioner og kan kun logge ind.',
           impliedBy: 'Inkluderet af {{name}}',

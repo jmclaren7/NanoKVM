@@ -826,13 +826,12 @@ const nb = {
             'Laster opp, oppretter og sletter avbildninger, og endrer filene i dem.',
           effectTerminal: 'Gir et root-skall på denne enheten, uten nettsesjonen imellom.',
           effectDevice:
-            'Gjør det mulig å slå på SSH (også root), restarte enheten, gi den rå datapartisjonen til målmaskinen og endre OLED, HDMI, mDNS, minne og swap.',
-          effectNetwork:
-            'Endrer Wi-Fi, DNS og TLS, noe som kan koble denne enheten fra nettverket.',
+            'Gjør det mulig å restarte enheten, gi den rå datapartisjonen til målmaskinen og endre OLED, HDMI, mDNS, minne og swap.',
+          effectNetwork: 'Endrer Wi-Fi og DNS, noe som kan koble denne enheten fra nettverket.',
           effectUpdate: 'Installerer fastvare og programpakker.',
           effectMcp:
             'Utsteder en API-nøkkel for hele enheten som styrer tastatur, mus og skjermbilder utenfor nettsesjonen; en kopi virker fortsatt etter at tillatelsen er trukket tilbake med mindre nøkkelen genereres på nytt, noe som tilbys når tillatelsen fjernes.',
-          effectTailscale: 'Kobler denne enheten til et VPN-nett.',
+          effectTailscale: 'Viser Tailscale-statusen for denne enheten.',
           fullControlWarning: 'Disse tillatelsene tilsvarer full kontroll over enheten:',
           emptyWarning: 'Denne kontoen får ingen funksjoner og kan bare logge inn.',
           impliedBy: 'Inkludert av {{name}}',

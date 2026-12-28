@@ -797,12 +797,12 @@ const zh = {
           effectLibraryWrite: '上传、新建、删除镜像，并修改镜像内的文件。',
           effectTerminal: '在本设备上获得 root shell，无需经过 Web 会话。',
           effectDevice:
-            '可启用 SSH（同样是 root）、重启设备、把原始数据分区交给被控机，并修改 OLED、HDMI、mDNS、内存与交换设置。',
-          effectNetwork: '修改 Wi-Fi、DNS 与 TLS，可能使本设备失联。',
+            '可重启设备、把原始数据分区交给被控机，并修改 OLED、HDMI、mDNS、内存与交换设置。',
+          effectNetwork: '修改 Wi-Fi 与 DNS，可能使本设备失联。',
           effectUpdate: '安装固件与应用更新包。',
           effectMcp:
             '下发设备级 API Key，可在 Web 会话之外控制键鼠并获取截图；撤销此权限后，已复制的 Key 仍有效，除非重新生成（移除权限时会询问是否重新生成）。',
-          effectTailscale: '把本设备加入 VPN 组网。',
+          effectTailscale: '显示本设备的 Tailscale 状态。',
           fullControlWarning: '下列权限等同于完整的设备控制权：',
           emptyWarning: '该账户将不具备任何功能，只能登录。',
           impliedBy: '由「{{name}}」自动包含',

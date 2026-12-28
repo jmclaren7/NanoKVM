@@ -800,12 +800,12 @@ const zh_tw = {
           effectLibraryWrite: '上傳、建立、刪除映像檔，並修改映像檔內的檔案。',
           effectTerminal: '在本裝置上取得 root shell，無需經過 Web 工作階段。',
           effectDevice:
-            '可啟用 SSH（同樣是 root）、重新啟動裝置、把原始資料分割區交給被控機，並修改 OLED、HDMI、mDNS、記憶體與置換空間設定。',
-          effectNetwork: '修改 Wi-Fi、DNS 與 TLS，可能使本裝置離線。',
+            '可重新啟動裝置、把原始資料分割區交給被控機，並修改 OLED、HDMI、mDNS、記憶體與置換空間設定。',
+          effectNetwork: '修改 Wi-Fi 與 DNS，可能使本裝置離線。',
           effectUpdate: '安裝韌體與應用程式更新包。',
           effectMcp:
             '下發裝置級 API Key，可在 Web 工作階段之外控制鍵鼠並取得截圖；撤銷此權限後，已複製的 Key 仍有效，除非重新產生（移除權限時會詢問是否重新產生）。',
-          effectTailscale: '把本裝置加入 VPN 網路。',
+          effectTailscale: '顯示本裝置的 Tailscale 狀態。',
           fullControlWarning: '下列權限等同於完整的裝置控制權：',
           emptyWarning: '此帳戶將不具備任何功能，只能登入。',
           impliedBy: '由「{{name}}」自動包含',

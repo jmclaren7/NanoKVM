@@ -845,12 +845,12 @@ const de = {
           effectTerminal:
             'Gewährt eine Root-Shell auf diesem Gerät, ohne den Umweg über die Websitzung.',
           effectDevice:
-            'Ermöglicht SSH (ebenfalls root), startet das Gerät neu, übergibt die rohe Datenpartition an den Zielrechner und ändert OLED, HDMI, mDNS, Arbeitsspeicher und Swap.',
-          effectNetwork: 'Ändert WLAN, DNS und TLS, was dieses Gerät vom Netz trennen kann.',
+            'Startet das Gerät neu, übergibt die rohe Datenpartition an den Zielrechner und ändert OLED, HDMI, mDNS, Arbeitsspeicher und Swap.',
+          effectNetwork: 'Ändert WLAN und DNS, was dieses Gerät vom Netz trennen kann.',
           effectUpdate: 'Installiert Firmware und Anwendungspakete.',
           effectMcp:
             'Stellt einen geräteweiten API-Schlüssel aus, der Tastatur, Maus und Screenshots außerhalb der Websitzung steuert; eine Kopie bleibt nach dem Entzug gültig, sofern der Schlüssel nicht neu erzeugt wird – dies wird beim Entfernen der Berechtigung angeboten.',
-          effectTailscale: 'Bildet dieses Gerät in ein VPN-Mesh ein.',
+          effectTailscale: 'Zeigt den Tailscale-Status dieses Geräts an.',
           fullControlWarning:
             'Diese Berechtigungen laufen auf die vollständige Gerätekontrolle hinaus:',
           emptyWarning: 'Dieses Konto hat keinerlei Funktionen und kann sich nur anmelden.',

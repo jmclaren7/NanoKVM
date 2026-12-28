@@ -839,13 +839,13 @@ const nl = {
           effectLibraryWrite: 'Uploadt, maakt en verwijdert images, en wijzigt de bestanden erin.',
           effectTerminal: 'Geeft een root-shell op dit apparaat, zonder de websessie ertussen.',
           effectDevice:
-            'Maakt SSH mogelijk (ook root), herstart het apparaat, geeft de ruwe datapartitie aan de doelmachine en wijzigt OLED, HDMI, mDNS, geheugen en swap.',
+            'Herstart het apparaat, geeft de ruwe datapartitie aan de doelmachine en wijzigt OLED, HDMI, mDNS, geheugen en swap.',
           effectNetwork:
-            'Wijzigt wifi, DNS en TLS, waardoor dit apparaat van het netwerk kan verdwijnen.',
+            'Wijzigt wifi en DNS, waardoor dit apparaat van het netwerk kan verdwijnen.',
           effectUpdate: 'Installeert firmware en applicatiepakketten.',
           effectMcp:
             'Geeft een apparaatbrede API-sleutel uit die toetsenbord, muis en schermafbeeldingen buiten de websessie bestuurt; een kopie blijft na intrekking werken tenzij de sleutel opnieuw wordt gegenereerd, wat wordt aangeboden bij het verwijderen van de toestemming.',
-          effectTailscale: 'Voegt dit apparaat toe aan een VPN-mesh.',
+          effectTailscale: 'Toont de Tailscale-status van dit apparaat.',
           fullControlWarning: 'Deze rechten komen neer op volledige apparaatcontrole:',
           emptyWarning: 'Dit account heeft dan geen enkele functie en kan alleen inloggen.',
           impliedBy: 'Inbegrepen via {{name}}',

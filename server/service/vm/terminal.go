@@ -53,7 +53,7 @@ var upgrader = websocket.Upgrader{
 // same shell from another tab or browser.
 func (s *Service) Terminal(c *gin.Context) {
 	sessionID := c.Query("session")
-	session := terminalSessions.get(sessionID)
+	session := terminalSessionFor(c, sessionID)
 	if sessionID != "" && session == nil {
 		log.Debugf("terminal session %s not found", sessionID)
 		c.JSON(http.StatusNotFound, "terminal session not found")
@@ -71,7 +71,7 @@ func (s *Service) Terminal(c *gin.Context) {
 	stopSessionWatcher := middleware.WatchWebSocket(c.Request.Context(), ws)
 	defer stopSessionWatcher()
 
-	session = terminalSessions.get(sessionID)
+	session = terminalSessionFor(c, sessionID)
 	if sessionID != "" && session == nil {
 		// The session ended between the check and upgrade.
 		return
@@ -99,11 +99,22 @@ func (s *Service) Terminal(c *gin.Context) {
 		}
 	}
 
-	if err := session.attach(ws); err != nil {
+	principal, _ := middleware.CurrentPrincipal(c)
+	defer func() {
+		session.detach(ws)
+		// A canceled request context means the auth middleware revoked this
+		// connection (logout, expired login or changed permissions); kill the
+		// account's own shell instead of leaving it detached. A shell of another
+		// account, which only an administrator can attach to, stays with its owner.
+		if c.Request.Context().Err() != nil && session.Username == principal.Username {
+			session.close()
+		}
+	}()
+
+	if err := session.attach(ws, principal.Username); err != nil {
 		log.Errorf("failed to attach terminal session %s: %s", session.ID, err)
 		return
 	}
-	defer session.detach(ws)
 
 	sessionMessage, err := json.Marshal(terminalSessionControlMessage{
 		Type:      terminalSessionIDType,
@@ -120,15 +131,6 @@ func (s *Service) Terminal(c *gin.Context) {
 	}
 
 	session.readInput(ws)
-
-	// A canceled request context means the auth middleware revoked this
-	// connection (logout, expired login or changed permissions); kill the shell
-	// instead of leaving it detached for another account to reuse.
-	select {
-	case <-c.Request.Context().Done():
-		session.close()
-	default:
-	}
 }
 
 func (s *Service) GetTerminalSessionConfig(c *gin.Context) {

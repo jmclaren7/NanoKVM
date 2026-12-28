@@ -829,13 +829,12 @@ const ca = {
           effectTerminal:
             'Dona un shell de root en aquest dispositiu, sense passar per la sessió web.',
           effectDevice:
-            'Permet activar SSH (també root), reiniciar el dispositiu, lliurar la partició de dades en brut a la màquina de destí i canviar OLED, HDMI, mDNS, memòria i swap.',
-          effectNetwork:
-            'Canvia Wi-Fi, DNS i TLS, cosa que pot deixar aquest dispositiu sense xarxa.',
+            'Permet reiniciar el dispositiu, lliurar la partició de dades en brut a la màquina de destí i canviar OLED, HDMI, mDNS, memòria i swap.',
+          effectNetwork: 'Canvia Wi-Fi i DNS, cosa que pot deixar aquest dispositiu sense xarxa.',
           effectUpdate: 'Instal·la firmware i paquets d’aplicació.',
           effectMcp:
             'Emet una clau API de tot el dispositiu que controla teclat, ratolí i captures fora de la sessió web; una còpia continua funcionant després de revocar el permís si no es regenera la clau, cosa que s’ofereix en retirar el permís.',
-          effectTailscale: 'Uneix aquest dispositiu a una malla VPN.',
+          effectTailscale: 'Mostra l’estat de Tailscale d’aquest dispositiu.',
           fullControlWarning: 'Aquests permisos equivalen al control total del dispositiu:',
           emptyWarning: 'Aquest compte no tindrà cap funció i només podrà iniciar sessió.',
           impliedBy: 'Inclòs per {{name}}',

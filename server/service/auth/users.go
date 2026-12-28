@@ -166,7 +166,13 @@ func (s *Service) UpdateUser(c *gin.Context) {
 			// write deadline; one stuck connection must not hold this request.
 			go SessionNotifier(username, "auth", "refresh")
 		}
-		if channels := channelsForPermissions(changed); len(channels) > 0 {
+		channels := channelsForPermissions(changed)
+		if roleChanged && previous.Role == authn.RoleAdmin {
+			// An administrator may be attached to another account's shell, which
+			// the terminal grant alone does not allow.
+			channels = append(channels, middleware.SessionChannelTerminal)
+		}
+		if len(channels) > 0 {
 			middleware.RefreshUserSessions(username, channels...)
 		}
 	}

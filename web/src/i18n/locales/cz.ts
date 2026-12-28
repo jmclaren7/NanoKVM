@@ -826,12 +826,12 @@ const cz = {
           effectLibraryWrite: 'Nahrává, vytváří a maže obrazy a mění soubory v nich uložené.',
           effectTerminal: 'Poskytuje root shell na tomto zařízení, bez webového sezení mezi tím.',
           effectDevice:
-            'Umožňuje zapnout SSH (také root), restartovat zařízení, předat surový datový oddíl cílovému počítači a měnit nastavení OLED, HDMI, mDNS, paměti a swapu.',
-          effectNetwork: 'Mění Wi-Fi, DNS a TLS, což může toto zařízení odpojit od sítě.',
+            'Umožňuje restartovat zařízení, předat surový datový oddíl cílovému počítači a měnit nastavení OLED, HDMI, mDNS, paměti a swapu.',
+          effectNetwork: 'Mění Wi-Fi a DNS, což může toto zařízení odpojit od sítě.',
           effectUpdate: 'Instaluje firmware a balíčky aplikací.',
           effectMcp:
             'Vydává API klíč platný pro celé zařízení, který ovládá klávesnici, myš a snímky obrazovky mimo webové sezení; kopie funguje i po odebrání oprávnění, pokud klíč znovu nevygenerujete, což se nabízí při odebrání oprávnění.',
-          effectTailscale: 'Připojuje toto zařízení do VPN sítě.',
+          effectTailscale: 'Zobrazuje stav Tailscale tohoto zařízení.',
           fullControlWarning: 'Tato oprávnění představují plnou kontrolu nad zařízením:',
           emptyWarning: 'Tento účet nebude mít žádné funkce a bude se moci jen přihlásit.',
           impliedBy: 'Zahrnuto díky {{name}}',

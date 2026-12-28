@@ -827,13 +827,12 @@ const id = {
             'Mengunggah, membuat, dan menghapus image, serta mengubah berkas di dalamnya.',
           effectTerminal: 'Memberi shell root di perangkat ini tanpa melalui sesi web.',
           effectDevice:
-            'Memungkinkan mengaktifkan SSH (juga root), memulai ulang perangkat, menyerahkan partisi data mentah ke mesin target, dan mengubah pengaturan OLED, HDMI, mDNS, memori, serta swap.',
-          effectNetwork:
-            'Mengubah Wi-Fi, DNS, dan TLS, yang dapat memutus perangkat ini dari jaringan.',
+            'Memungkinkan memulai ulang perangkat, menyerahkan partisi data mentah ke mesin target, dan mengubah pengaturan OLED, HDMI, mDNS, memori, serta swap.',
+          effectNetwork: 'Mengubah Wi-Fi dan DNS, yang dapat memutus perangkat ini dari jaringan.',
           effectUpdate: 'Memasang firmware dan paket aplikasi.',
           effectMcp:
             'Menerbitkan kunci API untuk seluruh perangkat yang mengendalikan keyboard, mouse, dan tangkapan layar di luar sesi web; salinan kunci tetap berlaku setelah izin dicabut kecuali kunci dibuat ulang, yang ditawarkan saat izin dihapus.',
-          effectTailscale: 'Menghubungkan perangkat ini ke jaringan VPN.',
+          effectTailscale: 'Menampilkan status Tailscale perangkat ini.',
           fullControlWarning: 'Izin ini setara dengan kendali penuh atas perangkat:',
           emptyWarning: 'Akun ini tidak akan memiliki fitur apa pun dan hanya bisa masuk.',
           impliedBy: 'Termasuk oleh {{name}}',

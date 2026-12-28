@@ -72,6 +72,9 @@ type terminalSession struct {
 	cmd  *exec.Cmd
 	ptmx *os.File
 	ws   *websocket.Conn
+	// wsUsername is the account of the attached page: the owner's, or an
+	// administrator's.
+	wsUsername string
 
 	output      []byte
 	closed      bool
@@ -80,8 +83,9 @@ type terminalSession struct {
 }
 
 // attach binds a websocket page to the session, replaying the retained output.
-// A second page takes the session over from the previous one.
-func (s *terminalSession) attach(ws *websocket.Conn) error {
+// A second page takes the session over from the previous one. The username is the
+// account the page belongs to.
+func (s *terminalSession) attach(ws *websocket.Conn, username string) error {
 	s.writeMutex.Lock()
 	defer s.writeMutex.Unlock()
 
@@ -92,6 +96,7 @@ func (s *terminalSession) attach(ws *websocket.Conn) error {
 	}
 	previous := s.ws
 	s.ws = ws
+	s.wsUsername = username
 	if s.detachTimer != nil {
 		s.detachTimer.Stop()
 		s.detachTimer = nil
@@ -468,9 +473,13 @@ func (r *terminalSessionRegistry) list() []*terminalSession {
 func (s *Service) GetTerminalSessions(c *gin.Context) {
 	var rsp proto.Response
 
+	principal, _ := middleware.CurrentPrincipal(c)
 	sessions := terminalSessions.list()
 	infos := make([]proto.TerminalSessionInfo, 0, len(sessions))
 	for _, session := range sessions {
+		if !canUseTerminalSession(principal, session) {
+			continue
+		}
 		infos = append(infos, proto.TerminalSessionInfo{
 			ID:        session.ID,
 			Kind:      session.Kind,
@@ -494,7 +503,7 @@ func (s *Service) CloseTerminalSession(c *gin.Context) {
 	var rsp proto.Response
 
 	id := c.Param("id")
-	session := terminalSessions.get(id)
+	session := terminalSessionFor(c, id)
 	if session == nil {
 		rsp.ErrRsp(c, -1, "terminal session not found")
 		return
@@ -535,7 +544,7 @@ func (s *Service) RenameTerminalSession(c *gin.Context) {
 	}
 
 	id := c.Param("id")
-	session := terminalSessions.get(id)
+	session := terminalSessionFor(c, id)
 	if session == nil {
 		rsp.ErrRsp(c, -1, "terminal session not found")
 		return

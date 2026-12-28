@@ -829,12 +829,12 @@ const pt_br = {
           effectLibraryWrite: 'Envia, cria e exclui imagens, e altera os arquivos dentro delas.',
           effectTerminal: 'Fornece um shell root neste dispositivo, sem passar pela sessão web.',
           effectDevice:
-            'Permite ativar SSH (também root), reiniciar o dispositivo, entregar a partição de dados bruta à máquina de destino e alterar OLED, HDMI, mDNS, memória e swap.',
-          effectNetwork: 'Altera Wi-Fi, DNS e TLS, o que pode tirar este dispositivo da rede.',
+            'Permite reiniciar o dispositivo, entregar a partição de dados bruta à máquina de destino e alterar OLED, HDMI, mDNS, memória e swap.',
+          effectNetwork: 'Altera Wi-Fi e DNS, o que pode tirar este dispositivo da rede.',
           effectUpdate: 'Instala firmware e pacotes de aplicativo.',
           effectMcp:
             'Emite uma chave de API de todo o dispositivo que controla teclado, mouse e capturas fora da sessão web; uma cópia continua válida após revogar a permissão, a menos que a chave seja regenerada, o que é oferecido ao remover a permissão.',
-          effectTailscale: 'Conecta este dispositivo a uma malha VPN.',
+          effectTailscale: 'Mostra o status do Tailscale neste dispositivo.',
           fullControlWarning: 'Estas permissões equivalem ao controle total do dispositivo:',
           emptyWarning: 'Esta conta não terá nenhuma função e só poderá entrar.',
           impliedBy: 'Incluído por {{name}}',

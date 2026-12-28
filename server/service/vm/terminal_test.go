@@ -32,15 +32,15 @@ func TestTerminalSendsSessionIDOnWebSocketConnect(t *testing.T) {
 
 	router := gin.New()
 	router.GET("/api/vm/terminal", func(c *gin.Context) {
-		c.Set("principal", middleware.Principal{Username: "terminal-test", Role: authn.RoleUser})
+		c.Set("principal", middleware.Principal{Username: "terminal-test", Role: authn.RoleAdmin})
 		NewService().Terminal(c)
 	})
 	router.GET("/api/vm/terminal/sessions", func(c *gin.Context) {
-		c.Set("principal", middleware.Principal{Username: "terminal-test", Role: authn.RoleUser})
+		c.Set("principal", middleware.Principal{Username: "terminal-test", Role: authn.RoleAdmin})
 		NewService().GetTerminalSessions(c)
 	})
 	router.POST("/api/vm/terminal/sessions/:id/rename", func(c *gin.Context) {
-		c.Set("principal", middleware.Principal{Username: "terminal-test", Role: authn.RoleUser})
+		c.Set("principal", middleware.Principal{Username: "terminal-test", Role: authn.RoleAdmin})
 		NewService().RenameTerminalSession(c)
 	})
 	server := httptest.NewServer(router)
@@ -102,7 +102,7 @@ func TestTerminalSendsSessionIDOnWebSocketConnect(t *testing.T) {
 		}
 	}
 	if !listed {
-		t.Fatal("terminal user could not see a session created by another account")
+		t.Fatal("administrator could not see a session created by another account")
 	}
 
 	request := httptest.NewRequest("POST", "/api/vm/terminal/sessions/"+session.ID+"/rename", strings.NewReader(`{"name":"After rename"}`))

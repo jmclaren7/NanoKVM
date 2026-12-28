@@ -828,12 +828,12 @@ const tr = {
             'İmaj yükler, oluşturur ve siler; imajların içindeki dosyaları değiştirir.',
           effectTerminal: 'Web oturumuna girmeden bu cihazda root kabuğu verir.',
           effectDevice:
-            'SSH’yi etkinleştirir (o da root), cihazı yeniden başlatır, ham veri bölümünü hedef makineye verir; OLED, HDMI, mDNS, bellek ve takas ayarlarını değiştirir.',
-          effectNetwork: 'Wi-Fi, DNS ve TLS ayarlarını değiştirir; bu cihaz ağdan düşebilir.',
+            'Cihazı yeniden başlatır, ham veri bölümünü hedef makineye verir; OLED, HDMI, mDNS, bellek ve takas ayarlarını değiştirir.',
+          effectNetwork: 'Wi-Fi ve DNS ayarlarını değiştirir; bu cihaz ağdan düşebilir.',
           effectUpdate: 'Ürün yazılımı ve uygulama paketleri kurar.',
           effectMcp:
             'Cihaz genelinde geçerli bir API anahtarı verir; bu anahtar web oturumu dışında klavye, fare ve ekran görüntüsünü yönetir. İzin kaldırıldıktan sonra kopyalanmış anahtar, yeniden üretilmedikçe çalışır; izin kaldırılırken yeniden üretme önerilir.',
-          effectTailscale: 'Bu cihazı bir VPN ağına bağlar.',
+          effectTailscale: 'Bu cihazın Tailscale durumunu gösterir.',
           fullControlWarning: 'Bu izinler cihaz üzerinde tam denetim anlamına gelir:',
           emptyWarning: 'Bu hesabın hiçbir özelliği olmayacak ve yalnızca oturum açabilecek.',
           impliedBy: '{{name}} tarafından içerilir',

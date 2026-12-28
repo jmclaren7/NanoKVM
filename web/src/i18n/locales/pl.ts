@@ -830,12 +830,12 @@ const pl = {
           effectLibraryWrite: 'Wysyła, tworzy i usuwa obrazy oraz zmienia pliki w nich zawarte.',
           effectTerminal: 'Daje powłokę root na tym urządzeniu, z pominięciem sesji webowej.',
           effectDevice:
-            'Umożliwia włączenie SSH (również root), restart urządzenia, udostępnienie surowej partycji danych maszynie docelowej oraz zmianę ustawień OLED, HDMI, mDNS, pamięci i swap.',
-          effectNetwork: 'Zmienia Wi-Fi, DNS i TLS, co może odciąć to urządzenie od sieci.',
+            'Umożliwia restart urządzenia, udostępnienie surowej partycji danych maszynie docelowej oraz zmianę ustawień OLED, HDMI, mDNS, pamięci i swap.',
+          effectNetwork: 'Zmienia Wi-Fi i DNS, co może odciąć to urządzenie od sieci.',
           effectUpdate: 'Instaluje firmware i pakiety aplikacji.',
           effectMcp:
             'Wydaje klucz API obejmujący całe urządzenie, który steruje klawiaturą, myszą i zrzutami ekranu poza sesją webową; kopia działa po odebraniu uprawnienia, chyba że klucz zostanie wygenerowany ponownie, co jest proponowane przy usuwaniu uprawnienia.',
-          effectTailscale: 'Dołącza to urządzenie do sieci VPN typu mesh.',
+          effectTailscale: 'Pokazuje stan Tailscale na tym urządzeniu.',
           fullControlWarning: 'Te uprawnienia oznaczają pełną kontrolę nad urządzeniem:',
           emptyWarning:
             'To konto nie będzie miało żadnych funkcji i będzie mogło się tylko zalogować.',
