@@ -25,7 +25,7 @@ export const Head = ({
   const auth = useOptionalAuth();
 
   useEffect(() => {
-    if (!auth) return;
+    if (!auth || auth.account.mustChangePassword) return;
 
     getWebTitle().then((rsp) => {
       if (rsp.data?.title) {

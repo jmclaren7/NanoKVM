@@ -131,6 +131,8 @@ func (s *Service) GetAccount(c *gin.Context) {
 		Username:    principal.Username,
 		Role:        string(principal.Role),
 		Permissions: permissionStrings(principal.Permissions),
+
+		MustChangePassword: principal.MustChangePassword,
 	})
 }
 
