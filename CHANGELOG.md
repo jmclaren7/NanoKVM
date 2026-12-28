@@ -8,6 +8,7 @@
 * "Download from a URL" on the storage page connects only to public addresses by default. It could be used to reach the device's own services and other machines on its network
 * The download status shows the file name instead of the full URL, which could contain a password or a signature
 * An image download no longer follows a redirect from HTTPS to HTTP
+* Fixed the MJPEG stream writing screen frames into a response that had already ended, and one viewer that stops reading freezing the stream for everyone. A viewer that takes no data for 10 seconds is now disconnected
 
 ### Changed
 

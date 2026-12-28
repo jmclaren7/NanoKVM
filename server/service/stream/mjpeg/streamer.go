@@ -4,36 +4,33 @@ import (
 	"NanoKVM-Server/common"
 	"NanoKVM-Server/service/stream"
 	"NanoKVM-Server/service/vm"
-	"fmt"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
 )
 
-var crlf = []byte("\r\n")
-
 type Streamer struct {
 	mutex          sync.Mutex
-	clients        map[*gin.Context]bool
-	clientSnapshot atomic.Pointer[[]*gin.Context]
+	clients        map[*viewer]bool
+	clientSnapshot atomic.Pointer[[]*viewer]
 	running        int32
 	viewerVersion  uint64
+	run            func()
 }
 
 func NewStreamer() *Streamer {
 	s := &Streamer{
-		clients: make(map[*gin.Context]bool),
+		clients: make(map[*viewer]bool),
 	}
+	s.run = s.captureScreen
 	s.updateClientSnapshotLocked()
 
 	return s
 }
 
-func (s *Streamer) AddClient(c *gin.Context) {
+func (s *Streamer) AddClient(c *viewer) {
 	s.mutex.Lock()
 	s.clients[c] = true
 	count := s.updateClientSnapshotLocked()
@@ -48,7 +45,7 @@ func (s *Streamer) AddClient(c *gin.Context) {
 	}
 }
 
-func (s *Streamer) RemoveClient(c *gin.Context) {
+func (s *Streamer) RemoveClient(c *viewer) {
 	s.mutex.Lock()
 	delete(s.clients, c)
 	count := s.updateClientSnapshotLocked()
@@ -61,7 +58,7 @@ func (s *Streamer) RemoveClient(c *gin.Context) {
 }
 
 func (s *Streamer) updateClientSnapshotLocked() int {
-	clients := make([]*gin.Context, 0, len(s.clients))
+	clients := make([]*viewer, 0, len(s.clients))
 	for c := range s.clients {
 		clients = append(clients, c)
 	}
@@ -70,7 +67,7 @@ func (s *Streamer) updateClientSnapshotLocked() int {
 	return len(clients)
 }
 
-func (s *Streamer) getClients() []*gin.Context {
+func (s *Streamer) getClients() []*viewer {
 	clients := s.clientSnapshot.Load()
 	if clients == nil {
 		return nil
@@ -79,7 +76,7 @@ func (s *Streamer) getClients() []*gin.Context {
 	return *clients
 }
 
-func (s *Streamer) run() {
+func (s *Streamer) captureScreen() {
 	screen := common.GetScreen()
 	common.CheckScreen()
 
@@ -141,40 +138,11 @@ func (s *Streamer) streamFrames(screen *common.Screen, acquire func(uint16, uint
 			continue
 		}
 
+		// The data is a Go copy made for this frame, so it outlives the release.
 		for _, client := range clients {
-			if err := writeFrame(client, data); err != nil {
-				log.Errorf("failed to write mjpeg frame for client %s: %s", client.Request.RemoteAddr, err)
-				s.RemoveClient(client)
-			}
+			client.offer(data)
 		}
 
 		stream.GetFrameRateCounter().Update()
 	}
-}
-
-func writeFrame(c *gin.Context, data []byte) (err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			err = c.Request.Context().Err()
-			if err == nil {
-				err = fmt.Errorf("panic recovered in writeFrame: %v", r)
-			}
-		}
-	}()
-
-	header := "--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + strconv.Itoa(len(data)) + "\r\n\r\n"
-	if _, err = c.Writer.WriteString(header); err != nil {
-		return err
-	}
-
-	if _, err = c.Writer.Write(data); err != nil {
-		return err
-	}
-
-	if _, err = c.Writer.Write(crlf); err != nil {
-		return err
-	}
-
-	c.Writer.Flush()
-	return nil
 }
