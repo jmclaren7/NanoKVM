@@ -74,8 +74,10 @@ gen_hostapd_conf() {
     echo "rts_threshold=-1"
     echo "fragm_threshold=-1"
     echo "macaddr_acl=0"
-    echo "auth_algs=3"
+    echo "auth_algs=1"
     echo "wpa=2"
+    echo "wpa_key_mgmt=WPA-PSK"
+    echo "rsn_pairwise=CCMP"
     echo "wpa_passphrase=${pass}"
     echo "ieee80211n=1"
 }

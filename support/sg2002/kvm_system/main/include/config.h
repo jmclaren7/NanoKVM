@@ -35,6 +35,10 @@
 #define KEY_LONG_PRESS 				1500
 #define KEY_LONGLONG_PRESS 			9000
 #define WIFI_CONNECTION_DELAY 		5000
+#define WIFI_SETUP_TIMEOUT_S 		600
+// 5 bits per character. The setup URL has to fit a version 3-M QR code, which
+// holds 42 bytes: 29 for the longest address and at most 13 for the key.
+#define WIFI_AP_KEY_LEN 			12
 #define OLED_SLEEP_DELAY_MIN 		10
 #define OLED_SLEEP_DELAY_DEFAULT 	30
 #define PING_TIMEOUT 				5000	// ping ends by itself after 1s
@@ -66,7 +70,7 @@ typedef struct {
 	int8_t key_thread_running = 0;
 	int8_t sys_thread_running = 0;
 	int8_t wifi_config_process = -1;	// 1:QR;2:Test;3:IP;
-	char wifi_ap_pass[9] = {0};
+	char wifi_ap_pass[WIFI_AP_KEY_LEN + 1] = {0};
     uint8_t oled_sleep_state = 0;	// 0:wakeup; 1:sleep;
 	int8_t reconvery_update = 0;	// 0:Undetected; 1:Needs Update; 2:Update finish; -1:not need to update
 	uint8_t ping_allow = 1;

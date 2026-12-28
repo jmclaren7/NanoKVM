@@ -855,6 +855,26 @@ Entry template:
   - `S30wifi` needs `hexdump` from BusyBox, which `S10uuid` uses too.
 - **Verify:** `scripts/ci/go-test.sh ./service/network/` passes. On a device, `ls -l /etc/kvm/wifi.* /etc/wpa_supplicant.conf` shows `-rw-------`, and the configuration has a hex SSID and no `#psk` line.
 
+### F-021 — Stronger Wi-Fi setup key, setup only from the access point
+
+- **Issue:** #13. The printed key is removed by #29.
+- **Status:** done. Not yet tried on a device.
+- **Why:** someone nearby or on the same LAN could guess the setup key while setup mode was on and move the device to a Wi-Fi network of their choosing.
+- **What:**
+  - The key is 12 characters from `/dev/urandom` out of 32 unambiguous symbols (60 bits), written with mode 0600 and never passed through a shell.
+  - The setup endpoints answer only clients whose address is in the subnet of `wlan0` and that connect to its address. The address of the connection alone is not enough: Linux accepts packets for it on every interface.
+  - 10 wrong keys lock the endpoints until there is a new key.
+  - `kvm_system` ends setup mode after 10 minutes.
+  - hostapd: WPA2-PSK, CCMP only, `auth_algs=1`.
+- **Touches:**
+  - Added: `server/service/network/wifi_setup.go`, `wifi_setup_test.go`.
+  - Edited: `server/service/network/service.go`, `wifi.go`, `wifi_script_test.go`; `kvmapp/system/init.d/S30wifi`; in `support/sg2002/kvm_system/main/`: `include/config.h`, `src/main.cpp` (one call), `lib/system_ctrl/`, `lib/oled_ui/oled_ui.cpp` (two text pages); `web/src/pages/wifi/index.tsx`; `web/src/i18n/locales/en.ts` (two strings).
+- **Carrying it forward:**
+  - `config.h` and `main.cpp` have Windows line endings. Keep them.
+  - The setup URL must fit a version 3-M QR code (42 bytes), which leaves at most 13 characters for the key. The small OLED font has no lower case.
+  - A new login-free setup endpoint must call `s.setup.authorize` first.
+- **Verify:** `scripts/ci/go-test.sh ./service/network/` passes. On a device in setup mode, the setup page works for a phone on the access point, and answers "not available" on the wired address. Setup mode ends by itself after 10 minutes.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

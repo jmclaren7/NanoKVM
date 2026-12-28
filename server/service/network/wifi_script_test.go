@@ -104,3 +104,16 @@ func TestScriptTightensModeOfExistingConfig(t *testing.T) {
 
 	assertCredentialFile(t, path, "new configuration\n")
 }
+
+func TestSetupAccessPointUsesOnlyWPA2WithCCMP(t *testing.T) {
+	config := runScriptFunction(t, "", "gen_hostapd_conf", "NanoKVM", "ABCDEFGH2345")
+
+	for _, line := range []string{
+		"ssid=NanoKVM", "wpa_passphrase=ABCDEFGH2345",
+		"auth_algs=1", "wpa=2", "wpa_key_mgmt=WPA-PSK", "rsn_pairwise=CCMP",
+	} {
+		if !strings.Contains("\n"+config, "\n"+line+"\n") {
+			t.Errorf("%s is missing from hostapd.conf:\n%s", line, config)
+		}
+	}
+}
