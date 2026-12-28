@@ -3,6 +3,7 @@
 ### Security
 
 * Installing Tailscale from the settings page now installs a fixed version, 1.106.6, and checks its SHA-256 before unpacking it. It used to install whatever was newest without checking it
+* The hostname can only contain letters, digits and hyphens, up to 63 characters. Before, a crafted hostname could add entries to `/etc/hosts` on the device
 
 ### Changed
 
@@ -17,6 +18,7 @@
 * The update stops PicoClaw and deletes everything it stored on the device: the program, its settings, the model API keys, the chat history and the screenshots. This cannot be undone, so copy anything you want to keep from `/root/.picoclaw` first
 * Deleting an API key from the device does not cancel it. If others could reach the device, revoke the key with the model provider
 * An installed Tailscale is not changed by this update. That includes the old version 1.80.2 that comes with the SD card image. To get 1.106.6, uninstall Tailscale on the settings page and install it again. This also replaces a newer version
+* A hostname with dots or underscores that is already set stays. Spaces and other special characters are removed from a stored hostname at the first restart after the update
 
 ## 2.5.4 (2026-11-10)
 

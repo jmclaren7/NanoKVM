@@ -547,6 +547,36 @@ Entry template:
   - Upstream's modules and boot image come from the `NanoKVM` branch of `sipeed/LicheeRV-Nano-Build`. Compare the source there when they change.
 - **Verify:** `scripts/ci/check-binaries.py` passes, and fails after `printf x >> server/dl_lib/libisp.so`.
 
+### F-012 — Hostname validation
+
+- **Issue:** #19
+- **Status:** done. Not yet tried on a device.
+- **Why:** any text was accepted as the hostname. A value with line breaks
+  added entries to `/etc/hosts`, and `S10uuid` used the stored value unquoted
+  in shell commands and in a `sed` expression.
+- **What:**
+  - The server accepts one RFC 1123 label. The settings page checks the same
+    pattern and shows errors.
+  - The server and `S10uuid` rewrite only the `127.0.1.1` line of `/etc/hosts`,
+    by whole field, and add it if it is missing.
+  - `S10uuid` reduces a stored name or prefix to safe characters and falls back
+    to the generated name. It keeps dots and underscores, which the server no
+    longer accepts, so that upgraded devices keep their name.
+- **Touches:**
+  - Edited: `server/service/vm/hostname.go`, `kvmapp/system/init.d/S10uuid`,
+    `web/src/pages/desktop/menu/settings/about/hostname.tsx`,
+    `web/src/i18n/locales/en.ts` (two strings).
+  - Added: `server/service/vm/hostname_test.go`.
+- **Carrying it forward:**
+  - In `S10uuid` the fork adds `read_hostname` and `update_hosts` and changes
+    only the hostname part of `start`. Take upstream's changes to the MAC
+    address code as they are.
+  - `updateHosts()` in Go and `update_hosts()` in `S10uuid` follow the same
+    rules. The tests run both on the same table.
+  - Run the `S10uuid` tests as a normal user. They are skipped as root.
+- **Verify:** `scripts/ci/go-test.sh ./service/vm/...` passes as a normal user.
+  Setting the hostname to `a_b` in the settings page shows an error.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

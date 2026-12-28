@@ -512,6 +512,9 @@ const en = {
         community: 'Community',
         hostname: 'Hostname',
         hostnameUpdated: 'Hostname updated. Reboot to apply.',
+        hostnameInvalid:
+          'Use 1 to 63 letters, digits or hyphens. The first and last cannot be a hyphen.',
+        hostnameFailed: 'Failed to update the hostname',
         ipType: {
           Wired: 'Wired',
           Wireless: 'Wireless',

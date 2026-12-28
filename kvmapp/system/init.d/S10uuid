@@ -60,6 +60,41 @@ read_efuse_mac() {
 	printf '%s:%s:%s:%s:%s:%s\n' "$1" "$2" "$3" "$4" "$5" "$6"
 }
 
+# Print the first line of file $1, reduced to characters that are safe in a
+# hostname and cut to $2 characters. Prints nothing if no name is left.
+# Dots and underscores stay: the server does not accept them in a new name, but
+# an existing device may be known by such a name.
+read_hostname() {
+	[ -f "$1" ] || return 0
+	head -n 1 "$1" | tr -cd 'A-Za-z0-9._-' | sed 's/^[-.]*//' | head -c "$2"
+}
+
+# Replace the name $1 with $2 on the device's own line in /etc/hosts, 127.0.1.1,
+# and add that line if it is missing. updateHosts() in the server's hostname.go
+# follows the same rules.
+update_hosts() {
+	local hosts tmp=/etc/.hosts.new
+	[ -e /etc/hosts ] || : > /etc/hosts
+	hosts=$(OLD="$1" NEW="$2" awk '
+		# Appending "" makes these strings, so that 10 and 1e1 stay different.
+		BEGIN { OFS = "\t"; old = ENVIRON["OLD"] ""; new = ENVIRON["NEW"] "" }
+		$1 == "127.0.1.1" {
+			sub(/\r$/, "")
+			for (i = 2; i <= NF && $i !~ /^#/; i++) {
+				if ($i == old) $i = new
+				if ($i == new) found = 1
+			}
+		}
+		{ print }
+		END { if (!found) print "127.0.1.1", new }
+	' /etc/hosts) || return 1
+	# The copy carries over the mode of the file.
+	if ! { cp -p /etc/hosts "$tmp" && printf '%s\n' "$hosts" > "$tmp" && mv -f "$tmp" /etc/hosts; }; then
+		rm -f "$tmp"
+		return 1
+	fi
+}
+
 if [ "$1" = read-mac ]; then
 	read_efuse_mac "$2"
 	exit $?
@@ -67,24 +102,19 @@ fi
 
 if [ "${1}" = start ]
 then
-	prefix=kvm
-	if [ -e /boot/hostname.prefix ]
-	then
-		prefix=$(cat /boot/hostname.prefix)
-	fi
+	prefix=$(read_hostname /boot/hostname.prefix 58)
 	old_hostname=$(cat /etc/hostname)
-	new_hostname=${prefix}-$(sha512sum /sys/class/cvi-base/base_uid | head -c 4)
-
-	if [ -e /boot/hostname ]
+	new_hostname=$(read_hostname /boot/hostname 63)
+	if [ -z "${new_hostname}" ]
 	then
-		new_hostname=$(cat /boot/hostname)
+		new_hostname=${prefix:-kvm}-$(sha512sum /sys/class/cvi-base/base_uid | head -c 4)
 	fi
 
 	if [ "${old_hostname}" != "${new_hostname}" ]
 	then
-		hostname ${new_hostname}
-		echo ${new_hostname} > /etc/hostname
-		sed -i -e "s/${old_hostname}/${new_hostname}/g" /etc/hosts
+		hostname "${new_hostname}"
+		update_hosts "$(read_hostname /etc/hostname 255)" "${new_hostname}"
+		echo "${new_hostname}" > /etc/hostname
 	fi
 	echo "hostname: ${new_hostname}"
 
