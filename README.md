@@ -77,6 +77,16 @@ Choose the NanoKVM model that best fits your deployment:
 
 **If you cannot reach the web UI,** put an empty file named `start_ssh_once` in the top folder of the SD card's first partition (`boot`, readable on any computer) and start the device. SSH then runs until the next restart, even if it is switched off in the settings, and the file is removed. It does not change any password, so change a default password as soon as you are in.
 
+## 🧱 The Computer You Control Is Not Trusted
+
+NanoKVM hangs on the USB port of the computer it controls. If that computer is compromised, it must not get into NanoKVM, and through it into your network.
+
+- **Virtual network:** the computer gets an address on this link and can answer connections that NanoKVM opens. It cannot open connections itself: not to the web UI, not to SSH, not to any other port. An administrator can allow it in **Settings > Device > Access over Virtual Network**. Without that, the first setup of a new device needs Ethernet or Wi-Fi.
+- **Virtual disk:** this shares the data partition of the SD card (`/data`), including the disk images on it. While it is on, the computer can change everything there, and NanoKVM reads a file system that the computer wrote. Nothing in `/data` can be run on NanoKVM. Do not keep anything secret there, and switch the virtual disk off when you do not need it. It is on in a new installation.
+- `/boot/usb.disk0` can name an image file for the virtual disk. Only files below `/data` are accepted.
+
+This is about the USB connection. A computer on the same network as NanoKVM can reach it there like any other.
+
 ## Outbound Connections
 
 On a new installation, the only thing that contacts an outside host by itself is the time service. Everything else waits for a user. This is the full list, for owners who want to firewall the device:

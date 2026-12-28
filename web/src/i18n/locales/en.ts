@@ -631,6 +631,10 @@ const en = {
         diskDesc: 'Mount SD card on the remote host',
         network: 'Virtual Network',
         networkDesc: 'Mount virtual network card on the remote host',
+        usbAccess: 'Access over Virtual Network',
+        usbAccessDesc: 'Let the remote host open the web UI, SSH and every other port of NanoKVM',
+        usbAccessConfirm:
+          'Every program on the remote host can then try to log in to NanoKVM. If the remote host is compromised, NanoKVM could be too, along with the network it is connected to. Turn it on only if you need to reach NanoKVM over USB.',
         reboot: 'Reboot',
         rebootDesc: 'Are you sure you want to reboot NanoKVM?',
         okBtn: 'Yes',

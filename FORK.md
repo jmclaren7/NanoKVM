@@ -32,6 +32,7 @@ from upstream further than the goals above require.
 | 2026-12-18 | Devices take online updates from this repository's GitHub Releases. The "preview updates" channel is removed. |
 | 2026-12-18 | Release versions continue upstream's `MAJOR.MINOR.PATCH` numbering and start above the upstream base (2.5.4), for example 2.6.0. |
 | 2026-12-28 | SSH is off on new installations. An update leaves it as it is on a device. |
+| 2026-12-28 | The controlled machine cannot reach the web UI or SSH over the virtual USB network unless an administrator allows it. |
 
 ## Relationship to upstream
 
@@ -1151,6 +1152,46 @@ Entry template:
 - **Verify:** `scripts/ci/go-test.sh ./service/vm/... ./utils/...` passes as a user
   other than root. A freshly flashed device does not listen on port 22, and
   `grep ^root: /etc/shadow` there starts with `root:*:`.
+
+### F-031 — The controlled machine cannot reach the device over USB
+
+- **Issue:** #27
+- **Status:** done. Not yet tried on a device.
+- **Why:** a KVM has to stay safe from the machine it controls. That machine got a
+  network link to the web UI and SSH, and a writable disk that the device mounts.
+- **What:**
+  - `usb-firewall.sh` drops everything that comes in on `usb*` except DHCP, IPv6
+    neighbour discovery and answers to the device's own connections, unless
+    `/etc/kvm/usb_access` says `allow`. If it fails, the link goes down.
+  - `S03usbdev` runs it first and offers no virtual network if it fails.
+  - The setting is for administrators, next to the virtual network switch.
+  - `migrate-access.sh` decides the setting once per device: `allow` if USB is the only
+    network with a link during the update that brings this change, else `block`.
+  - `S03usbdev` serves only the data partition or a file below `/data`.
+  - `/data` is mounted with `nosuid,nodev,noexec` in `S01fs` and on every remount.
+- **Touches:**
+  - Added: `kvmapp/system/usb-firewall.sh`, `server/service/vm/usb_access.go`,
+    `usb_access_test.go`, `server/service/storage/data_test.go`.
+  - Edited: `kvmapp/system/init.d/S01fs`, `S03usbdev`; `kvmapp/system/migrate-access.sh`;
+    `system_init.cpp` (two lines); `server/service/storage/data.go`;
+    `server/service/vm/virtual-device.go`; `server/router/vm.go`; `server/proto/vm.go`;
+    `web/src/api/virtual-device.ts`;
+    `web/src/pages/desktop/menu/settings/device/virtual-devices.tsx`;
+    `web/src/i18n/locales/en.ts`; `scripts/verify-image.sh`; `README.md`;
+    `server/README.md`.
+- **Left as is:** images still switch the virtual network and the writable virtual disk
+  on. The kernel still parses file systems that the target wrote.
+- **Carrying it forward:**
+  - Any new way to bring up a USB network has to run `usb-firewall.sh` first and stop if
+    it fails.
+  - Keep the call to `usb-firewall.sh` in `S03usbdev`: the migration recognises the new
+    script by that name.
+  - If upstream mounts or remounts `/data` in another place, add the three options.
+    `TestBootScriptMountsDataWithTheSameOptions` covers the two places known now.
+- **Verify:** `scripts/ci/go-test.sh ./service/vm/... ./service/storage/...` passes as a
+  user other than root. On a device, `iptables -S` and `ip6tables -S` show the chain
+  `NANOKVM_USB`, the target gets an address but no answer from the web UI, and
+  `grep /data /proc/mounts` shows the three options.
 
 ## Superseded changes
 

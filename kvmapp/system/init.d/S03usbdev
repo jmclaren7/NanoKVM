@@ -16,6 +16,44 @@ configure_usb_macs() {
     fi
 }
 
+# The virtual network to offer the target: ncm, rndis or none. There is none
+# without the rules that keep the target out of the web UI and SSH.
+virtual_network() {
+    local kind
+    if [ -e /boot/usb.ncm ]; then
+        kind=ncm
+    elif [ -e /boot/usb.rndis0 ]; then
+        kind=rndis
+    else
+        return
+    fi
+    /kvmapp/system/usb-firewall.sh >&2 && echo "$kind"
+}
+
+# What the virtual disk may serve: the data partition or an image on it. Any
+# other path would hand the target a disk or a file of this device.
+virtual_disk() {
+    local path
+    path=$(cat /boot/usb.disk0)
+    case "$path" in
+        ''|/dev/mmcblk0p3)
+            echo /dev/mmcblk0p3
+            return
+            ;;
+    esac
+    path=$(readlink -f "$path")
+    case "$path" in
+        /data/*)
+            if [ -f "$path" ]; then
+                echo "$path"
+                return
+            fi
+            ;;
+    esac
+    echo "/boot/usb.disk0 names no file below /data, the virtual disk stays empty" >&2
+    echo
+}
+
 start_usb_dev(){
     . /etc/profile
     echo "usb mode: device"
@@ -65,13 +103,16 @@ start_usb_dev(){
         usb_host_mac="48:da:35:6d:${usb_uid%??}:${usb_uid#??}"
     fi
 
-    if [ -e /boot/usb.ncm ]
+    network=$(virtual_network)
+    [ -n "$network" ] || rm -f configs/c.1/ncm.usb0 configs/c.1/rndis.usb0
+
+    if [ "$network" = ncm ]
     then
         configure_usb_macs ncm "$usb_dev_mac" "$usb_host_mac"
         echo WINNCM > functions/ncm.usb0/os_desc/interface.ncm/compatible_id
         [ -L configs/c.1/ncm.usb0 ] || ln -s functions/ncm.usb0 configs/c.1/
     else
-        if [ -e /boot/usb.rndis0 ]
+        if [ "$network" = rndis ]
         then
                 if [ -n "$usb_uid_hash" ]; then
                         usb_dev_mac=$(printf '06%.10s\n' "$usb_uid_hash" | sed 's/../&:/g;s/:$//')
@@ -90,7 +131,7 @@ start_usb_dev(){
         fi
     fi
 
-    if [ -e /boot/usb.ncm ] || [ -e /boot/usb.rndis0 ]
+    if [ -n "$network" ]
     then
         # Microsoft OS 2.0 Descriptor
         echo 1 > os_desc/use
@@ -174,23 +215,12 @@ start_usb_dev(){
             fi
             echo 0 > functions/mass_storage.disk0/lun.0/cdrom
             echo "NanoKVM USB Mass Storage0520" > functions/mass_storage.disk0/lun.0/inquiry_string
-            disk=$(cat /boot/usb.disk0)
-            if [ -z "${disk}" ]
-            then
-                    # if [ ! -e /mnt/usbdisk.img ]
-                    # then
-                    #         fallocate -l 8G /mnt/usbdisk.img
-                    #         mkfs.vfat /mnt/usbdisk.img
-                    # fi
-                    echo /dev/mmcblk0p3 > functions/mass_storage.disk0/lun.0/file
-            else
-                    cat /boot/usb.disk0 > functions/mass_storage.disk0/lun.0/file
-            fi
+            virtual_disk > functions/mass_storage.disk0/lun.0/file
     fi
 
     ls /sys/class/udc/ | cat > UDC
     echo device > /proc/cviusb/otg_role || return 1
-    if [ -e /boot/usb.rndis0 ]; then
+    if [ -n "$network" ] && [ -e /boot/usb.rndis0 ]; then
         ifconfig usb0 up
     fi
 }

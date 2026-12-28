@@ -62,6 +62,7 @@ func vmRouter(r *gin.Engine) {
 	// media library the disk serves or to the network settings of this side.
 	device.GET("/vm/device/virtual", service.GetVirtualDevice)     // get virtual device
 	device.POST("/vm/device/virtual", service.UpdateVirtualDevice) // update virtual device
+	admin.POST("/vm/device/virtual/access", service.SetUSBAccess)  // allow or block access over the virtual network
 
 	device.GET("/vm/memory/limit", service.GetMemoryLimit)  // get memory limit
 	device.POST("/vm/memory/limit", service.SetMemoryLimit) // set memory limit

@@ -11,6 +11,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// The target machine decides what is on the data partition, so nothing there may
+// run or gain rights. S01fs mounts it with the same options.
+const dataMountOptions = "nosuid,nodev,noexec"
+
 // Only one side may write the data partition at a time. The emulated USB disk
 // shares that partition with the target machine as a raw, writable disk, and
 // while it does the target machine is its only writer, so /data is remounted
@@ -43,7 +47,7 @@ func SetDataWritable(writable bool) error {
 		dropAllPartitionCaches()
 	}
 
-	if err := exec.Command("mount", "-o", "remount,"+option, mediaDirectory).Run(); err != nil {
+	if err := exec.Command("mount", "-o", "remount,"+option+","+dataMountOptions, mediaDirectory).Run(); err != nil {
 		return fmt.Errorf("remount %s %s: %w", mediaDirectory, option, err)
 	}
 

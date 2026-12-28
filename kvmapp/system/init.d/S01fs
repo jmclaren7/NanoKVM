@@ -37,12 +37,16 @@ then
                 mkdir -p /data
                 # The partition is the virtual disk. While it is shared as a writable
                 # disk the host is the only writer, so mount it read-only here.
-                if [ -e /boot/usb.disk0 ] && [ ! -e /boot/usb.disk0.ro ] && [ ! -s /boot/usb.disk0 ]
+                # The host decides what is on it: nothing there may run or gain
+                # rights. The server repeats these options when it remounts.
+                options=nosuid,nodev,noexec
+                if [ -e /boot/usb.disk0 ] && [ ! -e /boot/usb.disk0.ro ]
                 then
-                        mount -o ro /dev/mmcblk0p3 /data
-                else
-                        mount /dev/mmcblk0p3 /data
+                        case "$(cat /boot/usb.disk0)" in
+                                ''|/dev/mmcblk0p3) options=ro,$options ;;
+                        esac
                 fi
+                mount -o "$options" /dev/mmcblk0p3 /data
         fi
 
         echo "OK"

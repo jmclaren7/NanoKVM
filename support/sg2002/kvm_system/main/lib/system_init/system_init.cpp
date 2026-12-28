@@ -75,6 +75,8 @@ AppInitResult new_app_init(void)
 	system("rm -f /etc/init.d/S02udisk");
 	// Reads the installed init scripts, so it has to run before they are replaced.
 	if(!init_command("/kvmapp/system/migrate-access.sh")) return APP_INIT_FAILED;
+	// Apply it now instead of at the next boot. If this fails, the USB link goes down.
+	system("/kvmapp/system/usb-firewall.sh");
 	if(!init_command("/kvmapp/system/install-init-scripts.sh S00kmod S01fs S02kvmapp S03usbdev "
 	                 "S10uuid S15kvmhwd S16lontium S30eth S50sshd S30wifi")) return APP_INIT_FAILED;
 	// Do not leave Wi-Fi secrets from older versions readable until the next boot.

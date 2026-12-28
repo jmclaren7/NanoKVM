@@ -70,6 +70,12 @@ type GetVirtualDeviceRsp struct {
 	Network bool `json:"network"`
 	Media   bool `json:"media"`
 	Disk    bool `json:"disk"`
+	// The target machine may open connections over the virtual network.
+	NetworkAccess bool `json:"networkAccess"`
+}
+
+type SetUSBAccessReq struct {
+	Allow *bool `json:"allow" form:"allow" validate:"required"`
 }
 
 type UpdateVirtualDeviceReq struct {

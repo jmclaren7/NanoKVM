@@ -55,8 +55,9 @@ func (s *Service) GetVirtualDevice(c *gin.Context) {
 	network, _ := isDeviceExist(virtualNetwork)
 
 	rsp.OkRspWithData(c, &proto.GetVirtualDeviceRsp{
-		Network: network,
-		Disk:    diskAttached(),
+		Network:       network,
+		Disk:          diskAttached(),
+		NetworkAccess: usbAccessAllowed(),
 	})
 	log.Debugf("get virtual device success")
 }
@@ -86,6 +87,12 @@ func (s *Service) UpdateVirtualDevice(c *gin.Context) {
 			enable = *req.Enable
 		}
 		if enable && !exist {
+			// The boot script leaves the network out if this fails. Asking
+			// first gives the user an error instead of a switch that is on.
+			if err := applyUSBAccess(); err != nil {
+				rsp.ErrRsp(c, -3, "cannot block access over the USB network")
+				return
+			}
 			commands = mountNetworkCommands
 		} else if !enable && exist {
 			commands = unmountNetworkCommands
