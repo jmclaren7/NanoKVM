@@ -127,6 +127,7 @@ void build_complete_resolv(void)
 	FILE *fp = NULL;
 	// fp = fopen("/boot/resolv.conf", "w+");
 	fp = fopen("/boot/resolv.conf", "w");
+	if(fp == NULL) return;	// Keep the current /etc/resolv.conf
 	// 阿里: 223.5.5.5
 	// 腾讯: 119.29.29.29
 	fprintf(fp, "nameserver 192.168.0.1\nnameserver 8.8.4.4\nnameserver 8.8.8.8\nnameserver 114.114.114.114\nnameserver 119.29.29.29\nnameserver 223.5.5.5");

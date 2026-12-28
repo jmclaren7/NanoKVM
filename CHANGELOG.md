@@ -4,10 +4,12 @@
 
 * Installing Tailscale from the settings page now installs a fixed version, 1.106.6, and checks its SHA-256 before unpacking it. It used to install whatever was newest without checking it
 * The hostname can only contain letters, digits and hyphens, up to 63 characters. Before, a crafted hostname could add entries to `/etc/hosts` on the device
+* The system daemon no longer reads past its buffers when a state file is longer than expected, and no longer passes the content of `/etc/kvm/gateway` to a shell
 
 ### Changed
 
 * The settings page no longer reports a failed Tailscale installation after one minute while the device is still downloading
+* The OLED now shows a new IP address even if the connection state did not change
 
 ### Removed
 
@@ -19,6 +21,7 @@
 * Deleting an API key from the device does not cancel it. If others could reach the device, revoke the key with the model provider
 * An installed Tailscale is not changed by this update. That includes the old version 1.80.2 that comes with the SD card image. To get 1.106.6, uninstall Tailscale on the settings page and install it again. This also replaces a newer version
 * A hostname with dots or underscores that is already set stays. Spaces and other special characters are removed from a stored hostname at the first restart after the update
+* If you created `/etc/kvm/gateway`, it must hold an IP address. A host name there now makes the OLED show the network as unreachable. A file that ends in a newline used to count as reachable without being checked and is now really pinged; to turn the check off, create `/etc/kvm/stop_ping`
 
 ## 2.5.4 (2026-11-10)
 

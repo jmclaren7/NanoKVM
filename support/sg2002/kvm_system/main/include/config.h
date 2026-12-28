@@ -17,6 +17,7 @@
 #include <sys/poll.h>
 #include <fstream>
 #include <linux/input.h>
+#include <netinet/in.h>
 
 #include "qr.h"
 #include "system_ctrl.h"
@@ -36,14 +37,15 @@
 #define WIFI_CONNECTION_DELAY 		5000
 #define OLED_SLEEP_DELAY_MIN 		10
 #define OLED_SLEEP_DELAY_DEFAULT 	30
+#define PING_TIMEOUT 				5000	// ping ends by itself after 1s
 #define KVM_WD_COUNT_MAX			10
 #define RM_Watchdog_times			60
 
 typedef struct {
 	int8_t page = 0;
 	int8_t sub_page = 0;
-	uint8_t eth_route[16] = {0};	// route ip
-	uint8_t wifi_route[16] = {0};	// route ip
+	uint8_t eth_route[INET6_ADDRSTRLEN] = {0};	// route ip
+	uint8_t wifi_route[INET6_ADDRSTRLEN] = {0};	// route ip
 	uint8_t eth_addr[16] = {0};		// ETH ip
 	uint8_t wifi_addr[16] = {0};	// WiFi ip
 	uint8_t tail_addr[16] = {0};	// Tailscale ip

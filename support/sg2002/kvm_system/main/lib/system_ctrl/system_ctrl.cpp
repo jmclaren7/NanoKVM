@@ -1,4 +1,5 @@
 #include "system_ctrl.h"
+#include "system_io.h"
 
 using namespace maix;
 using namespace maix::sys;
@@ -38,11 +39,8 @@ void gen_dnsmasq_conf()
 
 uint8_t sta_connect_ap(void)
 {
-	uint8_t RW_Data[10];	
-	FILE *fp;
-	fp = popen("hostapd_cli all sta | grep aid", "r");
-	fgets((char*)RW_Data, 2, fp);
-	pclose(fp);
+	char RW_Data[10];
+	read_command_line("hostapd_cli all sta | grep aid", RW_Data, sizeof(RW_Data));
 	if(RW_Data[0] == 'a') return 1;
 	else return 0;
 }
@@ -55,11 +53,8 @@ uint8_t ssid_pass_ok(void)
 
 uint8_t wifi_connected(void)
 {
-	uint8_t RW_Data[20];	
-	FILE *fp;
-	fp = popen("wpa_cli -i wlan0 status | grep \"wpa_state\"", "r");
-	fgets((char*)RW_Data, 15, fp);
-	pclose(fp);
+	char RW_Data[20] = {0};
+	read_command_line("wpa_cli -i wlan0 status | grep \"wpa_state\"", RW_Data, sizeof(RW_Data));
 	if(RW_Data[10] == 'S') return 0;
 	else if(RW_Data[10] == 'C') return 1;
 	else return 0;

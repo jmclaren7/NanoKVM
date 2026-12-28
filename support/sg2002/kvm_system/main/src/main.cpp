@@ -55,13 +55,14 @@ void* thread_oled_handle(void * arg)
     }
 	OLED_Clear();
 	kvm_sys_state.oled_thread_running = -1;
+	return NULL;
 }
 
 void* thread_key_handle(void * arg)
 {
 	uint64_t __attribute__((unused)) press_time;
 	uint32_t press_cycle;
-	int fd = open ("/dev/input/event0", O_RDONLY);
+	int fd = open ("/dev/input/event0", O_RDONLY | O_CLOEXEC);
 	if (fd == -1) {
 		kvm_sys_state.key_thread_running = 0;
 	}
@@ -134,6 +135,7 @@ void* thread_key_handle(void * arg)
 		time::sleep_ms(KEY_DELAY);
     }
 	kvm_sys_state.key_thread_running = 0;
+	return NULL;
 }
 
 void* thread_sys_handle(void * arg)
@@ -162,6 +164,7 @@ void* thread_sys_handle(void * arg)
 		auto_remove_temp_watchdog();
     }
 	kvm_sys_state.sys_thread_running = 0;
+	return NULL;
 }
 
 int main(int argc, char* argv[])

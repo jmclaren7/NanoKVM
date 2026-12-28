@@ -1,5 +1,6 @@
 #include "config.h"
 #include "system_state.h"
+#include "system_io.h"
 #include <sys/socket.h>
 #include <net/if.h>
 #include <sys/ioctl.h>
@@ -46,149 +47,68 @@ int get_ping_allow_state(void)
 	return kvm_sys_state.ping_allow;
 }
 
+static int store_ip_addr(const std::string& ip, uint8_t (&addr)[16])
+{
+	if(ip.empty()){
+		printf("can`t get ip addr\r\n");
+		addr[0] = 0;
+		return 0;
+	}
+	snprintf((char*)addr, sizeof(addr), "%s", ip.c_str());
+	printf("%s\r\n", addr);
+	return 1;
+}
+
 // net_port
 int get_ip_addr(ip_addr_t ip_type)
 {
 	switch (ip_type){
 		case ETH_IP: // eth_addr
 			if(strcmp(ip_address()["eth0"].c_str(), (char*)kvm_sys_state.eth_addr) != 0){
-				if(*(ip_address()["eth0"].c_str()) == 0){
-					printf("can`t get ip addr\r\n");
-					kvm_sys_state.eth_addr[0] = 0;
-					return 0;
-				} 
-				for(int i = 0; i <= 15; i++)
-				{
-					kvm_sys_state.eth_addr[i] = *(ip_address()["eth0"].c_str() + i);
-					printf("%c", kvm_sys_state.eth_addr[i]);
-				}
-				printf("\r\n");
+				return store_ip_addr(ip_address()["eth0"], kvm_sys_state.eth_addr);
 			}
 			return 1;
 		case WiFi_IP: // wifi_addr
 			if(strcmp(ip_address()["wlan0"].c_str(), (char*)kvm_sys_state.wifi_addr) != 0){
-				if(*(ip_address()["wlan0"].c_str()) == 0){
-					printf("can`t get ip addr\r\n");
-					kvm_sys_state.wifi_addr[0] = 0;
-					return 0;
-				} 
-				for(int i = 0; i <= 15; i++)
-				{
-					kvm_sys_state.wifi_addr[i] = *(ip_address()["wlan0"].c_str() + i);
-					printf("%c", kvm_sys_state.wifi_addr[i]);
-				}
-				printf("\r\n");
+				return store_ip_addr(ip_address()["wlan0"], kvm_sys_state.wifi_addr);
 			}
 			return 1;
 		case Tailscale_IP: // tail_addr
-			if(*(ip_address()["tailscale0"].c_str()) == 0){
-				printf("can`t get ip addr\r\n");
-				kvm_sys_state.tail_addr[0] = 0;
-				return 0;
-			} 
-			for(int i = 0; i <= 15; i++)
-			{
-				kvm_sys_state.tail_addr[i] = *(ip_address()["tailscale0"].c_str() + i);
-				printf("%c", kvm_sys_state.tail_addr[i]);
-			}
-			printf("\r\n");
-			return 1;
+			return store_ip_addr(ip_address()["tailscale0"], kvm_sys_state.tail_addr);
 		case RNDIS_IP: // rndis_addr
-			if(*(ip_address()["usb0"].c_str()) == 0){
-				printf("can`t get ip addr\r\n");
-				kvm_sys_state.rndis_addr[0] = 0;
-				return 0;
-			} 
-			for(int i = 0; i <= 15; i++)
-			{
-				kvm_sys_state.rndis_addr[i] = *(ip_address()["usb0"].c_str() + i);
-				printf("%c", kvm_sys_state.rndis_addr[i]);
-			}
-			printf("\r\n");
-			return 1;
+			return store_ip_addr(ip_address()["usb0"], kvm_sys_state.rndis_addr);
 		case ETH_ROUTE: // eth_route
 			if(access("/etc/kvm/gateway", F_OK) != 0){
 				// 不存在gateway文件
-				memset( kvm_sys_state.eth_route, 0, sizeof( kvm_sys_state.eth_route ) );
-				char Cmd[100]={0};
-				memset( Cmd, 0, sizeof( Cmd ) );
-				sprintf( Cmd,"ip route | grep -i '^default' | grep -i 'eth0' | awk '{print $3}'");
-				FILE* fp = popen( Cmd, "r" );
-				if ( NULL == fp )
-				{
-					pclose(fp);
-					return 0;
-				}
-				memset( kvm_sys_state.eth_route, 0, sizeof( kvm_sys_state.eth_route ) );
-				while ( NULL != fgets( (char*)kvm_sys_state.eth_route,sizeof( kvm_sys_state.eth_route ),fp ))
-				{
-					// printf("ip=%s\n",kvm_sys_state.eth_route);
-					break;
-				}
-				if(kvm_sys_state.eth_route[0] == 0){
-					// 开机时未插入ETH
-					pclose(fp);
-					return 0;
-				}
-				for(int i = 0; i < 40; i++){
-					if(kvm_sys_state.eth_route[i] == 10){
-						kvm_sys_state.eth_route[i] = ' ';
-						break;
-					}
-				}
-				pclose(fp);
-				return 1;
+				read_command_line("ip route | grep -i '^default' | grep -i 'eth0' | awk '{print $3}'",
+				                  (char*)kvm_sys_state.eth_route, sizeof(kvm_sys_state.eth_route));
 			} else {
-				int file_size;
-				FILE *fp = fopen("/etc/kvm/gateway", "r");
-				fseek(fp, 0, SEEK_END);
-				file_size = ftell(fp); 
-				fseek(fp, 0, SEEK_SET);
-				fread(kvm_sys_state.eth_route, sizeof(char), file_size, fp);
-				fclose(fp);
-				return 1;
+				read_text_file("/etc/kvm/gateway",
+				               (char*)kvm_sys_state.eth_route, sizeof(kvm_sys_state.eth_route));
 			}
+			keep_first_word((char*)kvm_sys_state.eth_route);
+			// 开机时未插入ETH
+			return kvm_sys_state.eth_route[0] != 0;
 		case WiFi_ROUTE: // wifi_route
-			memset( kvm_sys_state.wifi_route, 0, sizeof( kvm_sys_state.wifi_route ) );
-			char Cmd[100]={0};
-			memset( Cmd, 0, sizeof( Cmd ) );
-			sprintf( Cmd,"ip route | grep -i '^default' | grep -i 'wlan0' | awk '{print $3}'");
-			FILE* fp = popen( Cmd, "r" );
-			if ( NULL == fp )
-			{
-				pclose(fp);
-				return 0;
-			}
-			memset( kvm_sys_state.wifi_route, 0, sizeof( kvm_sys_state.wifi_route ) );
-			while ( NULL != fgets( (char*)kvm_sys_state.wifi_route,sizeof( kvm_sys_state.wifi_route ),fp ))
-			{
-				// printf("ip=%s\n",kvm_sys_state.wifi_route);
-				break;
-			}
-			if(kvm_sys_state.wifi_route[0] == 0){
-				// 开机时未插入ETH
-				pclose(fp);
-				return 0;
-			}
-			for(int i = 0; i < 40; i++){
-				if(kvm_sys_state.wifi_route[i] == 10){
-					kvm_sys_state.wifi_route[i] = ' ';
-					break;
-				}
-			}
-			pclose(fp);
-			return 1;
+			read_command_line("ip route | grep -i '^default' | grep -i 'wlan0' | awk '{print $3}'",
+			                  (char*)kvm_sys_state.wifi_route, sizeof(kvm_sys_state.wifi_route));
+			keep_first_word((char*)kvm_sys_state.wifi_route);
+			// 开机时未插入ETH
+			return kvm_sys_state.wifi_route[0] != 0;
 	}
 	return 0;
 }
 
 int chack_net_state(ip_addr_t use_ip_type)
 {
-	char Cmd[100]={0};
-	if		(use_ip_type == ETH_ROUTE)  sprintf( Cmd,"ping -I eth0 -w 1 %s > /dev/null", kvm_sys_state.eth_route);
-	else if	(use_ip_type == WiFi_ROUTE) sprintf( Cmd,"ping -I wlan0 -w 1 %s > /dev/null", kvm_sys_state.wifi_route);
+	const char* nic;
+	const char* route;
+	if		(use_ip_type == ETH_ROUTE)  { nic = "eth0";  route = (char*)kvm_sys_state.eth_route; }
+	else if	(use_ip_type == WiFi_ROUTE) { nic = "wlan0"; route = (char*)kvm_sys_state.wifi_route; }
 	else return -1;	// 不支持的端口
-	if(system(Cmd) == 0){	// 256：不通； = 0：通
+	if(!is_ip_address(route)) return 0;
+	const char* const argv[] = {"ping", "-I", nic, "-w", "1", route, NULL};
+	if(run_command(argv, PING_TIMEOUT) == 0){	// 0：通
 		return 1;
 	}
 	return 0;
@@ -210,15 +130,8 @@ int kvm_wifi_exist()
 void kvm_update_usb_state()
 {
 	// usb_state, hid_state, rndis_state, udisk_state
-	FILE *fp;
-	int file_size;
-	uint8_t RW_Data[10];		
-	fp = fopen("/sys/class/udc/4340000.usb/state", "r");
-	fseek(fp, 0, SEEK_END);
-	file_size = ftell(fp); 
-	fseek(fp, 0, SEEK_SET);
-	fread(RW_Data, sizeof(char), file_size, fp);
-	fclose(fp);
+	char RW_Data[10];
+	read_text_file("/sys/class/udc/4340000.usb/state", RW_Data, sizeof(RW_Data));
 	if(RW_Data[0] == 'n') kvm_sys_state.usb_state = 0;
 	else if(RW_Data[0] == 'c') kvm_sys_state.usb_state = 1;
 	else kvm_sys_state.usb_state = -1;
@@ -243,34 +156,19 @@ void kvm_update_hdmi_state()
 
 void kvm_update_stream_fps(void)
 {
-	FILE *fp;
-	int file_size;
-	uint8_t RW_Data[10];
+	char RW_Data[10];
 
 	// FPS
-	fp = fopen("/kvmapp/kvm/now_fps", "r");
-    fseek(fp, 0, SEEK_END);
-    file_size = ftell(fp); 
-    fseek(fp, 0, SEEK_SET);
-    fread(RW_Data, sizeof(char), file_size, fp);
-	fclose(fp);
-	RW_Data[file_size] = 0;
-	kvm_sys_state.now_fps = atoi((char*)RW_Data);
+	read_text_file("/kvmapp/kvm/now_fps", RW_Data, sizeof(RW_Data));
+	kvm_sys_state.now_fps = atoi(RW_Data);
 }
 
 void kvm_update_stream_type(void)
 {
-	FILE *fp;
-	int file_size;
-	uint8_t RW_Data[10];
+	char RW_Data[10];
 
 	// type
-	fp = fopen("/kvmapp/kvm/type", "r");
-    fseek(fp, 0, SEEK_END);
-    file_size = ftell(fp); 
-    fseek(fp, 0, SEEK_SET);
-    fread(RW_Data, sizeof(char), file_size, fp);
-	fclose(fp);
+	read_text_file("/kvmapp/kvm/type", RW_Data, sizeof(RW_Data));
 	if(RW_Data[0] == 'm') 		kvm_sys_state.type = KVM_TYPE_MJPG;
 	else if(RW_Data[0] == 'h') 	kvm_sys_state.type = KVM_TYPE_H264;
 	else 						kvm_sys_state.type = KVM_TYPE_none;
@@ -278,20 +176,12 @@ void kvm_update_stream_type(void)
 
 void kvm_update_stream_qlty(void)
 {
-	FILE *fp;
-	int file_size;
-	uint8_t RW_Data[10];
+	char RW_Data[10];
 	uint16_t tmp16;
 
 	// QLTY
-	fp = fopen("/kvmapp/kvm/qlty", "r");
-    fseek(fp, 0, SEEK_END);
-    file_size = ftell(fp); 
-    fseek(fp, 0, SEEK_SET);
-    fread(RW_Data, sizeof(char), file_size, fp);
-	fclose(fp);
-	RW_Data[file_size] = 0;
-	tmp16 = atoi((char*)RW_Data);
+	read_text_file("/kvmapp/kvm/qlty", RW_Data, sizeof(RW_Data));
+	tmp16 = atoi(RW_Data);
 	if(kvm_sys_state.type == KVM_TYPE_MJPG){
 		if(tmp16 < 60) 						 	kvm_sys_state.qlty = 1;
 		else if(tmp16 >= 60 && tmp16 < 75) 	 	kvm_sys_state.qlty = 2;

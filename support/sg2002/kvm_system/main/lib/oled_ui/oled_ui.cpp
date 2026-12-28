@@ -1,4 +1,5 @@
 #include "oled_ui.h"
+#include "system_io.h"
 
 using namespace maix;
 using namespace maix::sys;
@@ -173,11 +174,9 @@ uint8_t ip_changed(ip_addr_t ip_type)
 	} else if(ip_type == WiFi_IP){
 		kvm_sys_ip = kvm_sys_state.wifi_addr;
 		kvm_oled_ip = kvm_oled_state.wifi_addr;
-	} else ret = 0;
-	for (int i = 0; i < 16; i++){
-		if(kvm_sys_ip[i] == 0) ret = 0;
-		if(kvm_sys_ip[i] != kvm_oled_ip[i]) ret = 1;
-	}
+	} else return 0;
+	// Bytes after the terminator are not part of the address
+	ret = strcmp((char*)kvm_sys_ip, (char*)kvm_oled_ip) != 0;
 	if(ret == 1){
 		memcpy(kvm_oled_ip, kvm_sys_ip, 16);
 	}
@@ -201,7 +200,7 @@ uint8_t kvm_state_is_changed()
 void kvm_eth_state_disp(ip_addr_t _ip_type, uint8_t first_disp)
 {
 	static ip_addr_t _ip_type_old = NULL_IP;
-	uint8_t temp;
+	uint8_t temp = 0;
 	// printf("[kvmd]eth_state = %d\n", kvm_sys_state.eth_state);
 	if(	(kvm_oled_state.eth_state != kvm_sys_state.eth_state) || 
 		(_ip_type_old != _ip_type) || 
@@ -473,21 +472,9 @@ void oled_auto_sleep(void)
 {
 	uint16_t tmp16;
 	uint8_t sleep_close_signal = 0;
-	FILE *fp;
-	int file_size;
-	char RW_Data[10] = {0};
+	char RW_Data[10];
 	if(access("/etc/kvm/oled_sleep", F_OK) == 0){
-        fp = fopen("/etc/kvm/oled_sleep", "r");
-		fseek(fp, 0, SEEK_END);
-		file_size = ftell(fp); 
-		fseek(fp, 0, SEEK_SET);
-		if(file_size >= (int)sizeof(RW_Data)){
-			file_size = sizeof(RW_Data) - 1;
-		}
-        fread(RW_Data, sizeof(char), file_size, fp);
-		RW_Data[file_size] = '\0';
-        fclose(fp);
-		if(file_size != 0){
+		if(read_text_file("/etc/kvm/oled_sleep", RW_Data, sizeof(RW_Data)) != 0){
 			tmp16 = atoi(RW_Data);
 		} else {
 			tmp16 = OLED_SLEEP_DELAY_DEFAULT;
