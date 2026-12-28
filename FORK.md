@@ -448,6 +448,10 @@ Entry template:
   - The base system is cached per SDK commit. Upstream's other caches (ccache,
     buildroot downloads, apt) are left out. The step that builds it does not see
     the `VERSION` of the image, which would otherwise end up in the cached copy.
+  - A manual run can build the base system on a self-hosted runner, in an Ubuntu
+    chroot made by `scripts/ci/base-system.sh`. The other jobs, and everything
+    on pull requests, stay on GitHub's runners. The chroot is kept between
+    builds and holds a compiler cache.
   - `scripts/verify-image.sh` checks the finished image. Beyond upstream's
     checks, it requires that PicoClaw is absent and that the server can be
     loaded: Ubuntu's `riscv64-linux-gnu-strip` damages it and reports success,
@@ -456,7 +460,8 @@ Entry template:
     that a pull request's package build and image build do not cancel each
     other.
 - **Touches:**
-  - Added: `.github/workflows/full-image.yml`, `scripts/verify-image.sh`.
+  - Added: `.github/workflows/full-image.yml`, `scripts/verify-image.sh`,
+    `scripts/ci/base-system.sh`.
   - Edited: `.github/workflows/package.yml` (the concurrency group),
     `scripts/README.md`.
 - **Left as is:** what the SDK puts in the base system, including its bundled

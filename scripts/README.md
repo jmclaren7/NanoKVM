@@ -11,6 +11,7 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `verify-release-assets.sh` | Checks the three GitHub Release assets before publishing or promotion. |
 | `verify-release-tag.sh` | Requires an annotated numeric tag whose commit is on `main`. |
 | `verify-image.sh` | Checks the contents of a finished SD card image. |
+| `ci/base-system.sh` | Builds the base system of the SD card image from Sipeed's SDK, optionally in an Ubuntu chroot. |
 
 ## What the updater expects
 
@@ -88,7 +89,8 @@ The package updates a device that already runs NanoKVM. For a blank SD card, run
 the **NanoKVM Full Image** workflow. It builds the same package, merges it into a
 base system built from Sipeed's SDK, and uploads
 `<date>_NanoKVM_<version>.img.xz` as an Actions artifact. Building the
-base system takes 1.5 to 2 hours; later runs reuse it from the cache.
+base system takes 1.5 to 2 hours; later runs reuse it from the cache. To build it
+on a self-hosted runner instead, choose `self-hosted` as the runner.
 
 ## Where each file in the package comes from
 
