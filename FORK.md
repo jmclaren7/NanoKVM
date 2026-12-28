@@ -722,6 +722,36 @@ Entry template:
 - **Verify:** `scripts/ci/go-test.sh -race ./service/stream/mjpeg/` passes, and `grep -n gin
   server/service/stream/mjpeg/streamer.go` finds nothing.
 
+### F-017 — Login limits, and password checks outside the account lock
+
+- **Issue:** #15
+- **Status:** done. Not yet tried on a device.
+- **Why:** goal 2. Password guessing was not limited by default, and every login attempt held the lock that all session checks
+  need, so anyone could stall the UI for logged-in users.
+- **What:**
+  - The lockout per address is on by default: 5 failures, 300 seconds. `0` in `server.yaml` means the default, because earlier
+    releases wrote it into every file. A negative value turns the limits off.
+  - An account has its own counter with a growing delay of at most 30 seconds.
+  - A browser that has logged in before is counted separately, through a cookie signed with the stored password hash.
+  - An attempt is counted before its password is checked. Both tables are bounded and drop the oldest record.
+  - bcrypt runs one at a time and never with the account store locked. Every refused login runs exactly one.
+- **Touches:**
+  - Deleted: `server/service/auth/brute_force.go`.
+  - Added: `server/service/auth/login_throttle.go`, `server/service/auth/known_client.go`, `server/authn/password.go`,
+    `server/authn/first_read.go`, `server/config/security.go`, and their tests.
+  - Edited: `server/authn/store.go` (`Authenticate` and `passwordMatches` moved to `password.go`; `loadLocked` became
+    `readLocked` and no longer hashes), `server/service/auth/login.go` (`Login`, `loginFailed`),
+    `server/service/auth/password.go` (one block), `server/proto/auth.go` (one type), `server/config/default.go`,
+    `web/src/pages/auth/login/index.tsx`, `server/README.md`, `server/README_ZH.md`.
+- **Carrying it forward:**
+  - If upstream changes `brute_force.go`, keep it deleted and check whether `login_throttle.go` needs the same fix.
+  - If upstream changes `Authenticate`, apply the change in `password.go`. New code must hash with `hashPassword`, before it
+    takes the store lock.
+  - If upstream changes how `loadLocked` reads the file, apply it in `readLocked`. A branch that needs a hash returns
+    `hashingNeeded` instead of computing it.
+- **Verify:** `scripts/ci/go-test.sh -race ./authn ./service/auth ./config` passes, and `grep -rn "bcrypt\.\(Generate\|Compare\)" server
+  --include=*.go` finds, outside tests, only the two variables in `server/authn/password.go`.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

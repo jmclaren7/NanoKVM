@@ -9,6 +9,10 @@
 * The download status shows the file name instead of the full URL, which could contain a password or a signature
 * An image download no longer follows a redirect from HTTPS to HTTP
 * Fixed the MJPEG stream writing screen frames into a response that had already ended, and one viewer that stops reading freezing the stream for everyone. A viewer that takes no data for 10 seconds is now disconnected
+* Password guessing is limited by default. After 5 failed logins in a row, an address has to wait 5 minutes. An account that is
+  attacked from many addresses accepts one attempt at a time, with up to 30 seconds in between. A browser that has logged in
+  before is not affected by failed logins of others.
+* Login attempts no longer slow down session checks of users who are logged in, and no longer reveal which usernames exist.
 
 ### Changed
 
@@ -38,6 +42,10 @@
   ```
 * In the API, `file` in the answers of `/api/download/image` and `/api/download/image/status` is now the file name, not the URL
 * Image downloads ignore the `HTTP_PROXY` and `HTTPS_PROXY` environment variables. The device does not set them itself
+* The login limit also applies to devices that have `loginLockoutDuration: 0` in `/etc/kvm/server.yaml`, because earlier releases
+  wrote that value by default. To turn the limits off, set it to `-1` and restart the server.
+* A program that logs in through the API can now receive code `-5` with `data.retryAfter` (seconds), also when it sends more than
+  5 logins at the same time.
 
 ## 2.5.4 (2026-11-10)
 
