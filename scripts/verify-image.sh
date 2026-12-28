@@ -72,6 +72,12 @@ ssh_is_off() {
         cmp "$ROOT/etc/init.d/S50sshd" "$ROOT/kvmapp/system/init.d/S50sshd"
 }
 
+usb_link_is_blocked() {
+    [ ! -e "$ROOT/etc/kvm/usb_access" ] &&
+        [ -x "$ROOT/kvmapp/system/usb-firewall.sh" ] &&
+        cmp "$ROOT/etc/init.d/S03usbdev" "$ROOT/kvmapp/system/init.d/S03usbdev"
+}
+
 no_root_password() {
     "${SUDO[@]}" grep -q '^root:\*:' "$ROOT/etc/shadow"
 }
@@ -160,6 +166,7 @@ check "first boot: new image marker"       test -e "$ROOT/kvmapp/kvm_new_img"
 check "DNS servers come from DHCP"         dns_from_dhcp
 check "SSH is off until enabled"           ssh_is_off
 check "root has no password"               no_root_password
+check "USB network link is blocked"        usb_link_is_blocked
 check "PicoClaw is absent"                 no_picoclaw
 
 if [ "$FAILED" -ne 0 ]; then

@@ -43,6 +43,9 @@
 * SSH is off on a new installation until you switch it on in Settings > Device
 * SSH cannot be switched on while root still has the default password. Change the password of the device owner account first: root gets the same one
 * The SD card image no longer has a root password. It is set when you change the web password
+* The computer that NanoKVM controls can no longer open the web UI, SSH or any other port of NanoKVM over the virtual USB network. An administrator can allow it in Settings > Device
+* The virtual disk serves only the data partition or an image file in `/data`
+* Programs on the data partition (`/data`), which the controlled computer can write, cannot be run on NanoKVM. After an update this applies from the next restart of the device
 
 ### Changed
 
@@ -116,6 +119,10 @@
 * An update leaves SSH as it was: on if it was on, off if it was off
 * If you changed your web password with a version older than 2.1.4 and never since, root may still have the default password. The settings page tells you
 * On a newly flashed device, no password works on the serial console until you have changed the web password
+* The update blocks access over the virtual USB network at once. If you open NanoKVM from the computer it controls over USB, use its Ethernet or Wi-Fi address and allow it in Settings > Device. If USB is the only network connected during the update, access stays allowed
+* A new installation has to be set up over Ethernet or Wi-Fi
+* If you wrote a path into `/boot/usb.disk0` yourself, the file has to be in `/data`
+* If you run your own programs from `/data`, move them, for example to `/root`
 
 ## 2.5.4 (2026-11-10)
 

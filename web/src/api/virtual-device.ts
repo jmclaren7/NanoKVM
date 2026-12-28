@@ -13,3 +13,8 @@ export function updateVirtualDevice(device: string) {
 
   return http.post('/api/vm/device/virtual', data);
 }
+
+// allow the remote host to open the web UI and SSH over the virtual network
+export function setUSBAccess(allow: boolean) {
+  return http.post('/api/vm/device/virtual/access', { allow });
+}

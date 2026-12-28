@@ -12,8 +12,8 @@ const imageUpdatedEvent = 'nanokvm:image-updated';
 
 export const VirtualDevices = () => {
   const { t } = useTranslation();
-  const { message } = App.useApp();
-  const { hasPermission } = useAuth();
+  const { message, modal } = App.useApp();
+  const { account, hasPermission } = useAuth();
   // Both switches are device settings. The medium state behind the disk hint,
   // and the transfer a disk change can interrupt, belong to the media library.
   const canReadMedia = hasPermission('library.read');
@@ -22,9 +22,10 @@ export const VirtualDevices = () => {
   const [isHidOnlyMode, setIsHidOnlyMode] = useState(false);
   const [isDiskEnabled, setIsDiskEnabled] = useState(false);
   const [isNetworkEnabled, setIsNetworkEnabled] = useState(false);
+  const [isUSBAccessAllowed, setIsUSBAccessAllowed] = useState(false);
   const [isImageMounted, setIsImageMounted] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [loading, setLoading] = useState<'' | 'disk' | 'network'>('');
+  const [loading, setLoading] = useState<'' | 'disk' | 'network' | 'access'>('');
 
   useEffect(() => {
     getHidOnlyMode();
@@ -59,6 +60,7 @@ export const VirtualDevices = () => {
 
       setIsDiskEnabled(rsp.data.disk);
       setIsNetworkEnabled(rsp.data.network);
+      setIsUSBAccessAllowed(rsp.data.networkAccess);
     } catch (err) {
       console.log(err);
     }
@@ -105,6 +107,41 @@ export const VirtualDevices = () => {
     } finally {
       setLoading('');
     }
+  }
+
+  async function updateUSBAccess(allow: boolean) {
+    if (loading) return;
+    setLoading('access');
+
+    try {
+      const rsp = await api.setUSBAccess(allow);
+      if (rsp.code !== 0) {
+        message.error(rsp.msg || t('settings.device.updateFailed'));
+        return;
+      }
+
+      setIsUSBAccessAllowed(allow);
+    } catch (err) {
+      console.log(err);
+      message.error(t('settings.device.updateFailed'));
+    } finally {
+      setLoading('');
+    }
+  }
+
+  function toggleUSBAccess(allow: boolean) {
+    if (!allow) {
+      updateUSBAccess(false);
+      return;
+    }
+
+    modal.confirm({
+      title: t('settings.device.attention'),
+      content: t('settings.device.usbAccessConfirm'),
+      okText: t('settings.device.okBtn'),
+      cancelText: t('settings.device.cancelBtn'),
+      onOk: () => updateUSBAccess(true)
+    });
   }
 
   // enabling the disk takes /data away from the mounted image and from the
@@ -210,6 +247,21 @@ export const VirtualDevices = () => {
           checked={isNetworkEnabled}
           loading={loading === 'network'}
           onChange={() => update('network')}
+        />
+      </div>
+
+      {/* Access over Virtual Network: only an administrator decides who can reach the device */}
+      <div className="flex items-center justify-between space-x-10">
+        <div className="flex flex-col space-y-1">
+          <span>{t('settings.device.usbAccess')}</span>
+          <span className="text-xs text-neutral-500">{t('settings.device.usbAccessDesc')}</span>
+        </div>
+
+        <Switch
+          checked={isUSBAccessAllowed}
+          loading={loading === 'access'}
+          disabled={account.role !== 'admin'}
+          onChange={toggleUSBAccess}
         />
       </div>
     </>
