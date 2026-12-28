@@ -29,8 +29,7 @@ func (s *Service) Login(c *gin.Context) {
 	var req proto.LoginReq
 	var rsp proto.Response
 
-	conf := config.GetInstance()
-	if conf.Authentication == "disable" {
+	if !middleware.LoginRequired(c.Request) {
 		rsp.OkRsp(c)
 		return
 	}
@@ -76,6 +75,14 @@ func (s *Service) Login(c *gin.Context) {
 	}
 
 	attempt.succeed()
+	// With authentication disabled, a login is asked for only under a name the
+	// device does not know. That may be a web page that pointed its own domain
+	// here, so the default password must not be enough.
+	if user.MustChangePassword && config.GetInstance().Authentication == "disable" {
+		log.Warnf("refused a login with the default password under the unknown name %q", c.Request.Host)
+		rsp.ErrRsp(c, -6, "default password refused under this address")
+		return
+	}
 	token, err := middleware.GenerateJWT(user.Username, user.TokenVersion)
 	if err != nil {
 		time.Sleep(time.Second)
@@ -107,8 +114,7 @@ func loginThrottled(c *gin.Context, wait time.Duration) {
 func (s *Service) Logout(c *gin.Context) {
 	var rsp proto.Response
 	principal, ok := middleware.CurrentPrincipal(c)
-	conf := config.GetInstance()
-	if ok && conf.Authentication != "disable" {
+	if ok && middleware.LoginRequired(c.Request) {
 		if _, err := authn.DefaultStore.Revoke(principal.Username); err != nil {
 			rsp.ErrRsp(c, -1, "failed to revoke session")
 			return

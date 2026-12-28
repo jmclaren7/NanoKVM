@@ -59,6 +59,8 @@ type Turn struct {
 type Security struct {
 	LoginLockoutDuration int `yaml:"loginLockoutDuration"`
 	LoginMaxFailures     int `yaml:"loginMaxFailures"`
+
+	AllowedHosts []string `yaml:"allowedHosts"`
 }
 
 type Hardware struct {

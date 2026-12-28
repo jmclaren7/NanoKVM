@@ -191,8 +191,7 @@ func CurrentPrincipal(c *gin.Context) (Principal, bool) {
 }
 
 func authenticate(c *gin.Context) (Principal, *Token, bool) {
-	conf := config.GetInstance()
-	if conf.Authentication == "disable" {
+	if !LoginRequired(c.Request) {
 		return Principal{Username: "admin", Role: authn.RoleAdmin, Permissions: authn.PermissionIDs()}, nil, true
 	}
 

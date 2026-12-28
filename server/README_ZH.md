@@ -50,6 +50,7 @@ jwt:
 security:
    loginLockoutDuration: 300        # 达到失败上限后，拒绝该地址登录的持续时间（单位：秒）。同一 IPv6 /64 网段视为一个地址。旧版本会在此文件中写入 `0`，因此 `0` 表示使用默认值 `300`。设为负数则关闭按地址和按账户的限制
    loginMaxFailures: 5              # 单个地址允许连续登录失败的最大次数。所有地址对同一账户的失败次数合计达到该值的两倍后，该账户每次只接受一次尝试，且间隔逐渐增加，最长 30 秒。默认为 `5`
+   allowedHosts: []                 # 仅在 `authentication: disable` 时使用：除 IP 地址、`localhost`、主机名和 Tailscale 名称外，允许免登录访问设备的域名，例如 `[kvm.example.com]`。通过其他域名访问时仍需登录。默认为空
 
 
 # WebRTC 内网穿透
