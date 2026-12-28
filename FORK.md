@@ -476,6 +476,44 @@ Entry template:
 - **Verify:** a run of the workflow is green and its artifact holds an
   `.img.xz`; flashed to a card, the device boots and reports the version.
 
+### F-009 — Pinned and verified Tailscale download
+
+- **Issue:** #21
+- **Status:** done. Not yet tried on a device.
+- **Why:** the installer ran a download as root that only TLS vouched for, and
+  unpacked it with a helper that followed links and did not confine paths.
+- **What:**
+  - The installer downloads one Tailscale version. Its version, archive size and
+    SHA-256 are in `release.go`, and nothing is unpacked before they match.
+  - A strict extractor writes only `tailscale` and `tailscaled`. It refuses an
+    archive with links, devices, paths outside the archive's own directory,
+    duplicates, or more than 96 MiB unpacked.
+  - The install checks free space first (133 MiB), has a time limit (20 minutes,
+    or 1 minute without data), runs one at a time and removes what an interrupted
+    one left.
+  - The settings page waits 25 minutes for the install instead of 1.
+  - An installed Tailscale is left alone, whatever its version.
+- **Touches:**
+  - Added, in `server/service/extensions/tailscale/`: `release.go`,
+    `archive.go`, `archive_test.go`, `install_test.go`.
+  - Edited: `install.go` (mostly rewritten) and `service.go` (the `Install`
+    handler) in the same directory; `web/src/api/extensions/tailscale.ts`.
+  - Deleted: `server/utils/untar.go`, `server/utils/unzip.go`.
+- **Left as is:**
+  - The settings page and `S98tailscaled` link to Tailscale's latest archive in
+    their instructions for a manual install.
+  - The base system brings Tailscale 1.80.2, which counts as installed. It stays
+    until someone uninstalls it and installs again; there is no update button.
+- **Carrying it forward:**
+  - Tailscale's security fixes reach new installs only when the pin moves. Look
+    at it before each release. `release.go` says how to move it.
+  - When upstream changes `install.go`, keep the fork's version and take over
+    only what is not about downloading or unpacking.
+  - If upstream starts using `UnTarGz` or `Unzip` elsewhere, give that caller an
+    extractor with the same checks instead of restoring the files.
+- **Verify:** `scripts/ci/go-test.sh ./service/extensions/...` passes, and
+  `grep -rn "tailscale_latest\|UnTarGz" server` finds nothing.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

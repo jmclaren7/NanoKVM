@@ -36,12 +36,13 @@ func NewService() *Service {
 func (s *Service) Install(c *gin.Context) {
 	var rsp proto.Response
 
-	if !isInstalled() {
-		if err := install(); err != nil {
-			rsp.ErrRsp(c, -1, "install failed")
-			return
-		}
+	installed, err := defaultInstaller.installIfMissing(c.Request.Context())
+	if err != nil {
+		rsp.ErrRsp(c, -1, "install failed")
+		return
+	}
 
+	if installed {
 		_ = NewCli().Start()
 	}
 
