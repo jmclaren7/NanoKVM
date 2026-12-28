@@ -237,9 +237,9 @@ func (h *Hid) openKeyboardLedReaderNoLock() error {
 	// Keep this descriptor blocking. The LED reader waits for either an output
 	// report or a lifecycle notification, so an idle host does not cause a
 	// periodic EAGAIN retry loop.
-	file, err := os.OpenFile(HID0, os.O_RDONLY, 0o666)
+	file, err := os.OpenFile(keyboardLedReaderPath, os.O_RDONLY, 0o666)
 	if err != nil {
-		return fmt.Errorf("%s: %w", HID0, err)
+		return fmt.Errorf("%s: %w", keyboardLedReaderPath, err)
 	}
 
 	h.g0Reader = file
