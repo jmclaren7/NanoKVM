@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sync"
@@ -12,9 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"NanoKVM-Server/utils"
-
-	"github.com/mervick/aes-everywhere/go/aes256"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -34,10 +30,6 @@ func onHash(t *testing.T, hook func()) {
 		compareHash = bcrypt.CompareHashAndPassword
 		generateHash = bcrypt.GenerateFromPassword
 	})
-}
-
-func encryptedPassword(password string) string {
-	return url.QueryEscape(aes256.Encrypt(password, utils.SecretKey))
 }
 
 func writeSingleUserFile(t *testing.T, path, username, password string) {
@@ -62,7 +54,7 @@ func TestPasswordsAreHashedWithTheStoreUnlocked(t *testing.T) {
 			writeSingleUserFile(t, path, "admin", string(bcryptHash))
 		},
 		"single user, encrypted": func(t *testing.T, path string) {
-			writeSingleUserFile(t, path, "admin", encryptedPassword("admin"))
+			writeSingleUserFile(t, path, "admin", encryptedPassword(t, "admin"))
 		},
 	}
 	actions := map[string]func(s *Store) error{
@@ -90,6 +82,9 @@ func TestPasswordsAreHashedWithTheStoreUnlocked(t *testing.T) {
 					}
 					store.mutex.Unlock()
 				})
+				if err := store.ConvertLegacyPasswords(); err != nil {
+					t.Fatal(err)
+				}
 				if err := action(store); err != nil {
 					t.Fatal(err)
 				}
@@ -155,7 +150,7 @@ func TestSessionChecksRunDuringAPasswordCheck(t *testing.T) {
 
 func TestConcurrentLoginsHashOneAtATime(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "pwd")
-	writeSingleUserFile(t, path, "owner", encryptedPassword("legacy-password"))
+	writeSingleUserFile(t, path, "owner", encryptedPassword(t, "legacy-password"))
 	store := NewStore(path)
 
 	var running, overlaps atomic.Int32
@@ -166,6 +161,10 @@ func TestConcurrentLoginsHashOneAtATime(t *testing.T) {
 		time.Sleep(time.Millisecond)
 		running.Add(-1)
 	})
+
+	if err := store.ConvertLegacyPasswords(); err != nil {
+		t.Fatal(err)
+	}
 
 	var workers sync.WaitGroup
 	results := make(chan error, 40)
@@ -225,15 +224,18 @@ func TestLoginUsesTheAccountAsItIsAfterTheCheck(t *testing.T) {
 		"logged out": {func(s *Store) error { _, err := s.Revoke("alice"); return err }, true},
 	}
 	for name, test := range tests {
-		for _, stored := range []string{"hashed", "encrypted"} {
+		for _, stored := range []string{"hashed", "converted"} {
 			t.Run(name+"/"+stored, func(t *testing.T) {
 				onHash(t, func() {})
 				store := NewStore(filepath.Join(t.TempDir(), "pwd"))
 				if err := store.Create("alice", "old-password", RoleUser); err != nil {
 					t.Fatal(err)
 				}
-				if stored == "encrypted" {
-					storePassword(t, store, "alice", encryptedPassword("old-password"))
+				if stored == "converted" {
+					storePassword(t, store, "alice", encryptedPassword(t, "old-password"))
+					if err := store.ConvertLegacyPasswords(); err != nil {
+						t.Fatal(err)
+					}
 				}
 
 				changed := false
@@ -278,13 +280,14 @@ func TestEveryFailedLoginHashesOnce(t *testing.T) {
 	if _, _, err := store.Update("admin", "disabled", UserPatch{Enabled: &disabled}); err != nil {
 		t.Fatal(err)
 	}
-	storePassword(t, store, "encrypted", encryptedPassword("right-password"))
+	storePassword(t, store, "encrypted", encryptedPassword(t, "right-password"))
 
 	for _, login := range []struct{ username, password string }{
 		{"alice", "wrong-password"},
 		{"disabled", "wrong-password"},
 		{"disabled", "right-password"},
 		{"encrypted", "wrong-password"},
+		{"encrypted", "right-password"}, // converted at the next start
 		{"nobody", "wrong-password"},
 		{"", "wrong-password"},
 	} {

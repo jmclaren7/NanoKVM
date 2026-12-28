@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"syscall"
 
+	"NanoKVM-Server/authn"
 	"NanoKVM-Server/certificate"
 	"NanoKVM-Server/common"
 	"NanoKVM-Server/config"
@@ -40,6 +41,11 @@ func main() {
 func initialize() {
 	logger.Init()
 	restrictSecretFiles(secretFiles(config.GetInstance()))
+
+	// before the first login, which only knows hashes
+	if err := authn.DefaultStore.ConvertLegacyPasswords(); err != nil {
+		log.Printf("failed to convert stored passwords: %s", err)
+	}
 
 	// apply the saved memory limit
 	utils.InitGoMemLimit()

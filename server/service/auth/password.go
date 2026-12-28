@@ -9,7 +9,6 @@ import (
 	"NanoKVM-Server/authn"
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/proto"
-	"NanoKVM-Server/utils"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -42,12 +41,15 @@ func (s *Service) ChangePassword(c *gin.Context) {
 			username = owner
 		}
 	}
-	currentPassword, err := utils.DecodeDecrypt(req.CurrentPassword)
-	if err != nil || currentPassword == "" {
+	if req.CurrentPassword == "" {
 		rsp.ErrRsp(c, -3, "current password is required")
 		return
 	}
-	if _, authenticated, authErr := authn.DefaultStore.Authenticate(username, currentPassword); authErr != nil {
+	if fromOutdatedClient(req.CurrentPassword) || fromOutdatedClient(req.Password) {
+		rsp.ErrRsp(c, codeOutdatedClient, errOutdatedClient.Error())
+		return
+	}
+	if _, authenticated, authErr := authn.DefaultStore.Authenticate(username, req.CurrentPassword); authErr != nil {
 		rsp.ErrRsp(c, -4, "authentication unavailable")
 		return
 	} else if !authenticated {
@@ -87,12 +89,8 @@ func (s *Service) IsPasswordUpdated(c *gin.Context) {
 	rsp.OkRspWithData(c, &proto.IsPasswordUpdatedRsp{IsUpdated: !user.MustChangePassword})
 }
 
-func changeUserPassword(username, encryptedPassword string) error {
-	password, err := utils.DecodeDecrypt(encryptedPassword)
-	if err != nil || password == "" {
-		return errInvalidPassword
-	}
-	if err = authn.ValidatePassword(password); err != nil {
+func changeUserPassword(username, password string) error {
+	if err := checkNewPassword(password); err != nil {
 		return err
 	}
 	user, err := authn.DefaultStore.Get(username)

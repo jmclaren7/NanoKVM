@@ -64,16 +64,16 @@ func TestDefaultAccountGetsThroughThePasswordStep(t *testing.T) {
 
 	// The default password itself is not accepted as the new one.
 	recorder = requestJSONRecorder(router, http.MethodPost, "/api/auth/password", map[string]any{
-		"currentPassword": encryptForRequest("admin"),
-		"password":        encryptForRequest("admin"),
+		"currentPassword": "admin",
+		"password":        "admin",
 	}, cookie)
 	if code := responseData(t, recorder.Body.Bytes(), nil); code == 0 {
 		t.Fatal("the default password was accepted as the new password")
 	}
 
 	recorder = requestJSONRecorder(router, http.MethodPost, "/api/auth/password", map[string]any{
-		"currentPassword": encryptForRequest("admin"),
-		"password":        encryptForRequest("new-password"),
+		"currentPassword": "admin",
+		"password":        "new-password",
 	}, cookie)
 	if code := responseData(t, recorder.Body.Bytes(), nil); recorder.Code != http.StatusOK || code != 0 {
 		t.Fatalf("change password: status %d body %s", recorder.Code, recorder.Body)
@@ -114,18 +114,22 @@ func TestDefaultAccountCanLogOutWithoutChangingThePassword(t *testing.T) {
 // step; any other one keeps full access.
 func TestLegacyAccountMustChangeOnlyTheDefaultPassword(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+	const (
+		encryptedAdmin = "U2FsdGVkX191QUhYtr2wziGUIwj2mV3qSVyv7zgjks4%3D"
+		encryptedShort = "U2FsdGVkX18fFmtKW8vQ40Bw4AHQFBTPhQXQvcyPW8o%3D"
+	)
 	for _, test := range []struct {
-		username, password string
-		wantUsers          int
+		username, password, stored string
+		wantUsers                  int
 	}{
-		{"admin", "admin", http.StatusForbidden},
-		{"owner", "admin", http.StatusForbidden},
-		{"admin", "short", http.StatusOK},
+		{"admin", "admin", encryptedAdmin, http.StatusForbidden},
+		{"owner", "admin", encryptedAdmin, http.StatusForbidden},
+		{"admin", "short", encryptedShort, http.StatusOK},
 	} {
 		path := filepath.Join(t.TempDir(), "pwd")
 		legacy, err := json.Marshal(map[string]string{
 			"username": test.username,
-			"password": encryptForRequest(test.password),
+			"password": test.stored,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -134,6 +138,9 @@ func TestLegacyAccountMustChangeOnlyTheDefaultPassword(t *testing.T) {
 			t.Fatal(err)
 		}
 		restore := useTestStore(authn.NewStore(path))
+		if err = authn.DefaultStore.ConvertLegacyPasswords(); err != nil {
+			t.Fatal(err)
+		}
 		router := passwordStepRouter()
 		cookie := loginCookie(t, router, test.username, test.password)
 		if code := requestJSON(router, http.MethodGet, "/api/auth/users", nil, cookie); code != test.wantUsers {
