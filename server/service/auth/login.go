@@ -1,6 +1,9 @@
 package auth
 
 import (
+	"errors"
+	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -15,6 +18,13 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
+var (
+	// How long a login waits for the passwords ahead of it to be checked.
+	loginQueueTimeout = 5 * time.Second
+
+	failedLoginDelay = 2 * time.Second
+)
+
 func (s *Service) Login(c *gin.Context) {
 	var req proto.LoginReq
 	var rsp proto.Response
@@ -25,23 +35,35 @@ func (s *Service) Login(c *gin.Context) {
 		return
 	}
 
-	clientIP := GetClientIP(c)
-	if locked, code, msg := CheckLoginAttempt(clientIP); locked {
-		time.Sleep(3 * time.Second)
-		rsp.ErrRsp(c, code, msg)
-		return
-	}
 	if err := proto.ParseFormRequest(c, &req); err != nil {
 		time.Sleep(3 * time.Second)
 		rsp.ErrRsp(c, -1, "invalid parameters")
 		return
 	}
-	password, err := utils.DecodeDecrypt(req.Password)
-	if err != nil || password == "" {
-		s.loginFailed(c, clientIP, &rsp)
+	password, passwordErr := utils.DecodeDecrypt(req.Password)
+
+	// A known client has its own limit and is not turned away while others keep
+	// the device busy.
+	source, account, maxWait := loginSource(c.RemoteIP()), loginAccount(req.Username), loginQueueTimeout
+	if client, known := knownClient(c, req.Username); known {
+		source, account, maxWait = client, "", 0
+	}
+	attempt, wait := logins.begin(source, account, currentLoginLimits())
+	if attempt == nil {
+		loginThrottled(c, wait)
 		return
 	}
-	user, ok, err := authn.DefaultStore.Authenticate(req.Username, password)
+	defer attempt.cancel()
+
+	if passwordErr != nil || password == "" {
+		s.loginFailed(c, attempt, &rsp)
+		return
+	}
+	user, ok, err := authn.DefaultStore.AuthenticateQueued(c.Request.Context(), maxWait, req.Username, password)
+	if errors.Is(err, authn.ErrBusy) {
+		loginThrottled(c, loginQueueTimeout)
+		return
+	}
 	if err != nil {
 		log.Errorf("load account during login: %s", err)
 		time.Sleep(2 * time.Second)
@@ -49,11 +71,11 @@ func (s *Service) Login(c *gin.Context) {
 		return
 	}
 	if !ok {
-		s.loginFailed(c, clientIP, &rsp)
+		s.loginFailed(c, attempt, &rsp)
 		return
 	}
 
-	ClearLoginAttempt(clientIP)
+	attempt.succeed()
 	token, err := middleware.GenerateJWT(user.Username, user.TokenVersion)
 	if err != nil {
 		time.Sleep(time.Second)
@@ -61,17 +83,25 @@ func (s *Service) Login(c *gin.Context) {
 		return
 	}
 	setSessionCookie(c, token)
+	setKnownClientCookie(c, user)
 	rsp.OkRsp(c)
 	log.Infof("user logged in: %s", user.Username)
 }
 
-func (s *Service) loginFailed(c *gin.Context, clientIP string, rsp *proto.Response) {
-	time.Sleep(2 * time.Second)
-	if locked, code, msg := RecordLoginFailure(clientIP); locked {
-		rsp.ErrRsp(c, code, msg)
-		return
-	}
+func (s *Service) loginFailed(c *gin.Context, attempt *loginAttempt, rsp *proto.Response) {
+	attempt.fail()
+	time.Sleep(failedLoginDelay)
 	rsp.ErrRsp(c, -2, "invalid username or password")
+}
+
+// loginThrottled refuses an attempt whose password was not checked.
+func loginThrottled(c *gin.Context, wait time.Duration) {
+	seconds := int(math.Ceil(wait.Seconds()))
+	c.JSON(http.StatusOK, &proto.Response{
+		Code: -5,
+		Msg:  fmt.Sprintf("too many login attempts, please try again in %d seconds", seconds),
+		Data: &proto.LoginThrottledRsp{RetryAfter: seconds},
+	})
 }
 
 func (s *Service) Logout(c *gin.Context) {

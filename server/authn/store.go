@@ -10,10 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"sync"
-
-	"NanoKVM-Server/utils"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
 const (
@@ -71,6 +67,10 @@ type database struct {
 	Users          []User `json:"users"`
 	LegacyUsername string `json:"username,omitempty"`
 	LegacyPassword string `json:"password,omitempty"`
+
+	// unsaved is set when the accounts were not read in this form from the
+	// file, so that the next reader sees other token versions.
+	unsaved bool
 }
 
 type legacyAccount struct {
@@ -81,6 +81,7 @@ type legacyAccount struct {
 type Store struct {
 	path  string
 	mutex sync.RWMutex
+	first firstRead
 }
 
 var DefaultStore = NewStore(AccountFile)
@@ -145,50 +146,6 @@ func (s *Store) Get(username string) (*User, error) {
 	return findUser(db.Users, username)
 }
 
-func (s *Store) Authenticate(username, password string) (*User, bool, error) {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-
-	db, err := s.loadLocked(true)
-	if err != nil {
-		return nil, false, err
-	}
-	user, err := findUser(db.Users, username)
-	if err != nil || !user.Enabled {
-		return nil, false, nil
-	}
-
-	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) == nil {
-		return user, true, nil
-	}
-
-	// Older releases stored a reversibly encrypted password. Upgrade it after
-	// the first successful login so the compatibility path is not permanent.
-	legacyPassword, decodeErr := utils.DecodeDecrypt(user.PasswordHash)
-	if decodeErr != nil || legacyPassword != password {
-		return nil, false, nil
-	}
-
-	hash, hashErr := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if hashErr != nil {
-		return nil, false, hashErr
-	}
-	for index := range db.Users {
-		if db.Users[index].Username == username {
-			db.Users[index].PasswordHash = string(hash)
-			if db.Users[index].TokenVersion == 0 {
-				db.Users[index].TokenVersion = 1
-			}
-			user = cloneUser(&db.Users[index])
-			break
-		}
-	}
-	if err = s.saveLocked(db); err != nil {
-		return nil, false, err
-	}
-	return user, true, nil
-}
-
 func (s *Store) ValidateToken(username string, tokenVersion uint64) (*User, error) {
 	user, err := s.Get(username)
 	if err != nil {
@@ -221,7 +178,7 @@ func (s *Store) Create(username, password string, role Role, permissions ...Perm
 		return err
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := hashPassword(password)
 	if err != nil {
 		return err
 	}
@@ -241,7 +198,7 @@ func (s *Store) Create(username, password string, role Role, permissions ...Perm
 	}
 	db.Users = append(db.Users, User{
 		Username:     username,
-		PasswordHash: string(hash),
+		PasswordHash: hash,
 		Role:         role,
 		Enabled:      true,
 		TokenVersion: tokenVersion,
@@ -376,7 +333,7 @@ func (s *Store) SetPasswordAndRun(username, password string, afterCommit func() 
 	if err := ValidatePassword(password); err != nil {
 		return nil, err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := hashPassword(password)
 	if err != nil {
 		return nil, err
 	}
@@ -393,7 +350,7 @@ func (s *Store) SetPasswordAndRun(username, password string, afterCommit func() 
 	}
 	previous := *db
 	previous.Users = append([]User(nil), db.Users...)
-	db.Users[index].PasswordHash = string(hash)
+	db.Users[index].PasswordHash = hash
 	db.Users[index].MustChangePassword = false
 	db.Users[index].TokenVersion++
 	if err = s.saveLocked(db); err != nil {
@@ -428,10 +385,14 @@ func (s *Store) Revoke(username string) (*User, error) {
 	return cloneUser(&db.Users[index]), nil
 }
 
-func (s *Store) loadLocked(migrate bool) (*database, error) {
+func (s *Store) readLocked(migrate bool) (*database, error) {
 	data, err := os.ReadFile(s.path)
 	if errors.Is(err, os.ErrNotExist) {
-		db, defaultErr := defaultDatabase()
+		hash, ok := s.first.defaultPasswordHash()
+		if !ok {
+			return nil, &hashingNeeded{run: s.first.hashDefaultPassword}
+		}
+		db, defaultErr := defaultDatabase(hash)
 		if defaultErr != nil {
 			return nil, defaultErr
 		}
@@ -441,6 +402,7 @@ func (s *Store) loadLocked(migrate bool) (*database, error) {
 				return nil, saveErr
 			}
 		}
+		db.unsaved = !migrate
 		return db, nil
 	}
 	if err != nil {
@@ -463,6 +425,10 @@ func (s *Store) loadLocked(migrate bool) (*database, error) {
 	if err = ValidateUsername(legacy.Username); err != nil {
 		return nil, fmt.Errorf("invalid legacy username: %w", err)
 	}
+	isDefault, ok := s.first.isDefaultPassword(legacy.Password)
+	if !ok {
+		return nil, &hashingNeeded{run: func() error { return s.first.compareDefaultPassword(legacy.Password) }}
+	}
 	tokenVersion, err := newTokenVersion()
 	if err != nil {
 		return nil, err
@@ -475,7 +441,7 @@ func (s *Store) loadLocked(migrate bool) (*database, error) {
 			Role:               RoleAdmin,
 			Enabled:            true,
 			TokenVersion:       tokenVersion,
-			MustChangePassword: passwordMatches(legacy.Password, defaultPassword),
+			MustChangePassword: isDefault,
 			SystemAccount:      true,
 		}},
 	}
@@ -485,6 +451,7 @@ func (s *Store) loadLocked(migrate bool) (*database, error) {
 			return nil, err
 		}
 	}
+	db.unsaved = !migrate
 	return &db, nil
 }
 
@@ -535,11 +502,7 @@ func (s *Store) saveLocked(db *database) error {
 	return dir.Sync()
 }
 
-func defaultDatabase() (*database, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(defaultPassword), bcrypt.DefaultCost)
-	if err != nil {
-		return nil, err
-	}
+func defaultDatabase(passwordHash string) (*database, error) {
 	tokenVersion, err := newTokenVersion()
 	if err != nil {
 		return nil, err
@@ -548,7 +511,7 @@ func defaultDatabase() (*database, error) {
 		Version: currentFileVersion,
 		Users: []User{{
 			Username:           defaultUsername,
-			PasswordHash:       string(hash),
+			PasswordHash:       passwordHash,
 			Role:               RoleAdmin,
 			Enabled:            true,
 			TokenVersion:       tokenVersion,
@@ -684,14 +647,6 @@ func cloneUser(user *User) *User {
 	}
 	copy := *user
 	return &copy
-}
-
-func passwordMatches(hash, password string) bool {
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil {
-		return true
-	}
-	legacyPassword, err := utils.DecodeDecrypt(hash)
-	return err == nil && legacyPassword == password
 }
 
 // Keep a legacy top-level account mirror so downgrading to a single-user

@@ -5,6 +5,12 @@ type LoginReq struct {
 	Password string `validate:"required"`
 }
 
+// LoginThrottledRsp comes with a login that was refused without checking the
+// password.
+type LoginThrottledRsp struct {
+	RetryAfter int `json:"retryAfter"` // seconds
+}
+
 type GetAccountRsp struct {
 	Username    string   `json:"username"`
 	Role        string   `json:"role"`

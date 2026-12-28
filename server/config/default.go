@@ -30,8 +30,8 @@ var defaultConfig = &Config{
 	},
 	Authentication: "enable",
 	Security: Security{
-		LoginLockoutDuration: 0,
-		LoginMaxFailures:     5,
+		LoginLockoutDuration: defaultLoginLockout,
+		LoginMaxFailures:     defaultLoginMaxFailures,
 	},
 	Terminal: Terminal{
 		MaxSessions: DefaultMaxTerminalSessions,
@@ -60,6 +60,8 @@ func checkDefaultValue() {
 	if instance.Authentication == "" {
 		instance.Authentication = "enable"
 	}
+
+	setSecurityDefaults(&instance.Security)
 
 	instance.Hardware = getHardware()
 }

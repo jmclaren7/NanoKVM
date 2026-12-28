@@ -49,6 +49,9 @@ func (s *Service) ChangePassword(c *gin.Context) {
 
 	middleware.RevokeUserSessions(principal.Username)
 	clearSessionCookie(c)
+	if user, getErr := authn.DefaultStore.Get(principal.Username); getErr == nil {
+		setKnownClientCookie(c, user)
+	}
 	rsp.OkRsp(c)
 	log.Infof("password changed for user: %s", principal.Username)
 }

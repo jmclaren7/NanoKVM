@@ -50,8 +50,8 @@ jwt:
    refreshTokenDuration: 2678400    # The token refresh duration threshold in seconds before forcing a re-login. Default is `2678400` (~31 days)
    revokeTokensOnLogout: true       # Whether logout invalidates all sessions belonging to that user. Other users are never logged out. Setting this to false only clears the browser cookie and is not recommended. Default is `true`
 security:
-   loginLockoutDuration: 0,         # The duration (in seconds) to ban an IP from attempting to log in again after reaching the failure limit. If set to `0` or left empty, brute-force protection is disabled. Default is `0`
-   loginMaxFailures:     5,         # The maximum number of continuous failed login attempts allowed per IP before triggering protection. Default is `5`
+   loginLockoutDuration: 300        # How long (in seconds) an address is refused after reaching the failure limit. An IPv6 /64 network counts as one address. `0`, which older releases wrote into this file, means the default of `300`. A negative value turns off this limit and the one per account
+   loginMaxFailures: 5              # The number of failed logins in a row allowed per address. An account accepts twice as many from all addresses together, then one attempt at a time with a delay that grows up to 30 seconds. Default is `5`
 
 
 # Image Download by URL

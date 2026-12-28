@@ -10,12 +10,18 @@ import { Head } from '@/components/head.tsx';
 
 import { Tips } from './tips.tsx';
 
+// Minutes and seconds, because an administrator can configure any lockout.
+function formatWait(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 export const Login = (): ReactElement => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
   const [isLoading, setIsloading] = useState(false);
   const [msg, setMsg] = useState('');
+  const [retryAfter, setRetryAfter] = useState(0);
 
   useEffect(() => {
     api
@@ -34,9 +40,16 @@ export const Login = (): ReactElement => {
     }
   }, [msg]);
 
+  useEffect(() => {
+    if (retryAfter <= 0) return;
+    const timer = setTimeout(() => setRetryAfter(retryAfter - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [retryAfter]);
+
   function login(values: any) {
     if (isLoading) return;
     setIsloading(true);
+    setRetryAfter(0);
 
     const username = values.username;
     const password = encrypt(values.password);
@@ -44,6 +57,11 @@ export const Login = (): ReactElement => {
     api
       .login(username, password)
       .then((rsp: any) => {
+        if (rsp.code === -5 && rsp.data?.retryAfter > 0) {
+          setMsg('');
+          setRetryAfter(rsp.data.retryAfter);
+          return;
+        }
         if (rsp.code !== 0) {
           let errorMsg = t('auth.error');
           if (rsp.code === -2) errorMsg = t('auth.invalidUser');
@@ -107,7 +125,9 @@ export const Login = (): ReactElement => {
             />
           </Form.Item>
 
-          <div className="pb-1 text-red-500">{msg}</div>
+          <div className="pb-1 text-red-500">
+            {retryAfter > 0 ? `${t('auth.locked')} (${formatWait(retryAfter)})` : msg}
+          </div>
 
           <Form.Item>
             <Button type="primary" htmlType="submit" className="w-full" loading={isLoading}>
