@@ -176,6 +176,25 @@ type SetTlsReq struct {
 	Enabled bool `validate:"omitempty"`
 }
 
+type GetTlsRsp struct {
+	Enabled     bool            `json:"enabled"`
+	Certificate *TlsCertificate `json:"certificate"`
+}
+
+type TlsCertificate struct {
+	MadeByDevice bool     `json:"madeByDevice"`
+	Names        []string `json:"names"`
+	NotAfter     int64    `json:"notAfter"` // Unix time
+	Fingerprint  string   `json:"fingerprint"`
+}
+
+// UploadCertificateReq holds a certificate, followed by its chain, and the key,
+// both in PEM.
+type UploadCertificateReq struct {
+	Certificate string `json:"certificate" validate:"required"`
+	Key         string `json:"key" validate:"required"`
+}
+
 type InputRegion struct {
 	Mode               string               `json:"mode"`
 	FrameWidth         int                  `json:"frameWidth"`

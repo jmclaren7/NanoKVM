@@ -34,6 +34,17 @@ func EnableTLS(crt, key string) error {
 	)
 }
 
+// SetCertificate makes the server use this certificate from its next start, if
+// HTTPS is on. It changes the configuration in memory as well, which is only
+// read by the handlers of the TLS settings, one at a time.
+func SetCertificate(crt, key string) error {
+	err := update(setting{[]string{"cert", "crt"}, crt}, setting{[]string{"cert", "key"}, key})
+	if err == nil {
+		GetInstance().Cert = Cert{Crt: crt, Key: key}
+	}
+	return err
+}
+
 // DisableTLS makes the server use plain HTTP from its next start.
 func DisableTLS() error {
 	return update(setting{[]string{"proto"}, "http"})

@@ -27,14 +27,14 @@ The configuration file path is `/etc/kvm/server.yaml`.
 
 ```yaml
 # Network Settings
-proto: http            # Access protocol. Can be changed to `https` only when certificates are configured. Default is `http`
+proto: https           # Access protocol, `https` or `http`. A new device starts with `https`, an updated one keeps what it has. A file without this line means `http`. See "HTTPS" below
 host: ""               # The listening address for the HTTP/HTTPS service. If left empty, all network interfaces will be bound
 port:
     http: 80           # The listening port for the HTTP service. Default is `80`
     https: 443         # The listening port for the HTTPS service (effective when HTTPS is enabled). Default is `443`
 cert:
-    crt: server.crt    # The path to the public key certificate for HTTPS
-    key: server.key    # The path to the private key file for HTTPS
+    crt: /etc/kvm/server.crt    # The path to the certificate for HTTPS, followed by its chain
+    key: /etc/kvm/server.key    # The path to the private key file for HTTPS. It can be the same file
 
 
 # Logging Configuration
@@ -52,6 +52,7 @@ jwt:
 security:
    loginLockoutDuration: 300        # How long (in seconds) an address is refused after reaching the failure limit. An IPv6 /64 network counts as one address. `0`, which older releases wrote into this file, means the default of `300`. A negative value turns off this limit and the one per account
    loginMaxFailures: 5              # The number of failed logins in a row allowed per address. An account accepts twice as many from all addresses together, then one attempt at a time with a delay that grows up to 30 seconds. Default is `5`
+   frameAncestors: []               # Origins of other pages that may show the web UI in a frame. Default is empty. See "HTTPS" below
    allowedHosts: []                 # Only used with `authentication: disable`: further DNS names that open the device without a login, for example `[kvm.example.com]`. Default is empty. See "Disabled Authentication" below
 
 
@@ -67,6 +68,52 @@ turn:
     turnUser: example_user    # The username required for authorization to the TURN server
     turnCred: example_cred    # The credential/password required for authorization to the TURN server
 ```
+
+## HTTPS
+
+A new device serves the web UI over HTTPS and redirects HTTP to it. A device that is updated keeps its protocol. An
+administrator who opens it over plain HTTP is asked once per browser whether to change. The setting is under
+**Settings > Network**.
+
+**The certificate.** The device makes a self-signed certificate for the first client and keeps it. It names the hostname,
+`<hostname>.local`, `localhost` and the addresses the device has at that moment. Browsers warn about it the first time.
+
+- It is not replaced when the hostname or an address changes. A browser asks again at a new address anyway, and a new
+  certificate would make it ask at all the others too. **Renew** makes a new one for the current name and addresses.
+- It is valid from 2019 to 2049, because the device has no clock that survives a power cut. The early start also keeps it
+  out of a rule on macOS and iOS that refuses newer certificates which are valid for more than 825 days.
+- Certificates made by earlier releases stay in use while HTTPS stays on. They name only `localhost`, and on macOS Chrome
+  may refuse them without a way to continue. Use another browser once and press **Renew**.
+
+**Your own certificate.** **Upload** takes a certificate with its chain and a key without a passphrase, both in PEM format.
+The key has to be RSA with at least 2048 bits, or ECDSA P-256 or P-384. The device stores both in `/etc/kvm/custom.pem`. It
+does not renew them. An expired certificate stays in use, and browsers warn about it.
+
+**When a certificate cannot be used** the device logs the reason and uses its own one, so the web UI stays reachable. Files in
+`/etc/kvm/server.crt` and `server.key` that the device did not make are renamed to `.bak` before it writes there. If another
+program has the HTTPS port, the web UI is served over plain HTTP, and the log says so.
+
+**Scripts and MCP clients** have to use the `https://` address and trust the certificate. Copy `/etc/kvm/server.crt` from the
+device, and pass it for example as `curl --cacert server.crt` or `NODE_EXTRA_CA_CERTS=server.crt`.
+
+**Wi-Fi setup.** On the device's own setup access point, the setup page stays on plain HTTP: a phone without internet access
+may offer no way past a certificate warning. The access point is encrypted with the key on the screen. Everything that
+needs a login uses HTTPS there too.
+
+**Headers.** Every answer carries a Content-Security-Policy that allows only content from the device, and no other page may
+show the web UI in a frame. To allow one, such as a dashboard, list its origin:
+
+```yaml
+security:
+    frameAncestors: ["https://home.example.com:8123"]
+```
+
+Logging in works in such a frame only if both pages belong to the same site, for example `https://kvm.example.com` in a page
+of `https://home.example.com`. Browsers keep the session cookie from the frames of other sites, and every IP address is a site
+of its own.
+
+The device does not send `Strict-Transport-Security`. That header removes the way past a certificate warning and cannot be
+taken back, so it would lock out an owner whose certificate is self-signed or has expired.
 
 ## Other Origins and Reverse Proxies
 
@@ -165,10 +212,10 @@ interface to the target machine through the emulated USB devices, and edits the 
 memory, swap and HID settings. The editor describes it that way.
 
 Some actions decide who can reach the device at all, so no grant covers them and only an
-administrator can use them: turning HTTPS or SSH on or off, and every change to Tailscale (install,
-uninstall, sign in or out, up, down, start, stop, restart). `device` still shows whether SSH is on,
-and `tailscale` shows the Tailscale status. The `warn` grants above can get around this, because they
-amount to root on the device.
+administrator can use them: turning HTTPS or SSH on or off, changing the certificate, and every
+change to Tailscale (install, uninstall, sign in or out, up, down, start, stop, restart). `device`
+still shows whether SSH is on, and `tailscale` shows the Tailscale status. The `warn` grants above
+can get around this, because they amount to root on the device.
 
 A terminal session belongs to the account that opened it. Other accounts cannot list, attach to,
 rename or close it; administrators can. The shells of an account end, attached to a page or not, when

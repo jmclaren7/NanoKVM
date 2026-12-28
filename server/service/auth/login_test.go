@@ -46,8 +46,12 @@ func TestLoginCookiesAreSecureOnlyForHTTPSPages(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, request)
 			cookies := recorder.Result().Cookies()
-			if len(cookies) != 2 {
-				t.Fatalf("got %d cookies, want 2: %s", len(cookies), recorder.Body.String())
+			want := 2
+			if !test.want {
+				want = 4 // each has a second name on plain HTTP
+			}
+			if len(cookies) != want {
+				t.Fatalf("got %d cookies, want %d: %s", len(cookies), want, recorder.Body.String())
 			}
 			for _, cookie := range cookies {
 				if cookie.Secure != test.want {
@@ -97,7 +101,7 @@ func TestLoginWithAuthenticationDisabled(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, cookies := login("kvm.example.com", "admin", "valid-password")
-	if code != 0 || len(cookies) != 2 || cookies[0].Name != middleware.CookieName {
+	if code != 0 || len(cookies) != 4 || cookies[0].Name != middleware.CookieName {
 		t.Fatalf("under an unknown name: code %d, cookies %v, want 0 and the session cookie first", code, cookies)
 	}
 
@@ -114,5 +118,49 @@ func TestLoginWithAuthenticationDisabled(t *testing.T) {
 	}
 	if status := logout(); status != http.StatusUnauthorized {
 		t.Fatalf("session still works after logout: status %d", status)
+	}
+}
+
+// A browser that used HTTPS before refuses to replace that cookie over HTTP.
+func TestLoginOverHTTPWorksAfterHTTPSWasTurnedOff(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	store := authn.NewStore(filepath.Join(t.TempDir(), "pwd"))
+	defer useTestStore(store)()
+	if _, err := store.SetPassword("admin", "valid-password"); err != nil {
+		t.Fatal(err)
+	}
+	service := NewService()
+	router := gin.New()
+	router.POST("/login", service.Login)
+	router.GET("/account", middleware.CheckToken(), service.GetAccount)
+	router.POST("/logout", middleware.CheckToken(), service.Logout)
+
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, jsonRequest(http.MethodPost, "/login", map[string]string{
+		"username": "admin", "password": encryptForRequest("valid-password"),
+	}))
+	send := func(method, path string) *httptest.ResponseRecorder {
+		request := jsonRequest(method, path, nil)
+		for _, cookie := range recorder.Result().Cookies() {
+			if cookie.Name != middleware.CookieName {
+				request.AddCookie(cookie)
+			}
+		}
+		answer := httptest.NewRecorder()
+		router.ServeHTTP(answer, request)
+		return answer
+	}
+	if status := send(http.MethodGet, "/account").Code; status != http.StatusOK {
+		t.Fatalf("status = %d", status)
+	}
+	cleared := map[string]bool{}
+	for _, cookie := range send(http.MethodPost, "/logout").Result().Cookies() {
+		cleared[cookie.Name] = cookie.MaxAge < 0
+	}
+	if !cleared[middleware.CookieName] || !cleared[middleware.PlainCookieName] {
+		t.Fatalf("cookies cleared at logout: %v", cleared)
+	}
+	if status := send(http.MethodGet, "/account").Code; status != http.StatusUnauthorized {
+		t.Fatalf("status after logout = %d", status)
 	}
 }

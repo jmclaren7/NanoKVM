@@ -1,6 +1,7 @@
 import { Divider } from 'antd';
 import { useTranslation } from 'react-i18next';
 
+import { Certificate } from './certificate.tsx';
 import { DNS } from './dns.tsx';
 import { Tls } from './tls.tsx';
 import { Wifi } from './wifi.tsx';
@@ -15,6 +16,7 @@ export const Network = () => {
 
       <div className="flex flex-col space-y-8">
         <Tls />
+        <Certificate />
         <Wifi />
       </div>
 

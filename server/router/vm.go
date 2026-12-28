@@ -104,7 +104,10 @@ func vmRouter(r *gin.Engine) {
 	device.POST("/vm/mdns/enable", service.EnableMdns)   // enable mDNS
 	device.POST("/vm/mdns/disable", service.DisableMdns) // disable mDNS
 
-	admin.POST("/vm/tls", service.SetTls) // enable/disable TLS
+	admin.GET("/vm/tls", service.GetTls)                              // get TLS state and certificate
+	admin.POST("/vm/tls", service.SetTls)                             // enable/disable TLS
+	admin.POST("/vm/tls/certificate", service.UploadCertificate)      // use a certificate of the owner
+	admin.POST("/vm/tls/certificate/renew", service.RenewCertificate) // make a new certificate
 
 	terminal.GET("/vm/autostart", service.GetAutostart)              // get autostart list
 	terminal.GET("/vm/autostart/:name", service.GetAutostartContent) // get autostart content

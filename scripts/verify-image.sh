@@ -167,6 +167,8 @@ check "DNS servers come from DHCP"         dns_from_dhcp
 check "SSH is off until enabled"           ssh_is_off
 check "root has no password"               no_root_password
 check "USB network link is blocked"        usb_link_is_blocked
+# The server creates the file with HTTPS on.
+check "HTTPS is on"                        test ! -e "$ROOT/etc/kvm/server.yaml"
 check "PicoClaw is absent"                 no_picoclaw
 
 if [ "$FAILED" -ne 0 ]; then

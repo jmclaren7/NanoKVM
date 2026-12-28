@@ -195,7 +195,7 @@ func authenticate(c *gin.Context) (Principal, *Token, bool) {
 		return Principal{Username: "admin", Role: authn.RoleAdmin, Permissions: authn.PermissionIDs()}, nil, true
 	}
 
-	cookie, err := c.Cookie(CookieName)
+	cookie, err := sessionCookie(c)
 	if err != nil {
 		return Principal{}, nil, false
 	}

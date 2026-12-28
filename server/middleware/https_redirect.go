@@ -6,16 +6,17 @@ import (
 	"strings"
 )
 
-// ListenAndServeHTTPSRedirect answers plain HTTP with a redirect to the HTTPS
-// port and nothing else.
-func ListenAndServeHTTPSRedirect(httpAddr string, httpsPort string) error {
-	return ListenAndServe(httpAddr, httpsRedirectHandler(httpsPort))
+// HTTPSRedirectHandler answers plain HTTP with a redirect to the HTTPS port and
+// nothing else.
+func HTTPSRedirectHandler(httpsPort string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		http.Redirect(w, req, HTTPSOrigin(req.Host, httpsPort)+req.URL.RequestURI(), http.StatusTemporaryRedirect)
+	})
 }
 
-func httpsRedirectHandler(httpsPort string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		http.Redirect(w, req, "https://"+redirectHost(req.Host, httpsPort)+req.URL.RequestURI(), http.StatusTemporaryRedirect)
-	})
+// HTTPSOrigin returns the HTTPS address of the host a request was sent to.
+func HTTPSOrigin(requestHost string, httpsPort string) string {
+	return "https://" + redirectHost(requestHost, httpsPort)
 }
 
 func redirectHost(requestHost string, httpsPort string) string {

@@ -97,3 +97,18 @@ func TestSameOriginAndScriptRequestsReachTheHandlers(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryAnswerHasSecurityHeaders(t *testing.T) {
+	setAuthentication(t, "enable")
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	Init(r)
+
+	for _, path := range []string{"/", "/missing", "/api/auth/account"} {
+		recorder := httptest.NewRecorder()
+		r.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
+		if recorder.Header().Get("Content-Security-Policy") == "" || recorder.Header().Get("X-Content-Type-Options") == "" {
+			t.Errorf("GET %s: headers are missing: %v", path, recorder.Header())
+		}
+	}
+}

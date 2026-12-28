@@ -22,6 +22,7 @@ import { Head } from '@/components/head.tsx';
 import { NoConsoleAccess } from '@/pages/no-console-access.tsx';
 
 import { CaptureStatusOverlay, useCaptureStatus } from './capture-status';
+import { HttpsPrompt } from './https-prompt.tsx';
 import { Keyboard } from './keyboard';
 import { Menu } from './menu';
 import { Mouse } from './mouse';
@@ -203,6 +204,7 @@ const Console = () => {
       <Head title={t('head.desktop')} />
 
       <H264ModeNotification />
+      <HttpsPrompt />
 
       {videoMode && (
         <div className="relative flex h-full min-h-0 w-full min-w-0">

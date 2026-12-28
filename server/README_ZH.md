@@ -25,14 +25,14 @@ server
 
 ```yaml
 # 网络设置
-proto: http            # 访问协议，默认为 `http`，仅当配置了证书时支持改为 `https`
+proto: https           # 访问协议，可选 `https` 或 `http`。新设备默认为 `https`，升级的设备保持原有设置；没有此行时为 `http`
 host: ""
 port:
     http: 80           # HTTP 服务的监听端口，默认为 `80`
     https: 443         # HTTPS 服务的监听端口（启用 https 协议时生效），默认为 `443`
 cert:
-    crt: server.crt    # HTTPS 服务使用的公钥证书路径
-    key: server.key    # HTTPS 服务使用的私钥文件路径
+    crt: /etc/kvm/server.crt    # HTTPS 服务使用的公钥证书路径
+    key: /etc/kvm/server.key    # HTTPS 服务使用的私钥文件路径
 
 
 # 日志配置

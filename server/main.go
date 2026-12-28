@@ -2,11 +2,13 @@ package main
 
 import (
 	"log"
+	"net"
 	"os"
 	"os/signal"
 	"strconv"
 	"syscall"
 
+	"NanoKVM-Server/certificate"
 	"NanoKVM-Server/common"
 	"NanoKVM-Server/config"
 	"NanoKVM-Server/logger"
@@ -91,29 +93,39 @@ func run() {
 
 	if conf.Proto == "https" {
 		httpsPortStr := strconv.Itoa(conf.Port.Https)
+		httpsAddr := utils.ListenAddr(conf.Host, httpsPortStr)
 
-		go func() {
-			err := middleware.ListenAndServeTLS(utils.ListenAddr(conf.Host, httpsPortStr), conf.Cert.Crt, conf.Cert.Key, r)
-			if err != nil {
-				panic("start https server failed")
-			}
-		}()
+		listener, err := net.Listen("tcp", httpsAddr)
+		if err == nil {
+			source := certificate.Open(certificate.Files{Crt: conf.Cert.Crt, Key: conf.Cert.Key})
+			vm.HTTPSCertificate = source
 
-		if err := middleware.ListenAndServeHTTPSRedirect(httpAddr, httpsPortStr); err != nil {
-			panic("start http server failed")
-		}
-	} else {
-		if needsLoopbackHTTP {
 			go func() {
-				if err := middleware.ListenAndServe(loopbackHTTPAddr, r); err != nil {
-					panic("start loopback http server failed")
+				if err := middleware.ServeTLS(listener, source.Get, r); err != nil {
+					panic("start https server failed")
 				}
 			}()
-		}
 
-		if err := middleware.ListenAndServe(httpAddr, r); err != nil {
-			panic("start http server failed")
+			if err := middleware.ListenAndServe(httpAddr, router.PlainHTTP(r, httpsPortStr)); err != nil {
+				panic("start http server failed")
+			}
+			return
 		}
+		// Another program has the port. Without this the owner could not reach
+		// the device at all.
+		log.Printf("ERROR: cannot listen on %s for HTTPS, plain HTTP is served instead: %s", httpsAddr, err)
+	}
+
+	if needsLoopbackHTTP {
+		go func() {
+			if err := middleware.ListenAndServe(loopbackHTTPAddr, r); err != nil {
+				panic("start loopback http server failed")
+			}
+		}()
+	}
+
+	if err := middleware.ListenAndServe(httpAddr, r); err != nil {
+		panic("start http server failed")
 	}
 }
 

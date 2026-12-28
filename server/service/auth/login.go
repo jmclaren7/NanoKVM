@@ -161,11 +161,15 @@ func setSessionCookie(c *gin.Context, token string) {
 		isSecureContext(c),
 		true,
 	)
+	if !isSecureContext(c) {
+		c.SetCookie(middleware.PlainCookieName, token, int(conf.JWT.RefreshTokenDuration), "/", "", false, true)
+	}
 }
 
 func clearSessionCookie(c *gin.Context) {
 	c.SetSameSite(http.SameSiteStrictMode)
 	c.SetCookie(middleware.CookieName, "", -1, "/", "", isSecureContext(c), true)
+	c.SetCookie(middleware.PlainCookieName, "", -1, "/", "", false, true)
 }
 
 // isSecureContext reports whether the browser reached the device over HTTPS.
@@ -173,6 +177,6 @@ func clearSessionCookie(c *gin.Context) {
 // states the scheme in Origin, and unlike X-Forwarded-Proto that does not depend
 // on what the proxy sets or passes on.
 func isSecureContext(c *gin.Context) bool {
-	return config.GetInstance().Proto == "https" || c.Request.TLS != nil ||
+	return c.Request.TLS != nil ||
 		strings.HasPrefix(strings.ToLower(c.GetHeader("Origin")), "https://")
 }

@@ -203,6 +203,27 @@ func TestKnownClientIsNotLockedOutByOthers(t *testing.T) {
 	l.want(-5, l.login(shared, "admin", "admin", withCookie(cookie)))
 }
 
+// Browsers let no HTTP answer replace the cookie of an HTTPS login, and do not
+// send that one over HTTP.
+func TestClientStaysKnownAfterHTTPSWasTurnedOff(t *testing.T) {
+	l := newLoginTester(t)
+	recorder := httptest.NewRecorder()
+	request := jsonRequest(http.MethodPost, knownClientPath, map[string]any{"username": "admin", "password": encryptForRequest("admin")})
+	l.handler.ServeHTTP(recorder, request)
+	var kept *http.Cookie
+	for _, cookie := range recorder.Result().Cookies() {
+		if cookie.Path == knownClientPath && cookie.Name != knownClientCookie {
+			kept = cookie
+		}
+	}
+	if kept == nil {
+		t.Fatal("a login over HTTP leaves the browser without a cookie it accepts")
+	}
+
+	l.lockOut("192.0.2.1", "admin")
+	l.want(0, l.login("192.0.2.1", "admin", "admin", withCookie(kept)))
+}
+
 func TestPasswordChangeReplacesTheKnownClientCookie(t *testing.T) {
 	l := newLoginTester(t)
 	if err := l.store.Create("alice", "alice-password", authn.RoleUser); err != nil {

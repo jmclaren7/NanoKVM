@@ -49,6 +49,10 @@ class Http {
           // A request body over the limit has the usual { code, msg } answer, so
           // the caller reports it like any other refusal.
           return error.response.data;
+        } else if (code === 426 && error.response.data?.data?.origin) {
+          // Opened over HTTP on the setup access point, where only the Wi-Fi
+          // setup page works without HTTPS.
+          window.location.replace(error.response.data.data.origin + '/' + window.location.hash);
         }
         return Promise.reject(error);
       }

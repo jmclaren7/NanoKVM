@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"crypto/tls"
+	"net"
 	"net/http"
 	"time"
 )
@@ -46,9 +47,10 @@ func ListenAndServe(addr string, handler http.Handler) error {
 	return newServer(addr, handler).ListenAndServe()
 }
 
-// ListenAndServeTLS replaces gin's RunTLS, which sets no limits.
-func ListenAndServeTLS(addr, certFile, keyFile string, handler http.Handler) error {
-	server := newServer(addr, handler)
-	server.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-	return server.ListenAndServeTLS(certFile, keyFile)
+// ServeTLS replaces gin's RunTLS, which sets no limits. The certificate comes
+// from a function, because the device may have to make it first.
+func ServeTLS(listener net.Listener, certificate func(*tls.ClientHelloInfo) (*tls.Certificate, error), handler http.Handler) error {
+	server := newServer("", handler)
+	server.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: certificate}
+	return server.ServeTLS(listener, "", "")
 }

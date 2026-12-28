@@ -61,6 +61,9 @@ type Security struct {
 	LoginMaxFailures     int `yaml:"loginMaxFailures"`
 
 	AllowedHosts []string `yaml:"allowedHosts"`
+
+	// FrameAncestors are the origins whose pages may show the web UI in a frame.
+	FrameAncestors []string `yaml:"frameAncestors"`
 }
 
 type Hardware struct {

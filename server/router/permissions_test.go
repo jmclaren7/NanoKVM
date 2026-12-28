@@ -16,7 +16,7 @@ import (
 )
 
 func isRemoteAccessRoute(route gin.RouteInfo) bool {
-	return route.Method != http.MethodGet && (route.Path == "/api/vm/tls" ||
+	return route.Method != http.MethodGet && (strings.HasPrefix(route.Path, "/api/vm/tls") ||
 		strings.HasPrefix(route.Path, "/api/vm/ssh/") ||
 		strings.HasPrefix(route.Path, "/api/extensions/tailscale/"))
 }
@@ -53,8 +53,8 @@ func TestRemoteAccessRoutesAreAdminOnly(t *testing.T) {
 			t.Fatalf("%s %s is not limited to a role: %v", route.Method, route.Path, chain)
 		}
 	}
-	if len(routes) != 12 {
-		t.Fatalf("found %d remote-access routes, want 12: %v", len(routes), routes)
+	if len(routes) != 14 {
+		t.Fatalf("found %d remote-access routes, want 14: %v", len(routes), routes)
 	}
 
 	inspecting = false

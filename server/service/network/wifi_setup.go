@@ -44,6 +44,13 @@ func newSetupAccess() *setupAccess {
 	}
 }
 
+// OnSetupAccessPoint reports whether the request comes from a client on the
+// setup access point.
+func OnSetupAccessPoint(r *http.Request) bool {
+	access := newSetupAccess()
+	return access.inSetupMode() && access.fromSetupNetwork(r)
+}
+
 // authorize reports whether the request may use the setup endpoints. If not, it
 // has already sent the response.
 func (a *setupAccess) authorize(c *gin.Context) bool {
