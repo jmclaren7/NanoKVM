@@ -22,6 +22,10 @@
 * The password of the Wi-Fi setup access point is now 12 random characters. The setup page locks after 10 wrong passwords, and setup mode ends by itself after 10 minutes
 * The Wi-Fi setup page only works for devices connected to the setup access point, no longer from the wired network
 * The setup access point uses WPA2 with AES only
+* Changing the terminal session limit no longer stores the session secret in `/etc/kvm/server.yaml`. That file and the other files with credentials are now readable by root only
+* Logging out always ends every session of that user, also when `revokeTokensOnLogout: false` is set
+* Logins now end after 24 hours without use, and after 7 days instead of 31. An open console, video stream or terminal counts as use
+* Keyboard, mouse and paste input is no longer written to the log, at any log level. The Tailscale login URL and the Wi-Fi setup key are not logged either
 
 ### Changed
 
@@ -66,6 +70,10 @@
 * If you turned on the memory limit, or started Tailscale from the settings page (which turns it on at 75 MB), it now applies to the server after every restart
 * If the web password is still `admin`, the next visit after the update asks for a new one and nothing else works until it is set. As before, this also changes the root password used for SSH
 * Scripts that log in with `admin`/`admin` get a 403 with `"msg": "password_change_required"` until the password is changed. Update the password in the script afterwards
+* Everyone has to log in again once after the update
+* To keep longer logins, set `refreshTokenDuration` and `idleTimeout` under `jwt` in `/etc/kvm/server.yaml`, in seconds. `refreshTokenDuration: 2678400`, the old default, now means 7 days; use `2678401` for 31 days. `idleTimeout: 0` turns the idle limit off
+* If you ever changed the terminal session limit on an older version, look at `secretKey` in `/etc/kvm/server.yaml`. If you did not set it yourself, change it to `""` and restart the device
+* If you used the `debug` log level with a log file, delete the old file: it can contain what was typed
 
 ## 2.5.4 (2026-11-10)
 

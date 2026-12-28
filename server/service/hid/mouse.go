@@ -147,7 +147,7 @@ func (h *Hid) mouseReports(queue <-chan QueuedReport, relativePath string, absol
 			event.complete(true)
 		default:
 			event.complete(false)
-			log.Debugf("invalid mouse event: %v", event.Data)
+			log.Debugf("invalid mouse event: %d bytes", len(event.Data))
 		}
 	}
 }

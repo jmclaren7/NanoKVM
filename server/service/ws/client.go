@@ -68,7 +68,7 @@ func (c *Client) Read() error {
 	}
 
 	for {
-		messageType, data, err := c.ws.ReadMessage()
+		_, data, err := c.ws.ReadMessage()
 		if err != nil {
 			return err
 		}
@@ -80,8 +80,6 @@ func (c *Client) Read() error {
 			continue
 		}
 
-		log.Debugf("received message %d: %v", messageType, data)
-
 		switch data[0] {
 		case Heartbeat:
 		case KeyboardEvent:
@@ -90,7 +88,7 @@ func (c *Client) Read() error {
 			}
 			report := data[1:]
 			if len(report) != 8 {
-				log.Debugf("invalid manual keyboard report: %v", report)
+				log.Debugf("invalid manual keyboard report: %d bytes", len(report))
 				continue
 			}
 			c.queueManualReport(c.keyboard, inputcontrol.ManualKeyboard, report, keyboardReportHeld(report), true)
@@ -100,7 +98,7 @@ func (c *Client) Read() error {
 			}
 			report := data[1:]
 			if len(report) != 4 && len(report) != 6 {
-				log.Debugf("invalid manual mouse report: %v", report)
+				log.Debugf("invalid manual mouse report: %d bytes", len(report))
 				continue
 			}
 			kind := inputcontrol.ManualRelativeMouse

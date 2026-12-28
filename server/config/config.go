@@ -50,9 +50,7 @@ func SetTerminalSessionsConfig(value int) error {
 	terminalConfigMu.Lock()
 	defer terminalConfigMu.Unlock()
 
-	conf := *GetInstance()
-	conf.Terminal.MaxSessions = value
-	if err := Write(&conf); err != nil {
+	if err := update(setting{[]string{"terminal", "maxSessions"}, value}); err != nil {
 		return err
 	}
 	instance.Terminal.MaxSessions = value
@@ -114,35 +112,16 @@ func readByDefault() error {
 
 // Create configuration file.
 func create() {
-	var (
-		file *os.File
-		data []byte
-		err  error
-	)
-
 	_ = os.MkdirAll("/etc/kvm", 0o755)
 
-	file, err = os.OpenFile("/etc/kvm/server.yaml", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	data, err := yaml.Marshal(defaultConfig)
 	if err != nil {
-		log.Printf("open config failed: %s", err)
-		return
-	}
-	defer func() {
-		_ = file.Close()
-	}()
-
-	if data, err = yaml.Marshal(defaultConfig); err != nil {
 		log.Printf("failed to marshal default config: %s", err)
 		return
 	}
 
-	if _, err = file.Write(data); err != nil {
+	if err = writeFile(ConfigurationFile, data); err != nil {
 		log.Printf("failed to save config: %s", err)
-		return
-	}
-
-	if err = file.Sync(); err != nil {
-		log.Printf("failed to sync config: %s", err)
 		return
 	}
 

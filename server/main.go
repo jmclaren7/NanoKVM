@@ -38,6 +38,7 @@ func main() {
 
 func initialize() {
 	logger.Init()
+	restrictSecretFiles(secretFiles(config.GetInstance()))
 
 	// apply the saved memory limit
 	utils.InitGoMemLimit()

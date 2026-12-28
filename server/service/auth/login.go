@@ -108,7 +108,7 @@ func (s *Service) Logout(c *gin.Context) {
 	var rsp proto.Response
 	principal, ok := middleware.CurrentPrincipal(c)
 	conf := config.GetInstance()
-	if ok && conf.Authentication != "disable" && conf.JWT.RevokeTokensOnLogout {
+	if ok && conf.Authentication != "disable" {
 		if _, err := authn.DefaultStore.Revoke(principal.Username); err != nil {
 			rsp.ErrRsp(c, -1, "failed to revoke session")
 			return

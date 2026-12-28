@@ -875,6 +875,29 @@ Entry template:
   - A new login-free setup endpoint must call `s.setup.authorize` first.
 - **Verify:** `scripts/ci/go-test.sh ./service/network/` passes. On a device in setup mode, the setup page works for a phone on the access point, and answers "not available" on the wired address. Setup mode ends by itself after 10 minutes.
 
+### F-022 — Secrets on the device, login lifetime and input logging
+
+- **Issue:** #29
+- **Status:** done. Not yet tried on a device.
+- **Why:** saving a setting stored the session secret, readable by every user; logins lasted 31 days without an idle limit; and debug logs recorded keystrokes.
+- **What:**
+  - `server.yaml` is edited value by value as a YAML tree and replaced atomically with mode 0600. The configuration in memory is never written to disk.
+  - At start-up the server removes group and other access from every file of its own that holds credentials, and from its log file.
+  - Logout always revokes. `revokeTokensOnLogout` is accepted and ignored.
+  - A login lasts 7 days (was 31) and ends after `jwt.idleTimeout` seconds without use (24 hours). A request in progress counts as use, so open connections are not cut. The last use is kept in memory per token ID; tokens without an ID, from older releases, are refused.
+  - `refreshTokenDuration: 2678400`, which older releases wrote into every file, means the new default.
+  - Input reports, pasted characters, the Tailscale login URL and the Wi-Fi setup key are not logged.
+- **Touches:**
+  - Added, in `server/`: `secret_files.go`, `middleware/idle.go`, `utils/restrict.go`, tests for each, `config/jwt_test.go`, `service/auth/logout_test.go`, `service/hid/log_test.go`, `service/ws/log_test.go`.
+  - Edited, in `server/`: `config/` (`file.go` rewritten, `config.go`, `default.go`, `jwt.go`, `types.go`, `file_test.go`); `main.go` (one line); `middleware/jwt.go`; `service/auth/login.go`; `service/vm/tls.go`; `service/ws/client.go`; `service/hid/` (`hid.go`, `keyboard.go`, `mouse.go`, `paste.go`, `leader_key.go`); `service/extensions/tailscale/service.go`; `logger/logger.go`; `utils/cert.go`; the three READMEs.
+  - Edited: `support/sg2002/kvm_system/main/lib/oled_ui/oled_ui.cpp` (one `printf` removed).
+- **Left as is:** a session secret that an older release stored in `server.yaml`. It cannot be told apart from one the owner set.
+- **Carrying it forward:**
+  - Upstream's `config.Read`, `Write` and `parse` are gone. If upstream stores another setting, add a function next to `EnableTLS` that calls `update`; do not bring back a function that writes a whole `Config`.
+  - If upstream adds a file with credentials, create it with mode 0600 and add it to `secretFiles`.
+  - Look through new `log.` calls in `service/hid` and `service/ws` for report contents.
+- **Verify:** `scripts/ci/go-test.sh` passes. On a device, after changing the terminal session limit, `ls -l /etc/kvm/server.yaml` shows `-rw-------` and `secretKey` is still empty.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.

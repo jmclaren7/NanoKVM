@@ -81,6 +81,9 @@ func GenerateCert() error {
 		return err
 	}
 
+	// The mode above only applies to a new file.
+	_ = keyOut.Chmod(0600)
+
 	privateBytes, err := x509.MarshalPKCS8PrivateKey(privateKey)
 	if err != nil {
 		log.Errorf("failed to marshal private key: %v", err)

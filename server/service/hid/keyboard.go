@@ -43,7 +43,7 @@ func (h *Hid) keyboardReports(queue <-chan QueuedReport, path string) {
 		resetKeyboard = event.ResetKeyboard
 		if len(event.Data) != 8 {
 			event.complete(false)
-			log.Debugf("invalid keyboard event: %v", event.Data)
+			log.Debugf("invalid keyboard event: %d bytes", len(event.Data))
 			continue
 		}
 

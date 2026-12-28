@@ -177,7 +177,8 @@ func (s *Service) Login(c *gin.Context) {
 		Url: url,
 	})
 
-	log.Debugf("tailscale login url: %s", url)
+	// Whoever opens the URL decides which tailnet the device joins.
+	log.Debug("tailscale login url created")
 }
 
 func (s *Service) Logout(c *gin.Context) {
