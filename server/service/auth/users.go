@@ -6,7 +6,6 @@ import (
 	"NanoKVM-Server/authn"
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/proto"
-	"NanoKVM-Server/utils"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -92,8 +91,7 @@ func (s *Service) CreateUser(c *gin.Context) {
 		rsp.ErrRsp(c, -1, "invalid parameters")
 		return
 	}
-	password, err := decodePassword(req.Password)
-	if err != nil {
+	if err := checkNewPassword(req.Password); err != nil {
 		rsp.ErrRsp(c, -2, err.Error())
 		return
 	}
@@ -102,7 +100,7 @@ func (s *Service) CreateUser(c *gin.Context) {
 		rsp.ErrRsp(c, -3, err.Error())
 		return
 	}
-	if err = authn.DefaultStore.Create(req.Username, password, authn.Role(req.Role), permissions...); err != nil {
+	if err = authn.DefaultStore.Create(req.Username, req.Password, authn.Role(req.Role), permissions...); err != nil {
 		rsp.ErrRsp(c, -4, err.Error())
 		return
 	}
@@ -297,15 +295,4 @@ func permissionStrings(permissions []authn.Permission) []string {
 		strings = append(strings, string(permission))
 	}
 	return strings
-}
-
-func decodePassword(encrypted string) (string, error) {
-	password, err := utils.DecodeDecrypt(encrypted)
-	if err != nil || password == "" {
-		return "", errInvalidPassword
-	}
-	if err = authn.ValidatePassword(password); err != nil {
-		return "", err
-	}
-	return password, nil
 }

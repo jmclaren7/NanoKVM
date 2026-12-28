@@ -51,6 +51,8 @@
 * The device's certificate names its hostname and addresses, and stays the same across restarts and when HTTPS is turned off and on.
 * You can upload your own certificate under **Settings > Network**.
 * The web UI sends a Content-Security-Policy, and other sites cannot show it in a frame.
+* Passwords that early releases stored in a reversible form are replaced by hashes when the device starts.
+* The web UI no longer encrypts passwords with a key that was the same on every device. HTTPS protects them.
 
 ### Changed
 
@@ -136,6 +138,8 @@
 * If another page shows the web UI in a frame, such as a dashboard, add its origin to `security.frameAncestors` in `/etc/kvm/server.yaml`.
 * If Chrome on macOS refuses a device that already used HTTPS, open it in another browser once and press **Renew** under
   **Settings > Network**.
+* Reload web UI pages that were open during the update. Until then, their login shows "Unexpected error".
+* Scripts and integrations that log in through the API have to send the password as it is. The encrypted form is refused with code `-7`.
 
 ## 2.5.4 (2026-11-10)
 

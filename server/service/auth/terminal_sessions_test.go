@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,18 +13,11 @@ import (
 	"NanoKVM-Server/authn"
 	"NanoKVM-Server/config"
 	"NanoKVM-Server/middleware"
-	"NanoKVM-Server/utils"
 
 	"github.com/gin-gonic/gin"
-	"github.com/mervick/aes-everywhere/go/aes256"
 )
 
 const testPassword = "valid-password"
-
-// encryptedPassword encodes a password the way the web app sends it.
-func encryptedPassword(password string) string {
-	return url.QueryEscape(aes256.Encrypt(password, utils.SecretKey))
-}
 
 // TestAccountChangesThatEndShells lists which account changes end the shells an
 // account left running, and what its open terminal page is told.
@@ -126,11 +118,6 @@ func TestAccountChangesThatEndShells(t *testing.T) {
 				closed = append(closed, fmt.Sprintf("%s:%d", username, closeCode))
 			}
 
-			for _, key := range []string{"password", "currentPassword"} {
-				if password, ok := tc.body[key].(string); ok {
-					tc.body[key] = encryptedPassword(password)
-				}
-			}
 			body, err := json.Marshal(tc.body)
 			if err != nil {
 				t.Fatal(err)

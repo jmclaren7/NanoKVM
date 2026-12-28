@@ -61,7 +61,7 @@ func newLoginTester(t *testing.T) *loginTester {
 func (l *loginTester) login(address, username, password string, change ...func(*http.Request)) loginResult {
 	l.t.Helper()
 	request := jsonRequest(http.MethodPost, knownClientPath, map[string]any{
-		"username": username, "password": encryptForRequest(password),
+		"username": username, "password": password,
 	})
 	request.RemoteAddr = address + ":40000"
 	for _, apply := range change {
@@ -208,7 +208,7 @@ func TestKnownClientIsNotLockedOutByOthers(t *testing.T) {
 func TestClientStaysKnownAfterHTTPSWasTurnedOff(t *testing.T) {
 	l := newLoginTester(t)
 	recorder := httptest.NewRecorder()
-	request := jsonRequest(http.MethodPost, knownClientPath, map[string]any{"username": "admin", "password": encryptForRequest("admin")})
+	request := jsonRequest(http.MethodPost, knownClientPath, map[string]any{"username": "admin", "password": "admin"})
 	l.handler.ServeHTTP(recorder, request)
 	var kept *http.Cookie
 	for _, cookie := range recorder.Result().Cookies() {
@@ -241,8 +241,8 @@ func TestPasswordChangeReplacesTheKnownClientCookie(t *testing.T) {
 		t.Fatal(err)
 	}
 	recorder := requestJSONRecorder(l.handler, http.MethodPost, "/password", map[string]any{
-		"currentPassword": encryptForRequest("alice-password"),
-		"password":        encryptForRequest("new-password"),
+		"currentPassword": "alice-password",
+		"password":        "new-password",
 	}, &http.Cookie{Name: middleware.CookieName, Value: token})
 	current := findKnownClientCookie(recorder)
 	if current == nil {

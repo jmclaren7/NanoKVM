@@ -96,6 +96,10 @@ program has the HTTPS port, the web UI is served over plain HTTP, and the log sa
 **Scripts and MCP clients** have to use the `https://` address and trust the certificate. Copy `/etc/kvm/server.crt` from the
 device, and pass it for example as `curl --cacert server.crt` or `NODE_EXTRA_CA_CERTS=server.crt`.
 
+**Passwords** are sent as they are, so only HTTPS protects them on the network. Earlier releases expected them encrypted with a
+key that was the same on every device. A client that still does this gets code `-7` from `POST /api/auth/login` and has to send
+the password itself.
+
 **Wi-Fi setup.** On the device's own setup access point, the setup page stays on plain HTTP: a phone without internet access
 may offer no way past a certificate warning. The access point is encrypted with the key on the screen. Everything that
 needs a login uses HTTPS there too.
@@ -230,7 +234,8 @@ device list. Both are described that way in the editor.
 
 Administrators manage accounts from **Settings > Account**. Account data remains in
 `/etc/kvm/pwd`; the server migrates the legacy single-account JSON format in place and writes
-the multi-user format atomically with mode `0600`.
+the multi-user format atomically with mode `0600`. When it starts, it replaces passwords that early
+releases stored in a reversible form by hashes.
 Holding the BOOT button for 10 seconds resets the logins: `kvm_system` turns SSH off and removes
 all web accounts. On a model with a screen, `admin` and the Linux root account get a random
 password, which the screen shows until the button is pressed again or 10 minutes have passed.

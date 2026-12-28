@@ -1279,6 +1279,32 @@ Entry template:
   `http://<address>/` redirects to HTTPS, and `openssl x509 -in /etc/kvm/server.crt -noout -text` names the hostname and the address. After an
   update, `grep ^proto /etc/kvm/server.yaml` shows what it did before.
 
+### F-035 — No password encryption with a constant key
+
+- **Issue:** #9
+- **Status:** done. Not yet tried on a device.
+- **Why:** passwords were encrypted in the browser with a key that is in the shipped JavaScript, and early releases stored them in that form.
+- **What:**
+  - Passwords travel as they are. HTTPS protects them (F-034, #10).
+  - `ConvertLegacyPasswords` runs before the listeners start and replaces encrypted passwords in the account file by hashes. Only it knows
+    the key. A login compares hashes only.
+  - `checkNewPassword` and `fromOutdatedClient` refuse the encrypted form from outdated clients (code `-7`).
+- **Touches:**
+  - Deleted: `server/utils/encrypt.go`, `web/src/lib/encrypt.ts`.
+  - Added: `server/authn/legacy_password.go`, `server/service/auth/request_password.go`, and tests for both.
+  - Edited, in `server/`: `main.go` (one call), `authn/password.go`, `service/auth/login.go`, `password.go`, `users.go`, `go.mod`, `go.sum`,
+    `README.md`, and tests in `authn/` and `service/auth/`.
+  - Edited, in `web/`: `package.json`, `pnpm-lock.yaml`, `src/pages/auth/login/index.tsx`, `src/pages/auth/password/index.tsx`,
+    `src/pages/desktop/menu/settings/account/users.tsx`.
+- **Carrying it forward:**
+  - If upstream uses `encrypt()` or `utils.DecodeDecrypt` in a new place, send and read the password itself there.
+  - A new route that sets a password has to call `checkNewPassword`.
+  - Keep the single-account format in `readLocked`. The reset button writes it while the server runs (F-028, #28).
+  - `legacy_password.go` can go once no device is left that last ran a release from before bcrypt. The refusal of outdated clients does not
+    depend on it.
+- **Verify:** `git grep nanokvm-sipeed-2024 -- server web` finds only `server/authn/legacy_password.go`; `scripts/ci/go-test.sh ./authn ./service/auth`
+  passes.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.
@@ -1354,8 +1380,7 @@ Security findings came from reading the code. None was tested on a device.
 - #38 Reduce the device's default outbound connections
 - #39 Set up the upstream sync routine
 
-### Suggested order
+### Open
 
-1. #11, #32 and #37 are done (F-002 to F-004 above).
-2. #6 (PicoClaw removal), in its step order.
-3. The high-severity security issues, starting with #7, #8 and #10.
+#12, #31, #34 and #39. Everything else in this list is done and has an entry in
+the change register.

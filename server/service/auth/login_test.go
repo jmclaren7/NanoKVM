@@ -35,7 +35,7 @@ func TestLoginCookiesAreSecureOnlyForHTTPSPages(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			request := jsonRequest(http.MethodPost, "/login", map[string]string{
 				"username": "admin",
-				"password": encryptForRequest("admin"),
+				"password": "admin",
 			})
 			if test.origin != "" {
 				request.Header.Set("Origin", test.origin)
@@ -77,7 +77,7 @@ func TestLoginWithAuthenticationDisabled(t *testing.T) {
 		t.Helper()
 		request := jsonRequest(http.MethodPost, "/login", map[string]string{
 			"username": username,
-			"password": encryptForRequest(password),
+			"password": password,
 		})
 		request.Host = host
 		recorder := httptest.NewRecorder()
@@ -137,7 +137,7 @@ func TestLoginOverHTTPWorksAfterHTTPSWasTurnedOff(t *testing.T) {
 
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, jsonRequest(http.MethodPost, "/login", map[string]string{
-		"username": "admin", "password": encryptForRequest("valid-password"),
+		"username": "admin", "password": "valid-password",
 	}))
 	send := func(method, path string) *httptest.ResponseRecorder {
 		request := jsonRequest(method, path, nil)

@@ -12,7 +12,6 @@ import (
 	"NanoKVM-Server/config"
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/proto"
-	"NanoKVM-Server/utils"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -39,7 +38,10 @@ func (s *Service) Login(c *gin.Context) {
 		rsp.ErrRsp(c, -1, "invalid parameters")
 		return
 	}
-	password, passwordErr := utils.DecodeDecrypt(req.Password)
+	if fromOutdatedClient(req.Password) {
+		rsp.ErrRsp(c, codeOutdatedClient, errOutdatedClient.Error())
+		return
+	}
 
 	// The reset button replaces the accounts while the server runs, and shows the
 	// new password for a short time only. Whoever pressed it has often failed to
@@ -61,11 +63,7 @@ func (s *Service) Login(c *gin.Context) {
 	}
 	defer attempt.cancel()
 
-	if passwordErr != nil || password == "" {
-		s.loginFailed(c, attempt, &rsp)
-		return
-	}
-	user, ok, err := authn.DefaultStore.AuthenticateQueued(c.Request.Context(), maxWait, req.Username, password)
+	user, ok, err := authn.DefaultStore.AuthenticateQueued(c.Request.Context(), maxWait, req.Username, req.Password)
 	if errors.Is(err, authn.ErrBusy) {
 		loginThrottled(c, loginQueueTimeout)
 		return

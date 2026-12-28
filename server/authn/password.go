@@ -5,8 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"NanoKVM-Server/utils"
-
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -64,11 +62,7 @@ func passwordMatches(hash, password string) (bool, error) {
 		return false, err
 	}
 	defer finish()
-	if compareHash([]byte(hash), []byte(password)) == nil {
-		return true, nil
-	}
-	legacyPassword, err := utils.DecodeDecrypt(hash)
-	return err == nil && legacyPassword == password, nil
+	return compareHash([]byte(hash), []byte(password)) == nil, nil
 }
 
 // Authenticate reports whether the password belongs to the enabled account and
@@ -91,15 +85,16 @@ func (s *Store) AuthenticateQueued(ctx context.Context, maxWait time.Duration, u
 		if err != nil {
 			return nil, false, err
 		}
-		matched, upgradedHash, err := checkPassword(ctx, maxWait, user, password)
+		matched, err := checkPassword(ctx, maxWait, user, password)
 		if err != nil || !matched {
 			return nil, false, err
 		}
-		current, unchanged, err := s.confirmLogin(user, upgradedHash)
+		// Re-read, because the token version may have changed.
+		current, err := s.storedUser(username)
 		if err != nil {
 			return nil, false, err
 		}
-		if unchanged {
+		if sameLogin(user, current) {
 			return current, true, nil
 		}
 	}
@@ -128,66 +123,23 @@ func (s *Store) storedUser(username string) (*User, error) {
 }
 
 // checkPassword hashes once whatever the outcome, so that the time it takes
-// does not tell whether the account exists, is enabled or has an old password
-// record. For an old record that matches it returns the hash to replace it.
-func checkPassword(ctx context.Context, maxWait time.Duration, user *User, password string) (matched bool, upgradedHash string, err error) {
+// does not tell whether the account exists, is enabled or has a password record
+// that ConvertLegacyPasswords could not read.
+func checkPassword(ctx context.Context, maxWait time.Duration, user *User, password string) (bool, error) {
 	finish, err := startPasswordWork(ctx, maxWait)
 	if err != nil {
-		return false, "", err
+		return false, err
 	}
 	defer finish()
 
-	if user == nil {
-		_ = compareHash([]byte(unmatchedHash), []byte(password))
-		return false, "", nil
-	}
-	if _, costErr := bcrypt.Cost([]byte(user.PasswordHash)); costErr == nil {
-		matched = compareHash([]byte(user.PasswordHash), []byte(password)) == nil
-		return matched && user.Enabled, "", nil
-	}
-
-	// Older releases stored a reversibly encrypted password. Upgrade it after
-	// the first successful login so the compatibility path is not permanent.
-	legacyPassword, decodeErr := utils.DecodeDecrypt(user.PasswordHash)
-	if decodeErr != nil || legacyPassword == "" || legacyPassword != password || !user.Enabled {
-		_ = compareHash([]byte(unmatchedHash), []byte(password))
-		return false, "", nil
-	}
-	hash, err := generateHash([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return false, "", err
-	}
-	return true, string(hash), nil
-}
-
-// confirmLogin re-reads an account whose password was found to match and
-// reports whether it is still the one that was checked. The returned account
-// carries the current token version. A non-empty upgradedHash replaces the
-// password record that was checked.
-func (s *Store) confirmLogin(checked *User, upgradedHash string) (*User, bool, error) {
-	if upgradedHash == "" {
-		current, err := s.storedUser(checked.Username)
-		if err != nil {
-			return nil, false, err
+	hash, usable := unmatchedHash, false
+	if user != nil {
+		if _, costErr := bcrypt.Cost([]byte(user.PasswordHash)); costErr == nil {
+			hash, usable = user.PasswordHash, user.Enabled
 		}
-		return current, sameLogin(checked, current), nil
 	}
-
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	db, err := s.loadLocked(true)
-	if err != nil {
-		return nil, false, err
-	}
-	index := userIndex(db.Users, checked.Username)
-	if index < 0 || !sameLogin(checked, &db.Users[index]) {
-		return nil, false, nil
-	}
-	db.Users[index].PasswordHash = upgradedHash
-	if err = s.saveLocked(db); err != nil {
-		return nil, false, err
-	}
-	return cloneUser(&db.Users[index]), true, nil
+	matched := compareHash([]byte(hash), []byte(password)) == nil
+	return matched && usable, nil
 }
 
 func sameLogin(checked, current *User) bool {
