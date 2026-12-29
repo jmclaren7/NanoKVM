@@ -25,6 +25,8 @@ jobs:
     name: Choose version
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.version.outputs.version }}
 
@@ -43,6 +45,28 @@ jobs:
             exit 1
           fi
           echo "version=$SERIES.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+      # Before the build and not when publishing: GitHub does not let this token
+      # tag a commit whose workflow files are no longer those of any branch, so a
+      # later push that changes one would make publishing fail. If a run fails,
+      # its tag stays, and re-running the failed jobs can still publish it.
+      - name: Tag the commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          TAGGED=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${VERSION}" \
+            --jq ".[] | select(.ref == \"refs/tags/${VERSION}\") | .object.sha")
+          if [ -z "$TAGGED" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/git/refs" --silent \
+              -f ref="refs/tags/${VERSION}" -f sha="$GITHUB_SHA" || {
+              echo "::error::could not tag $GITHUB_SHA as '$VERSION'. If a later push already changed a workflow file, GitHub refuses this, and the prerelease of that push contains this commit as well."
+              exit 1
+            }
+          elif [ "$TAGGED" != "$GITHUB_SHA" ]; then
+            echo "::error::tag '$VERSION' already exists and points at $TAGGED"
+            exit 1
+          fi
 
   build:
     name: Build
@@ -133,10 +157,12 @@ jobs:
             echo 'Devices are offered this version as an online update only while it is the release marked latest.'
           } > notes.md
 
-          # Creates the tag as well. If an upload fails, gh removes the draft it
-          # started with, so there is never a release with only half of the set.
+          # Uses the tag from the first job. Naming the commit here as well would
+          # bring back the check described there. If an upload fails, gh removes the
+          # draft it started with, so there is never a release with only half of the
+          # set.
           gh release create "$VERSION" \
-            --target "$GITHUB_SHA" \
+            --verify-tag \
             --title "nanokvm@${VERSION}" \
             --notes-file notes.md \
             --prerelease \

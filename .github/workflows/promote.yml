@@ -62,7 +62,10 @@ jobs:
           gh release download "$VERSION" --dir set
           ./scripts/verify-release-assets.sh set "$VERSION" --with-image
 
-          gh release edit "$VERSION" --prerelease=false --latest
+          # The target has no effect on a tag that exists. It is set because the
+          # first prereleases name their commit there, and GitHub does not let this
+          # token edit such a release once the workflow files on main have changed.
+          gh release edit "$VERSION" --prerelease=false --latest --target main
 
           if [ "$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')" != "$VERSION" ]; then
             echo "::error::release '$VERSION' was not marked latest"
