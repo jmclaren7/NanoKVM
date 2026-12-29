@@ -8,10 +8,10 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `build-in-container.sh` | Builds every riscv64 artifact (`kvm_system`, `libkvm.so`, `NanoKVM-Server`). Runs inside the `nanokvm-builder` image only. |
 | `package.sh` | Stages the package tree, creates the tarball, and writes `latest.json`. |
 | `compare-release.sh` | Diffs a freshly built package against the currently published one. Informational. |
-| `verify-release-assets.sh` | Checks the three GitHub Release assets before publishing or promotion. |
-| `verify-release-tag.sh` | Requires an annotated numeric tag whose commit is on `main`. |
+| `verify-release-assets.sh` | Checks the update package, or with `--with-image` the whole release set, before it is published or promoted. |
 | `verify-image.sh` | Checks the contents of a finished SD card image. |
 | `ci/lock-root-password.sh` | Removes the publicly known root password from a finished SD card image. |
+| `ci/prune-prereleases.sh` | Deletes old prereleases together with their tags. |
 | `ci/base-system.sh` | Builds the base system of the SD card image from Sipeed's SDK, optionally in an Ubuntu chroot. |
 
 ## What the updater expects
@@ -56,33 +56,43 @@ make web                   # web/dist
 make package VERSION=2.4.4 # build/release/{nanokvm_2.4.4.tar.gz,latest.json}
 ```
 
-In CI this runs as the **NanoKVM Package** workflow. Pull requests and manual
-runs only create Actions artifacts. For a public release, run **NanoKVM Create
-Tag**, then run **NanoKVM Release** and choose prerelease, stable, or promotion.
-Publishing attaches three assets:
+In CI the **NanoKVM Build** workflow does this and builds the SD card image from
+the same package. Pull requests and manual runs only create Actions artifacts.
 
-Publishing is one-shot: an existing Release or draft is an error, and only a
-published prerelease can be promoted.
+## Releases
 
-- `nanokvm_<version>.tar.gz`
+Every push to `main` becomes a prerelease through the **NanoKVM Release**
+workflow. It holds the whole set, built together from that commit:
+
+- `nanokvm_<version>.tar.gz`, the update package
+- `nanokvm_<version>.img.xz`, the SD card image
 - `latest.json`
-- `sha256.txt`
+- `sha256.txt`, the checksums of the package and the image
 
-The Actions artifact also includes `BUILD_INFO.txt` with the source commit,
-workflow run, immutable builder image digest, and both checksum encodings; that
-provenance file is not attached to the GitHub release. `sha256.txt` is only for
-users verifying a manual download and does not change the on-device
-`latest.json` contract.
+The version is the series in `release-series.txt`, such as `2.6`, followed by the
+number of the workflow run. That number goes up with every push and does not
+restart with a new series. A failed build leaves a gap.
 
 Devices take online updates from the assets of the GitHub Release marked
 "latest". So:
 
-- A **prerelease** is not offered to devices. Install it with offline update to
-  test it.
-- **Publishing stable**, or **promoting** a prerelease, marks the release latest
-  and offers it to every device running this fork from then on.
+- A **prerelease** is not offered to devices. Install it with offline update, or
+  flash the image, to test it.
+- To make a tested prerelease the **stable release**, run **NanoKVM Promote** with
+  its version. That checks the files again and marks the release latest, without
+  building anything. From then on it is offered to every device running this fork.
 - The device refuses an online update to a version lower than the one
-  installed, so release versions must only go up.
+  installed, so only ever raise the series.
+
+After each publication, old prereleases are deleted together with their tags. The
+5 newest stay, and so does every one from the last 5 days. Stable releases are
+never deleted.
+
+The Actions artifact also includes `BUILD_INFO.txt` with the source commit,
+workflow run, immutable builder image digest, SDK commit, and both checksum
+encodings; that provenance file is not attached to the GitHub release.
+`sha256.txt` is only for users verifying a manual download and does not change
+the on-device `latest.json` contract.
 
 ## Build inputs
 
@@ -98,14 +108,14 @@ inputs.
 | Go modules, npm packages | `server/go.sum`, `web/pnpm-lock.yaml` |
 | Node, pnpm | `web/.node-version`, `packageManager` in `web/package.json` |
 | GitHub Actions | the workflows, by commit; Dependabot proposes updates |
-| SDK of the SD card image | `SDK_SHA` in `full-image.yml` |
+| SDK of the SD card image | `SDK_SHA` in `build.yml` |
 
 Two things are not pinned. GitHub updates the software on its runners, which
-includes the `tar` and `gzip` that pack the release. The Full Image workflow
-installs its build tools from Ubuntu's live archive.
+includes the `tar` and `gzip` that pack the release. The image build installs its
+tools from Ubuntu's live archive.
 
-A commit from before these pins can still be built, for example with the `ref` of
-the Full Image workflow. Its builder image, Node and pnpm are then the ones of the
+A commit from before these pins can still be built with the `ref` of the NanoKVM
+Build workflow. Its builder image, Node and pnpm are then the ones of the
 branch that the workflow is started on.
 
 To raise pnpm, run `corepack use pnpm@<version>` in `web/`. It writes the version
@@ -131,12 +141,14 @@ commits that name it can then no longer be built.
 
 ## Building a flashable image
 
-The package updates a device that already runs NanoKVM. For a blank SD card, run
-the **NanoKVM Full Image** workflow. It builds the same package, merges it into a
-base system built from Sipeed's SDK, and uploads
-`<date>_NanoKVM_<version>.img.xz` as an Actions artifact. Building the
-base system takes 1.5 to 2 hours; later runs reuse it from the cache. To build it
-on a self-hosted runner instead, choose `self-hosted` as the runner.
+The package updates a device that already runs NanoKVM. The image is for a blank SD
+card. The **NanoKVM Build** workflow makes it by merging the package into a base
+system built from Sipeed's SDK.
+
+Building the base system takes 1.5 to 2 hours. Later runs reuse it from the cache,
+which GitHub drops after 7 days without a build. To build it on a self-hosted
+runner instead, run **NanoKVM Build** by hand on `main` and choose `self-hosted` as
+the runner; the builds after it use the result.
 
 ## Where each file in the package comes from
 

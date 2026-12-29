@@ -1,0 +1,580 @@
+name: NanoKVM Build
+
+# Builds what a NanoKVM (Cube and PCIe, SG2002) runs, always as one set with one
+# version:
+#
+#   1. package - nanokvm_<version>.tar.gz and the latest.json manifest, which the
+#                on-device updater consumes (server/service/application/).
+#   2. base    - the base system of the SD card image, built from Sipeed's SDK.
+#   3. image   - nanokvm_<version>.img.xz, the package merged into the base system
+#                by the SDK's own script.
+#
+# This workflow does NOT publish anything: the set is an Actions artifact. The
+# NanoKVM Release workflow calls this one for every push to main and publishes
+# the result as a prerelease.
+#
+# Building the base system takes 1.5 to 2 hours. The result depends only on
+# SDK_SHA, so it is cached and later runs skip that step. GitHub drops a cache
+# that has not been used for 7 days, and a pull request's cache is not visible
+# to main.
+#
+# A manual run can build the base system on a self-hosted runner instead. It
+# needs Debian or Ubuntu, a user other than root with passwordless sudo, and
+# about 40 GB of disk. The other jobs always run on GitHub's runners: they need
+# Docker and loop devices, which a container often lacks. Pull requests and
+# releases never use the self-hosted runner.
+#
+# The image build is adapted from upstream; see F-008 in FORK.md.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/build.yml
+      - kvmapp/**
+      - scripts/**
+      - server/**
+      - support/**
+      - tools/nanokvm_update_edid/**
+      - web/**
+      - Makefile
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, e.g. 2.6.0
+        required: true
+        type: string
+      ref:
+        description: Tag or full commit SHA to build (empty uses the selected branch)
+        required: false
+        default: ''
+        type: string
+      rebuild_base:
+        description: Rebuild the base system even if it is cached
+        required: false
+        default: false
+        type: boolean
+      runner:
+        description: Runner for the base system
+        required: false
+        default: ubuntu-24.04
+        type: choice
+        options:
+          - ubuntu-24.04
+          - self-hosted
+  workflow_call:
+    inputs:
+      version:
+        description: Numeric version to build
+        required: true
+        type: string
+    outputs:
+      artifact_name:
+        description: Actions artifact that holds the whole set
+        value: ${{ jobs.image.outputs.artifact_name }}
+
+# A newer push to a pull request replaces its build. Every other run has a group
+# of its own, so no commit on main goes without a build.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # The NanoKVM branch of the SDK on 2026-12-08. To update, set this to a newer
+  # commit of that branch after reviewing what changed.
+  SDK_REPOSITORY: sipeed/LicheeRV-Nano-Build
+  SDK_SHA: 20e95c97c346fc18cca91f1b5fd12d64cedcda15
+  # The vendor's cross toolchain, which the SDK does not include.
+  HOST_TOOLS_URL: https://sophon-file.sophon.cn/sophon-prod-s3/drive/23/03/07/16/host-tools.tar.gz
+  HOST_TOOLS_SHA256: ff9a58e8e192b20ea42e1d729c42d2219523209706cb3f0cf134582f6c70f805
+
+jobs:
+  package:
+    name: Build package
+    # The host's Node, tar and gzip shape the package, so the runner's release is
+    # fixed. GitHub still updates the software within it.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    outputs:
+      label: ${{ steps.version.outputs.label }}
+      version: ${{ steps.version.outputs.version }}
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # package.sh derives SOURCE_DATE_EPOCH from the commit date.
+          fetch-depth: 0
+          # Build scripts from a pull request must not inherit checkout's token.
+          persist-credentials: false
+          # Empty, except in a manual run, means the commit that started this.
+          ref: ${{ inputs.ref }}
+
+      - name: Resolve version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_VERSION: ${{ inputs.version }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          BUILD_SHA=$(git rev-parse HEAD)
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            VERSION="0.${PR_NUMBER}.${GITHUB_RUN_NUMBER}"
+            SOURCE_SHA="$HEAD_SHA"
+            NAME="pr-$PR_NUMBER"
+          else
+            VERSION="$INPUT_VERSION"
+            SOURCE_SHA="$BUILD_SHA"
+            NAME="$VERSION"
+          fi
+          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::invalid version '$VERSION', expected MAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          if [ -z "$SOURCE_SHA" ]; then
+            echo "::error::could not resolve source commit"
+            exit 1
+          fi
+          {
+            echo "build_sha=$BUILD_SHA"
+            echo "label=$NAME-${SOURCE_SHA:0:12}"
+            echo "source_sha=$SOURCE_SHA"
+            echo "version=$VERSION"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building version $VERSION from $SOURCE_SHA"
+
+      - name: Free up disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
+
+      # A commit from before the pins has none and takes those of the commit that
+      # this workflow runs on.
+      - name: Fill in missing pins
+        run: |
+          for file in web/.node-version scripts/builder-image.txt; do
+            [ -f "$file" ] || git show "$GITHUB_SHA:$file" > "$file"
+          done
+          if ! jq -e .packageManager web/package.json > /dev/null; then
+            PNPM=$(git show "$GITHUB_SHA:web/package.json" | jq -er .packageManager)
+            PACKAGE_JSON=$(jq --arg pnpm "$PNPM" '.packageManager = $pnpm' web/package.json)
+            printf '%s\n' "$PACKAGE_JSON" > web/package.json
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: web/.node-version
+
+      # Installs the version in web/package.json and checks its hash.
+      - name: Set up pnpm
+        run: corepack enable pnpm
+
+      - name: Build frontend
+        run: make web
+
+      # The builder image is private to this repository unless its package is
+      # made public, so pulls need a login. A pull request from another
+      # repository gets no usable token and can only pull a public image.
+      - name: Log in to GHCR
+        if: >-
+          github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ok=0
+          for attempt in 1 2 3; do
+            if printf '%s' "$GHCR_TOKEN" \
+                 | docker login ghcr.io -u "$GHCR_USER" --password-stdin; then
+              ok=1
+              break
+            fi
+            echo "login attempt $attempt failed, retrying in 15s"
+            sleep 15
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::could not log in to ghcr.io after 3 attempts"
+            exit 1
+          fi
+
+      - name: Pull builder image
+        id: image
+        run: |
+          # The pin comes from the commit being built, so that building a commit
+          # again uses the same image. docker verifies the digest.
+          IMAGE_REF=$(grep -v '^#' scripts/builder-image.txt)
+          if ! [[ "$IMAGE_REF" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::scripts/builder-image.txt must hold one ghcr.io image with its sha256 digest"
+            exit 1
+          fi
+          ok=0
+          for attempt in 1 2 3; do
+            if docker pull "$IMAGE_REF"; then
+              ok=1
+              break
+            fi
+            echo "pull attempt $attempt failed, retrying in 15s"
+            sleep 15
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::could not pull $IMAGE_REF - if it was deleted, run the 'Builder Image' workflow and update scripts/builder-image.txt; pull requests from other repositories also need the package to be public"
+            exit 1
+          fi
+          # The image records the docker/ directory it was built from.
+          BUILT_FROM=$(docker image inspect \
+            --format '{{index .Config.Labels "nanokvm.docker-tree"}}' "$IMAGE_REF")
+          if [ "$BUILT_FROM" != "$(git rev-parse HEAD:docker)" ]; then
+            echo "::warning::docker/ has changed since the pinned builder image was built, and this build does not include that change. See 'Changing the builder image' in scripts/README.md."
+          fi
+          echo "ref=$IMAGE_REF" >> "$GITHUB_OUTPUT"
+
+      - name: Build riscv64 artifacts
+        run: |
+          make release-build \
+            DOCKER_TTY= \
+            IMAGE_NAME="${{ steps.image.outputs.ref }}"
+
+      - name: Assemble package
+        run: make package VERSION="${{ steps.version.outputs.version }}"
+
+      - name: Compare against the published release
+        # Informational only: highlights what changed relative to what devices
+        # are currently running. Never blocks the build.
+        continue-on-error: true
+        run: |
+          ./scripts/compare-release.sh \
+            "build/release/nanokvm_${{ steps.version.outputs.version }}.tar.gz"
+
+      - name: Write build provenance
+        env:
+          BUILDER_IMAGE: ${{ steps.image.outputs.ref }}
+          BUILD_SHA: ${{ steps.version.outputs.build_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SOURCE_SHA: ${{ steps.version.outputs.source_sha }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          TARBALL="build/release/nanokvm_${VERSION}.tar.gz"
+          TARBALL_NAME=$(basename "$TARBALL")
+          SHA256_HEX=$(sha256sum "$TARBALL" | cut -d' ' -f1)
+          SHA512_HEX=$(sha512sum "$TARBALL" | cut -d' ' -f1)
+          SHA512_BASE64=$(jq -er '.sha512 | select(type == "string" and length > 0)' \
+            build/release/latest.json)
+          ACTUAL_BASE64=$(openssl dgst -sha512 -binary "$TARBALL" | openssl base64 -A)
+          if [ "$SHA512_BASE64" != "$ACTUAL_BASE64" ]; then
+            echo "::error::latest.json sha512 does not match $TARBALL"
+            exit 1
+          fi
+          printf '%s  %s\n' "$SHA256_HEX" "$TARBALL_NAME" > build/release/sha256.txt
+          {
+            echo "version=${VERSION}"
+            echo "event=${GITHUB_EVENT_NAME}"
+            echo "pull_request=${PR_NUMBER}"
+            echo "source_sha=${SOURCE_SHA}"
+            echo "build_sha=${BUILD_SHA}"
+            echo "builder_image=${BUILDER_IMAGE}"
+            echo "run_id=${GITHUB_RUN_ID}"
+            echo "run_attempt=${GITHUB_RUN_ATTEMPT}"
+            echo "run_url=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "tarball=${TARBALL_NAME}"
+            echo "sha256_hex=${SHA256_HEX}"
+            echo "sha512_hex=${SHA512_HEX}"
+            echo "sha512_base64=${SHA512_BASE64}"
+          } > build/release/BUILD_INFO.txt
+
+      - name: Verify release assets
+        run: |
+          ./scripts/verify-release-assets.sh \
+            build/release "${{ steps.version.outputs.version }}"
+
+      # Also there for whoever wants to test the update without waiting for the
+      # image.
+      - name: Upload package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nanokvm-package-${{ steps.version.outputs.label }}
+          path: |
+            build/release/nanokvm_${{ steps.version.outputs.version }}.tar.gz
+            build/release/latest.json
+            build/release/sha256.txt
+            build/release/BUILD_INFO.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  base:
+    name: Build base system
+    # Only a manual run has this input, so all others get GitHub's runner.
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 350
+    outputs:
+      source: ${{ steps.base.outputs.cache-hit == 'true' && 'cache' || 'built' }}
+
+    steps:
+      # Everything else the build needs goes into a chroot. zstd is for the
+      # cache: without it, GitHub's runners cannot read what is saved here.
+      - name: Install runner tools
+        if: runner.environment == 'self-hosted'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates debootstrap git ubuntu-keyring zstd
+
+      - name: Checkout image tooling
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Restore base system
+        id: base
+        if: ${{ !inputs.rebuild_base }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: base-image
+          key: base-image-v1-${{ env.SDK_SHA }}
+
+      - name: Free up disk space
+        if: steps.base.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/.ghcup \
+            /usr/local/share/boost /usr/local/share/powershell
+          sudo docker image prune -af
+          df -h /
+
+      - name: Checkout SDK
+        if: steps.base.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ env.SDK_REPOSITORY }}
+          ref: ${{ env.SDK_SHA }}
+          path: sdk
+          persist-credentials: false
+
+      - name: Restore cross toolchain
+        if: steps.base.outputs.cache-hit != 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: host-tools.tar.gz
+          key: host-tools-${{ env.HOST_TOOLS_SHA256 }}
+
+      - name: Set up cross toolchain
+        if: steps.base.outputs.cache-hit != 'true'
+        run: |
+          if [ ! -f host-tools.tar.gz ]; then
+            curl -fsSL --retry 3 -o host-tools.tar.gz "$HOST_TOOLS_URL"
+          fi
+          echo "$HOST_TOOLS_SHA256  host-tools.tar.gz" | sha256sum --check
+          tar -xzf host-tools.tar.gz -C sdk
+
+      - name: Install base system build dependencies
+        if: steps.base.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
+        run: sudo ./scripts/ci/base-system.sh deps
+
+      - name: Build base system
+        if: steps.base.outputs.cache-hit != 'true'
+        env:
+          MODE: ${{ runner.environment == 'github-hosted' && 'build' || 'chroot' }}
+        run: ./scripts/ci/base-system.sh "$MODE" sdk
+
+      - name: Stage base system
+        if: steps.base.outputs.cache-hit != 'true'
+        run: |
+          mapfile -t images < <(find sdk/install/soc_sg2002_licheervnano_sd/images \
+            -maxdepth 1 -type f -name '*.img')
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "::error::expected one base image, found ${#images[@]}"
+            exit 1
+          fi
+          mkdir -p base-image
+          mv "${images[0]}" base-image/base.img
+          df -h .
+
+      - name: Save base system
+        if: steps.base.outputs.cache-hit != 'true'
+        # A second save for the same SDK commit is refused, which is harmless.
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: base-image
+          key: base-image-v1-${{ env.SDK_SHA }}
+
+      - name: Hand over base system
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: base-image-run-${{ github.run_id }}
+          path: base-image/base.img
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+      - name: Upload log
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: base-system-log-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: build_all.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  image:
+    name: Build SD card image
+    needs: [package, base]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      artifact_name: ${{ steps.set.outputs.artifact_name }}
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+
+    steps:
+      - name: Checkout image tooling
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download application package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: nanokvm-package-${{ needs.package.outputs.label }}
+          path: package
+
+      - name: Verify and unpack application package
+        run: |
+          ./scripts/verify-release-assets.sh package "$VERSION"
+          mkdir -p app-root/kvmapp
+          tar -xzf "package/nanokvm_${VERSION}.tar.gz" \
+            -C app-root/kvmapp --strip-components=1
+
+      - name: Download base system
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: base-image-run-${{ github.run_id }}
+          path: base-image
+
+      - name: Checkout SDK
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ${{ env.SDK_REPOSITORY }}
+          ref: ${{ env.SDK_SHA }}
+          path: sdk
+          persist-credentials: false
+
+      # libfuse2 runs the SDK's fuse2fs and mtools reads the boot partition.
+      - name: Install merge dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfuse2t64 mtools
+
+      - name: Restore cross toolchain
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: host-tools.tar.gz
+          key: host-tools-${{ env.HOST_TOOLS_SHA256 }}
+
+      # Merging needs this too: the SDK script strips the server with it, and
+      # Ubuntu's riscv64 strip damages that binary (see verify-image.sh).
+      - name: Set up cross toolchain
+        run: |
+          if [ ! -f host-tools.tar.gz ]; then
+            curl -fsSL --retry 3 -o host-tools.tar.gz "$HOST_TOOLS_URL"
+          fi
+          echo "$HOST_TOOLS_SHA256  host-tools.tar.gz" | sha256sum --check
+          tar -xzf host-tools.tar.gz -C sdk
+
+      - name: Merge application into base system
+        run: |
+          set -o pipefail
+          IMAGE="nanokvm_${VERSION}.img"
+          mkdir -p dist
+          bash sdk/kvm/merge_nanokvm_app.sh \
+            -i "$PWD/base-image/base.img" \
+            -a "$PWD/app-root" \
+            -o "$PWD/dist/$IMAGE" 2>&1 | tee merge.log
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Remove the stock root password
+        run: ./scripts/ci/lock-root-password.sh "dist/$IMAGE"
+
+      - name: Verify image
+        run: ./scripts/verify-image.sh "dist/$IMAGE" "$VERSION"
+
+      - name: Assemble the set
+        id: set
+        env:
+          BASE_SOURCE: ${{ needs.base.outputs.source }}
+          LABEL: ${{ needs.package.outputs.label }}
+        run: |
+          xz -T0 -6 "dist/$IMAGE"
+          mv "package/nanokvm_${VERSION}.tar.gz" package/latest.json dist/
+          cd dist
+          sha256sum "nanokvm_${VERSION}.tar.gz" "$IMAGE.xz" > sha256.txt
+          {
+            cat ../package/BUILD_INFO.txt
+            echo "image=$IMAGE.xz"
+            echo "image_sha256_hex=$(sha256sum "$IMAGE.xz" | cut -d' ' -f1)"
+            echo "sdk_repository=$SDK_REPOSITORY"
+            echo "sdk_sha=$SDK_SHA"
+            echo "base_system=$BASE_SOURCE"
+          } > BUILD_INFO.txt
+          ls -l
+          cd ..
+          ./scripts/verify-release-assets.sh dist "$VERSION" --with-image
+          echo "artifact_name=nanokvm-full-$LABEL" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the set
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.set.outputs.artifact_name }}
+          path: dist
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+          # Those of main are published, so their artifact is only a hand-over.
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && 90 || 7 }}
+
+      - name: Upload log
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: image-log-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: merge.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Summary
+        env:
+          ARTIFACT_NAME: ${{ steps.set.outputs.artifact_name }}
+        run: |
+          {
+            if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+              echo '> [!WARNING]'
+              echo '> PR TEST ONLY — DO NOT PUBLISH AS A RELEASE'
+              echo
+            fi
+            echo "### NanoKVM $VERSION"
+            echo
+            echo '```text'
+            cat dist/BUILD_INFO.txt
+            echo '```'
+            echo
+            echo "Download the \`$ARTIFACT_NAME\` artifact and unzip it. It holds:"
+            echo
+            echo "- \`nanokvm_${VERSION}.tar.gz\`, the update for a device that already runs"
+            echo '  NanoKVM. Install it with offline update in the web UI.'
+            echo "- \`nanokvm_${VERSION}.img.xz\`, the SD card image. Flash it with balenaEtcher"
+            echo '  without unpacking it further. This erases the card, including all'
+            echo '  settings of the device. SSH is off until it is enabled in the web UI, and'
+            echo '  root has no password until the password of the web account is changed.'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,81 @@
+name: NanoKVM Promote
+
+# Makes a tested prerelease the stable release. It keeps its version, its tag and
+# its files. From that moment every device running this fork is offered it as an
+# online update.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the prerelease to make stable, e.g. 2.6.12
+        required: true
+        type: string
+
+# Shared with the job of NanoKVM Release that deletes old prereleases.
+concurrency:
+  group: nanokvm-github-release
+  queue: max
+
+jobs:
+  promote:
+    name: Promote prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout release tooling
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Verify and promote
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::invalid version '$VERSION', expected MAJOR.MINOR.PATCH"
+            exit 1
+          fi
+
+          # Finds published releases only, not drafts.
+          RELEASE_JSON=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${VERSION}") || {
+            echo "::error::there is no release '$VERSION'"
+            exit 1
+          }
+          if [ "$(jq -r '.prerelease' <<< "$RELEASE_JSON")" != true ]; then
+            echo "::error::release '$VERSION' is not a prerelease"
+            exit 1
+          fi
+
+          ASSETS=$(jq -r '.assets[].name' <<< "$RELEASE_JSON" | LC_ALL=C sort)
+          EXPECTED=$(printf '%s\n' latest.json "nanokvm_${VERSION}.img.xz" \
+            "nanokvm_${VERSION}.tar.gz" sha256.txt | LC_ALL=C sort)
+          if [ "$ASSETS" != "$EXPECTED" ]; then
+            echo "::error::release '$VERSION' does not have exactly the expected files"
+            exit 1
+          fi
+          gh release download "$VERSION" --dir set
+          ./scripts/verify-release-assets.sh set "$VERSION" --with-image
+
+          gh release edit "$VERSION" --prerelease=false --latest
+
+          if [ "$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')" != "$VERSION" ]; then
+            echo "::error::release '$VERSION' was not marked latest"
+            exit 1
+          fi
+
+      - name: Summary
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            echo "### [$VERSION](https://github.com/${GITHUB_REPOSITORY}/releases/tag/$VERSION) is the stable release"
+            echo
+            echo 'Its files are unchanged and match their checksums. Devices are now offered'
+            echo 'it as an online update.'
+          } >> "$GITHUB_STEP_SUMMARY"

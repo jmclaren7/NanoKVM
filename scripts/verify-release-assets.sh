@@ -1,13 +1,19 @@
 #!/bin/bash
-# Verify the three assets that make up a NanoKVM GitHub release.
+# Verify a NanoKVM update package together with latest.json and sha256.txt.
+#
+# With --with-image, verify the whole release set: the SD card image has to be
+# there too and sha256.txt has to list it after the package. Only the checksum of
+# the image is checked here; verify-image.sh checks its contents.
 
 set -euo pipefail
 
 ASSET_DIR="${1:-}"
 VERSION="${2:-}"
+OPTION="${3:-}"
 
-if [ -z "$ASSET_DIR" ] || [ -z "$VERSION" ]; then
-    echo "Usage: $0 <asset-directory> <version>" >&2
+if [ -z "$ASSET_DIR" ] || [ -z "$VERSION" ] \
+    || { [ -n "$OPTION" ] && [ "$OPTION" != "--with-image" ]; }; then
+    echo "Usage: $0 <asset-directory> <version> [--with-image]" >&2
     exit 1
 fi
 if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
@@ -20,9 +26,14 @@ TARBALL="$ASSET_DIR/$TARBALL_NAME"
 MANIFEST="$ASSET_DIR/latest.json"
 CHECKSUM="$ASSET_DIR/sha256.txt"
 
-for path in "$TARBALL" "$MANIFEST" "$CHECKSUM"; do
-    if [ ! -f "$path" ]; then
-        echo "[ERROR] missing release asset: $path" >&2
+CHECKSUMMED=("$TARBALL_NAME")
+if [ "$OPTION" = "--with-image" ]; then
+    CHECKSUMMED+=("nanokvm_${VERSION}.img.xz")
+fi
+
+for name in "${CHECKSUMMED[@]}" latest.json sha256.txt; do
+    if [ ! -f "$ASSET_DIR/$name" ]; then
+        echo "[ERROR] missing release asset: $ASSET_DIR/$name" >&2
         exit 1
     fi
 done
@@ -90,9 +101,8 @@ if [ "$ARCHIVE_VERSION" != "$VERSION" ]; then
     exit 1
 fi
 
-SHA256=$(sha256sum "$TARBALL" | cut -d' ' -f1)
-if ! printf '%s  %s\n' "$SHA256" "$TARBALL_NAME" | cmp -s - "$CHECKSUM"; then
-    echo "[ERROR] sha256.txt does not match $TARBALL_NAME" >&2
+if ! (cd "$ASSET_DIR" && sha256sum "${CHECKSUMMED[@]}") | cmp -s - "$CHECKSUM"; then
+    echo "[ERROR] sha256.txt does not match ${CHECKSUMMED[*]}" >&2
     exit 1
 fi
 
