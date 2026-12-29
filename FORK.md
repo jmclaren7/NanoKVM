@@ -1362,8 +1362,8 @@ Entry template:
     read their version, exchanges them by rename and restarts the service. The login state is not touched. A service that is switched off
     stays off.
   - The new version has 2 minutes to answer and, if the device was logged in, to be so again. Otherwise the old programs come back.
-  - During the exchange, `/root/.tailscale-previous` holds the old programs. If the server finds it at its start, an update was cut short: it
-    keeps the new programs if both are there and work, and brings the old ones back if not.
+  - During the exchange, `/root/.tailscale-previous` holds the old programs and whether the device was logged in. If the server finds it at its
+    start, an update was cut short: it keeps the new programs if both are there and work, and brings the old ones back if not.
   - While the programs are exchanged, other requests that change Tailscale are refused with code -10.
   - The page warns before the update if it is open over Tailscale. It waits until the device answers again and then shows the result.
   - Stopping the service now waits up to 15 seconds for the old daemon to end. A new one cannot start while the old one has the socket.

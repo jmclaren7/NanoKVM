@@ -3,6 +3,7 @@ package tailscale
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -341,62 +342,78 @@ func copyTree(t *testing.T, from, to string) {
 	}
 }
 
-// An update of a running service, cut off at every step that has to reach the
-// disk. The device then boots, which starts the daemon that is in place.
+// An update of a running service that is logged in, cut off at every step that
+// has to reach the disk. Afterwards the server starts again.
 func TestInterruptedUpdateLeavesAWorkingTailscale(t *testing.T) {
-	for name, broken := range map[string]string{"good release": "", "broken release": "1.2.3"} {
-		t.Run(name, func(t *testing.T) {
-			results := make(map[string]int)
-			for n, root := range updateSteps(t, broken) {
-				i := &installer{
-					workspace:      filepath.Join(root, "workspace"),
-					previous:       filepath.Join(root, "workspace-previous"),
-					tailscalePath:  filepath.Join(root, "usr/bin/tailscale"),
-					tailscaledPath: filepath.Join(root, "usr/sbin/tailscaled"),
-					versionOf:      fakeVersionOf,
-					readyTimeout:   20 * time.Millisecond,
-					readyPause:     time.Millisecond,
-				}
-				d := &fakeDaemon{path: i.tailscaledPath, broken: broken}
-				i.daemon = d
+	releases := map[string]func(*fakeDaemon){
+		"good":            func(*fakeDaemon) {},
+		"does not start":  func(d *fakeDaemon) { d.broken = "1.2.3" },
+		"loses the login": func(d *fakeDaemon) { d.states = map[string]string{"1.2.3": "NeedsLogin"} },
+	}
+	for release, change := range releases {
+		for _, powerLoss := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, power loss %v", release, powerLoss), func(t *testing.T) {
+				results := make(map[string]int)
+				for n, step := range updateSteps(t, change, release == "good") {
+					root := step.root
+					i := &installer{
+						workspace:      filepath.Join(root, "workspace"),
+						previous:       filepath.Join(root, "workspace-previous"),
+						tailscalePath:  filepath.Join(root, "usr/bin/tailscale"),
+						tailscaledPath: filepath.Join(root, "usr/sbin/tailscaled"),
+						versionOf:      fakeVersionOf,
+						readyTimeout:   20 * time.Millisecond,
+						readyPause:     time.Millisecond,
+					}
+					d := &fakeDaemon{path: i.tailscaledPath, running: step.running}
+					change(d)
+					i.daemon = d
 
-				if _, err := fakeVersionOf(i.tailscalePath); err != nil {
-					t.Fatalf("step %d: %s", n, err)
-				}
-				if err := d.Restart(); err != nil {
-					t.Fatalf("step %d: %s", n, err)
-				}
-				i.finishInterruptedUpdate()
+					if _, err := fakeVersionOf(i.tailscalePath); err != nil {
+						t.Fatalf("step %d: %s", n, err)
+					}
+					if powerLoss { // The boot starts the daemon that is in place.
+						if err := d.Restart(); err != nil {
+							t.Fatalf("step %d: %s", n, err)
+						}
+					}
+					i.finishInterruptedUpdate()
 
-				_ = os.RemoveAll(i.workspace) // An interrupted download stays until the next one.
-				version, _ := fakeVersionOf(i.tailscaledPath)
-				assertInstalled(t, i, version)
-				if d.running != version || version == broken {
-					t.Fatalf("step %d: %s is installed and %q runs", n, version, d.running)
+					_ = os.RemoveAll(i.workspace) // An interrupted download stays until the next one.
+					version, _ := fakeVersionOf(i.tailscaledPath)
+					assertInstalled(t, i, version)
+					if d.running != version || version != "1.0.0" && release != "good" {
+						t.Fatalf("step %d: %s is installed and %q runs", n, version, d.running)
+					}
+					results[version]++
 				}
-				results[version]++
-			}
 
-			t.Logf("results: %v", results)
-			if results["1.0.0"] < 3 || broken == "" && results["1.2.3"] < 3 {
-				t.Fatalf("unexpected results: %v", results)
-			}
-		})
+				t.Logf("results: %v", results)
+				if results["1.0.0"] < 3 || release == "good" && results["1.2.3"] < 2 {
+					t.Fatalf("unexpected results: %v", results)
+				}
+			})
+		}
 	}
 }
 
-// updateSteps runs an update and returns a copy of its files for each step.
-func updateSteps(t *testing.T, broken string) []string {
+type updateStep struct {
+	root    string // of a copy of the files
+	running string // the version that runs
+}
+
+// updateSteps runs an update and returns what it left at each step.
+func updateSteps(t *testing.T, change func(*fakeDaemon), works bool) []updateStep {
 	t.Helper()
 	i, d := newTestUpdate(t)
-	d.broken = broken
+	change(d)
 	root := filepath.Dir(i.workspace)
 
-	var steps []string
+	var steps []updateStep
 	snapshot := func() {
 		target := t.TempDir()
 		copyTree(t, root, target)
-		steps = append(steps, target)
+		steps = append(steps, updateStep{root: target, running: d.running})
 	}
 	sync := syncDirectory
 	defer func() { syncDirectory = sync }()
@@ -405,8 +422,9 @@ func updateSteps(t *testing.T, broken string) []string {
 		return sync(path)
 	}
 	d.onStatus = snapshot
+	i.readyTimeout = 20 * time.Millisecond
 
-	if err := i.update(context.Background()); (err != nil) != (broken != "") {
+	if err := i.update(context.Background()); (err == nil) != works {
 		t.Fatalf("got error %v", err)
 	}
 	return steps

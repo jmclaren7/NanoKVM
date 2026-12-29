@@ -22,6 +22,10 @@ const (
 	// readyTimeout also covers a device that is still booting.
 	readyTimeout = 2 * time.Minute
 	readyPause   = 2 * time.Second
+
+	// loggedInMark is a file next to the old programs. It is there if the device
+	// was logged in before the update.
+	loggedInMark = "logged-in"
 )
 
 var errNotInstalled = errors.New("tailscale is not installed")
@@ -100,7 +104,7 @@ func (i *installer) replace() error {
 		loggedIn = isLoggedIn(status.BackendState)
 	}
 
-	if err := i.keepPrevious(); err != nil {
+	if err := i.keepPrevious(loggedIn); err != nil {
 		return fmt.Errorf("keep the installed programs: %w", err)
 	}
 
@@ -147,7 +151,8 @@ func (i *installer) finishInterruptedUpdate() {
 		err = fmt.Errorf("tailscale is %s, but tailscaled is %s", client, server)
 	}
 	if err == nil && enabled {
-		err = i.waitUntilReady(server, false)
+		_, markErr := os.Stat(filepath.Join(i.previous, loggedInMark))
+		err = i.waitUntilReady(server, markErr == nil)
 	}
 	if err == nil {
 		i.dropPrevious()
@@ -160,7 +165,7 @@ func (i *installer) finishInterruptedUpdate() {
 	}
 }
 
-func (i *installer) keepPrevious() error {
+func (i *installer) keepPrevious(loggedIn bool) error {
 	draft := i.previous + ".new"
 	if err := errors.Join(os.RemoveAll(i.previous), os.RemoveAll(draft)); err != nil {
 		return err
@@ -170,6 +175,11 @@ func (i *installer) keepPrevious() error {
 	}
 	for _, p := range i.programs() {
 		if err := os.Link(p.path, filepath.Join(draft, p.name)); err != nil {
+			return err
+		}
+	}
+	if loggedIn {
+		if err := os.WriteFile(filepath.Join(draft, loggedInMark), nil, 0o600); err != nil {
 			return err
 		}
 	}
@@ -200,7 +210,8 @@ func (i *installer) moveIntoPlace() error {
 	return nil
 }
 
-// rollBack can be repeated: it keeps the previous programs until both are back.
+// rollBack can be repeated: it keeps the previous programs until both are back
+// and the service has been restarted with them.
 func (i *installer) rollBack(enabled bool) error {
 	for _, p := range i.programs() {
 		link := p.path + ".previous"
@@ -214,19 +225,21 @@ func (i *installer) rollBack(enabled bool) error {
 		// rename does nothing if both names are the same file already.
 		_ = os.Remove(link)
 	}
-	i.dropPrevious()
 	if !enabled {
+		i.dropPrevious()
 		return nil
 	}
 
-	version, err := i.versionOf(i.tailscaledPath)
-	if err != nil {
-		return err
-	}
 	if err := i.daemon.Restart(); err != nil {
 		return err
 	}
-	return i.waitUntilReady(version, false)
+	version, err := i.versionOf(i.tailscaledPath)
+	if err == nil {
+		err = i.waitUntilReady(version, false)
+	}
+	// Also if the old version does not work either: there is nothing left to try.
+	i.dropPrevious()
+	return err
 }
 
 // waitUntilReady waits for the daemon to answer with the given version and, if
