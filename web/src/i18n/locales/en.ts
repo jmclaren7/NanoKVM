@@ -37,7 +37,7 @@ const en = {
         reset1:
           'To reset the passwords, press and hold the BOOT button on the NanoKVM for 10 seconds.',
         resetResult:
-          'A model with a screen then shows a new random password for the user admin. A model without one goes back to the default login and asks for a new password. Either way, the other accounts are removed and SSH is turned off.',
+          'A model with a screen then shows a new random password for the user admin. A model without one goes back to the default login and asks for a new password. Either way, the other accounts and the MCP API key are removed, and SSH and MCP are turned off.',
         reset2: 'For detailed steps, please consult this document:',
         reset3: 'Web default account:',
         reset4: 'SSH default account:',

@@ -23,7 +23,7 @@ typedef enum {
 typedef struct {
 	reset_page_t type = RESET_PAGE_NONE;
 	char password[RESET_PASSWORD_LENGTH + 1] = {0};
-	bool warning = false;	// The root password or SSH could not be reset
+	bool warning = false;	// The web login was reset, but not every other access
 	uint32_t id = 0;
 	bool drawn = false;		// and the panel answered after the last byte
 	uint64_t drawn_time = 0;
@@ -102,8 +102,8 @@ static void draw_page(const reset_page_state_t& page)
 			break;
 	}
 	if(page.warning){
-		if(small) draw_text(3, "ROOT/SSH FAILED!", 4);
-		else draw_text(6, "Root/SSH not reset!", 8);
+		if(small) draw_text(3, "RESET INCOMPLETE", 4);
+		else draw_text(6, "Reset not complete!", 8);
 	}
 	if(page.type != RESET_PAGE_BUSY && !(small && page.warning)){
 		// The 4x8 font has no lowercase letters
@@ -157,12 +157,12 @@ uint8_t kvm_reset_password(void)
 	if(has_screen && generate_reset_password(password)){
 		const reset_result_t result = reset_to_password(password);
 		readable = result.web_login &&
-			show_page(RESET_PAGE_PASSWORD, password, !result.root_and_ssh);
+			show_page(RESET_PAGE_PASSWORD, password, !result.other_access);
 	}
 	explicit_bzero(password, sizeof(password));
 	if(readable) return 0;
 
 	const reset_result_t result = reset_to_default_login();
-	if(has_screen) show_page(result.web_login ? RESET_PAGE_DEFAULT : RESET_PAGE_FAILED, "", !result.root_and_ssh);
+	if(has_screen) show_page(result.web_login ? RESET_PAGE_DEFAULT : RESET_PAGE_FAILED, "", !result.other_access);
 	return result.web_login ? 0 : 1;
 }

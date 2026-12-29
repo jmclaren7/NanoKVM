@@ -236,8 +236,9 @@ Administrators manage accounts from **Settings > Account**. Account data remains
 `/etc/kvm/pwd`; the server migrates the legacy single-account JSON format in place and writes
 the multi-user format atomically with mode `0600`. When it starts, it replaces passwords that early
 releases stored in a reversible form by hashes.
-Holding the BOOT button for 10 seconds resets the logins: `kvm_system` turns SSH off and removes
-all web accounts. On a model with a screen, `admin` and the Linux root account get a random
+Holding the BOOT button for 10 seconds resets the logins: `kvm_system` turns SSH and MCP off and
+removes the MCP API key and all web accounts. Turning MCP on again makes a new key, which every
+MCP client has to be given. On a model with a screen, `admin` and the Linux root account get a random
 password, which the screen shows until the button is pressed again or 10 minutes have passed.
 Without a screen, the server creates its default account again, and root has no usable password
 until the owner changes the one of that account.
