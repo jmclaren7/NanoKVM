@@ -13,6 +13,7 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `ci/lock-root-password.sh` | Removes the publicly known root password from a finished SD card image. |
 | `ci/prune-prereleases.sh` | Deletes old prereleases together with their tags. |
 | `ci/base-system.sh` | Builds the base system of the SD card image from Sipeed's SDK, optionally in an Ubuntu chroot. |
+| `ci/base-store.sh` | Stores a built base system in the container registry and fetches it again. |
 
 ## What the updater expects
 
@@ -145,10 +146,19 @@ The package updates a device that already runs NanoKVM. The image is for a blank
 card. The **NanoKVM Build** workflow makes it by merging the package into a base
 system built from Sipeed's SDK.
 
-Building the base system takes 1.5 to 2 hours. Later runs reuse it from the cache,
-which GitHub drops after 7 days without a build. To build it on a self-hosted
-runner instead, run **NanoKVM Build** by hand on `main` and choose `self-hosted` as
-the runner; the builds after it use the result.
+Building the base system takes 1.5 to 2 hours, so it is done once. The next release
+run stores the result as `ghcr.io/jmclaren7/nanokvm-base`, and later runs fetch it
+from there. The tag stands for `SDK_SHA`, the vendor's toolchain and
+`ci/base-system.sh`, so changing any of them, even a comment in that script, leads to
+a new build: one in the pull request and one on `main`. Pull requests can only read
+the stored ones.
+
+To build it on a self-hosted runner instead, run **NanoKVM Build** by hand on `main`
+and choose `self-hosted` as the runner. The next release run finds the result in
+GitHub's cache and stores it, unless one is stored already.
+
+Versions of the `nanokvm-base` package that `main` no longer uses can be deleted. If
+one is still needed, it is built again.
 
 ## Where each file in the package comes from
 
