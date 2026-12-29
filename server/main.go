@@ -15,6 +15,7 @@ import (
 	"NanoKVM-Server/logger"
 	"NanoKVM-Server/middleware"
 	"NanoKVM-Server/router"
+	"NanoKVM-Server/service/extensions/tailscale"
 	"NanoKVM-Server/service/storage/diskfs"
 	"NanoKVM-Server/service/vm"
 	"NanoKVM-Server/service/vm/jiggler"
@@ -67,6 +68,8 @@ func initialize() {
 
 	// run mouse jiggler
 	jiggler.GetJiggler().Run()
+
+	tailscale.FinishInterruptedUpdate()
 
 	// A medium left mounted by a crash or a restart keeps its loop device
 	// busy; nothing can be mounted by this process yet, so whatever is there

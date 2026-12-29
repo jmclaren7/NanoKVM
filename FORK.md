@@ -499,7 +499,8 @@ Entry template:
     or 1 minute without data), runs one at a time and removes what an interrupted
     one left.
   - The settings page waits 25 minutes for the install instead of 1.
-  - An installed Tailscale is left alone, whatever its version.
+  - Installing leaves a Tailscale that is there alone, whatever its version. F-038
+    adds an update.
 - **Touches:**
   - Added, in `server/service/extensions/tailscale/`: `release.go`,
     `archive.go`, `archive_test.go`, `install_test.go`.
@@ -509,11 +510,9 @@ Entry template:
 - **Left as is:**
   - The settings page and `S98tailscaled` link to Tailscale's latest archive in
     their instructions for a manual install.
-  - The base system brings Tailscale 1.80.2, which counts as installed. It stays
-    until someone uninstalls it and installs again; there is no update button.
 - **Carrying it forward:**
-  - Tailscale's security fixes reach new installs only when the pin moves. Look
-    at it before each release. `release.go` says how to move it.
+  - Tailscale's security fixes reach devices only when the pin moves. Look at it
+    before each release. `release.go` says how to move it.
   - When upstream changes `install.go`, keep the fork's version and take over
     only what is not about downloading or unpacking.
   - If upstream starts using `UnTarGz` or `Unzip` elsewhere, give that caller an
@@ -1349,6 +1348,39 @@ Entry template:
   - A new credential that gives access to the device belongs in `apply_credentials()` too.
 - **Verify:** `scripts/ci/go-test.sh ./service/mcp/...` passes; on a device, turn MCP on, hold the button for 10 seconds, and
   send a request with the old key: it gets 403, and 401 after MCP is turned on again.
+
+### F-038 — Updating an installed Tailscale
+
+- **Issue:** #78
+- **Status:** done. Tried with the real 1.80.2 and 1.106.6 on a PC, not on a device.
+- **Why:** images come with Tailscale 1.80.2, and the only way to a newer one was to uninstall it. That cuts off an owner who is connected
+  over Tailscale. A program that runs as root and takes connections from the network stayed without security fixes.
+- **What:**
+  - The settings page shows the installed version, and offers administrators an update if the pinned release (F-009, #21) is newer. A newer or
+    unknown version is never replaced.
+  - `POST /api/extensions/tailscale/update` downloads and checks the release while the old one keeps running, starts both new programs once to
+    read their version, exchanges them by rename and restarts the service. The login state is not touched. A service that is switched off
+    stays off.
+  - The new version has 2 minutes to answer and, if the device was logged in, to be so again. Otherwise the old programs come back.
+  - During the exchange, `/root/.tailscale-previous` holds the old programs. If the server finds it at its start, an update was cut short: it
+    keeps the new programs if both are there and work, and brings the old ones back if not.
+  - While the programs are exchanged, other requests that change Tailscale are refused with code -10.
+  - The page warns before the update if it is open over Tailscale. It waits until the device answers again and then shows the result.
+  - Stopping the service now waits up to 15 seconds for the old daemon to end. A new one cannot start while the old one has the socket.
+- **Touches:**
+  - Added: `server/service/extensions/tailscale/update.go`, `update_test.go`; `web/src/pages/desktop/menu/settings/tailscale/update.tsx`.
+  - Edited, in `server/`: `install.go`, `service.go`, `cli.go` in `service/extensions/tailscale/`; `router/extensions.go`,
+    `router/permissions_test.go`; `proto/tailscale.go`; `main.go` (one call).
+  - Edited, elsewhere: `kvmapp/system/init.d/S98tailscaled` (`stop`); `web/src/api/extensions/tailscale.ts`; `index.tsx`, `overview.tsx`,
+    `types.ts` next to `update.tsx`; `web/src/i18n/locales/en.ts` (`settings.tailscale.update`); `server/README.md` (one word).
+- **Left as is:** the update waits for somebody to press the button, and the text is in English only.
+- **Carrying it forward:**
+  - A new route that acts on the service belongs below `api.Use(ts.RefuseDuringUpdate)` in `router/extensions.go`.
+  - `/root` and `/usr` have to be on one file system, because the old programs are kept as hard links. If they are not, an update fails before it
+    changes anything.
+  - After moving the pin, try an update from the previous one.
+- **Verify:** `scripts/ci/go-test.sh ./service/extensions/... ./router/` passes. On a device from a new image, update Tailscale on the settings
+  page: it shows the new version and is still logged in.
 
 ## Superseded changes
 

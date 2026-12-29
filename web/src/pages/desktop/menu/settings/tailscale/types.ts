@@ -5,4 +5,8 @@ export type Status = {
   name: string;
   ip: string;
   account: string;
+  version: string; // empty if unknown
+  updateVersion: string; // set if an update is available
+  updating: boolean;
+  viaTailscale: boolean; // this page is open over Tailscale
 };

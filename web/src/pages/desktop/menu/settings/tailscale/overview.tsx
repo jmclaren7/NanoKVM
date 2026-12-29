@@ -44,6 +44,13 @@ export const Overview = ({ status }: OverviewProps) => {
         </>
       )}
 
+      {status.version && (
+        <div className="flex justify-between">
+          <span>{t('settings.tailscale.update.version')}</span>
+          <span>{status.version}</span>
+        </div>
+      )}
+
       <span className="text-xs text-neutral-500">{t('settings.adminOnly')}</span>
     </div>
   );

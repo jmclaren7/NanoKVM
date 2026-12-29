@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	log "github.com/sirupsen/logrus"
@@ -20,6 +21,8 @@ import (
 const (
 	DownloadURL = "https://pkgs.tailscale.com/stable"
 	Workspace   = "/root/.tailscale"
+	// Previous holds the old programs during an update.
+	Previous = "/root/.tailscale-previous"
 
 	// downloadTimeout leaves a slow connection enough time for the archive.
 	// stallTimeout ends a dead one much sooner, because the next attempt has to
@@ -32,6 +35,11 @@ var errStalled = errors.New("no data received in time")
 
 type installer struct {
 	mutex sync.Mutex
+	// updating is set from the download of an update to its end.
+	updating atomic.Bool
+	// inUse is locked while an update replaces the programs, and read-locked by
+	// every request that acts on the service.
+	inUse sync.RWMutex
 
 	client       *http.Client
 	stallTimeout time.Duration
@@ -39,8 +47,14 @@ type installer struct {
 	release      release
 
 	workspace      string
+	previous       string
 	tailscalePath  string
 	tailscaledPath string
+
+	daemon       daemon
+	versionOf    func(path string) (string, error)
+	readyTimeout time.Duration
+	readyPause   time.Duration
 }
 
 var defaultInstaller = &installer{
@@ -49,8 +63,13 @@ var defaultInstaller = &installer{
 	downloadURL:    DownloadURL,
 	release:        pinnedRelease,
 	workspace:      Workspace,
+	previous:       Previous,
 	tailscalePath:  TailscalePath,
 	tailscaledPath: TailscaledPath,
+	daemon:         NewCli(),
+	versionOf:      new(programVersions).of,
+	readyTimeout:   readyTimeout,
+	readyPause:     readyPause,
 }
 
 func isInstalled() bool {
@@ -86,6 +105,31 @@ func (i *installer) installIfMissing(caller context.Context) (bool, error) {
 }
 
 func (i *installer) install() error {
+	defer func() {
+		_ = os.RemoveAll(i.workspace)
+	}()
+	if err := i.fetch(); err != nil {
+		return err
+	}
+
+	// move
+	if err := utils.MoveFile(filepath.Join(i.workspace, "tailscale"), i.tailscalePath); err != nil {
+		log.Errorf("failed to move tailscale: %s", err)
+		return err
+	}
+
+	if err := utils.MoveFile(filepath.Join(i.workspace, "tailscaled"), i.tailscaledPath); err != nil {
+		log.Errorf("failed to move tailscaled: %s", err)
+		return err
+	}
+
+	log.Debugf("install tailscale %s successfully", i.release.version)
+	return nil
+}
+
+// fetch puts the two programs of the release into the workspace, which the
+// caller has to remove.
+func (i *installer) fetch() error {
 	// An install cut short by a power loss leaves its files behind.
 	if err := os.RemoveAll(i.workspace); err != nil {
 		log.Errorf("failed to clear tailscale workspace: %s", err)
@@ -95,9 +139,6 @@ func (i *installer) install() error {
 		log.Errorf("failed to create tailscale workspace: %s", err)
 		return err
 	}
-	defer func() {
-		_ = os.RemoveAll(i.workspace)
-	}()
 
 	if err := ensureSpace(i.workspace, uint64(i.release.size+maxUnpackedBytes)); err != nil {
 		log.Errorf("failed to install tailscale: %s", err)
@@ -117,20 +158,7 @@ func (i *installer) install() error {
 		log.Errorf("failed to decompress tailscale: %s", err)
 		return err
 	}
-
-	// move
-	if err := utils.MoveFile(filepath.Join(i.workspace, "tailscale"), i.tailscalePath); err != nil {
-		log.Errorf("failed to move tailscale: %s", err)
-		return err
-	}
-
-	if err := utils.MoveFile(filepath.Join(i.workspace, "tailscaled"), i.tailscaledPath); err != nil {
-		log.Errorf("failed to move tailscaled: %s", err)
-		return err
-	}
-
-	log.Debugf("install tailscale %s successfully", i.release.version)
-	return nil
+	return os.Remove(tarFile)
 }
 
 // download stores the archive at target and returns an error unless its size
