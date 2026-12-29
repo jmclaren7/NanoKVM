@@ -159,7 +159,7 @@ A picked commit is upstream's change, so it gets no change-register entry.
 | --- | --- | --- |
 | Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and checks that PicoClaw stays removed and that the prebuilt binaries are the recorded ones. Fork addition. |
 | NanoKVM Build (`build.yml`) | pull requests that touch code, every release, manual | Builds the update package, then a flashable `.img.xz` with it. Publishes nothing. |
-| NanoKVM Release (`release.yml`) | pushes to `main` | Runs NanoKVM Build, publishes the result as a prerelease and deletes old prereleases. |
+| NanoKVM Release (`release.yml`) | pushes to `main` | Runs NanoKVM Build, publishes the result as a prerelease and deletes old prereleases. Stores a newly built base system in `ghcr.io/jmclaren7/nanokvm-base`. |
 | NanoKVM Promote (`promote.yml`) | manual | Makes a prerelease the stable release that devices are offered. |
 | Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder`. Package builds use a new one only after it is pinned. |
 
@@ -451,9 +451,13 @@ Entry template:
     `kvm/merge_nanokvm_app.sh`. F-036 says when it runs.
   - The SDK is pinned to a commit and the vendor's toolchain to a SHA-256.
     Upstream follows a branch and does not check the download.
-  - The base system is cached per SDK commit. Upstream's other caches (ccache,
-    buildroot downloads, apt) are left out. The step that builds it does not see
-    the `VERSION` of the image, which would otherwise end up in the cached copy.
+  - A built base system is stored in the container registry, by
+    `scripts/ci/base-store.sh`, under a tag made from the SDK commit, the toolchain
+    and `scripts/ci/base-system.sh`. GitHub's cache alone was not enough: it drops
+    what has not been used for 7 days. Only the release run on `main` can write to
+    the registry. Upstream's other caches (ccache, buildroot downloads, apt) are
+    left out. The step that builds it does not see the `VERSION` of the image,
+    which would otherwise end up in the stored copy.
   - A manual run can build the base system on a self-hosted runner, in an Ubuntu
     chroot made by `scripts/ci/base-system.sh`. The other jobs, and everything
     on pull requests, stay on GitHub's runners. The chroot is kept between
@@ -464,7 +468,8 @@ Entry template:
     so merging must use the vendor's `strip`.
 - **Touches:**
   - Added: the `base` and `image` jobs of `.github/workflows/build.yml`,
-    `scripts/verify-image.sh`, `scripts/ci/base-system.sh`.
+    `scripts/verify-image.sh`, `scripts/ci/base-system.sh`,
+    `scripts/ci/base-store.sh`, the `store-base` job of `release.yml`.
   - Edited: `scripts/README.md`.
 - **Left as is:** what the SDK puts in the base system, including its bundled
   `frpc` 0.59.0 and Tailscale 1.80.2.

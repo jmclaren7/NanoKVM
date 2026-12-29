@@ -54,6 +54,38 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
 
+  # Later runs then never have to build the same base system again. A job of its
+  # own, because it is the only one that may write packages, and it runs nothing
+  # from the SDK.
+  store-base:
+    name: Store base system
+    needs: build
+    if: needs.build.outputs.base_source != 'stored'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout release tooling
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download base system
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: base-image-run-${{ github.run_id }}
+          path: base-image
+
+      - name: Store base system
+        env:
+          BASE_REF: ${{ needs.build.outputs.base_ref }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/ci/base-store.sh put "$BASE_REF" base-image/base.img
+
   publish:
     name: Publish prerelease
     needs: [version, build]
