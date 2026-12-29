@@ -149,7 +149,9 @@ A picked commit is upstream's change, so it gets no change-register entry.
 - A stock device moves to the fork by offline update of a fork package, or by
   flashing a fork image. After that it follows the fork's releases.
 - Rebasing `main` onto upstream leaves the tags of older releases outside it. They
-  still work, and their prereleases can still be promoted.
+  still work.
+- After a change in `.github/workflows`, older prereleases can only be promoted by
+  hand on GitHub. NanoKVM Promote says how.
 - Update packages are not signed yet (issue #12). The package is checked
   against the SHA-512 in the manifest, and both come from GitHub over HTTPS.
 
@@ -1316,8 +1318,9 @@ Entry template:
   - It then runs `scripts/ci/prune-prereleases.sh`, which keeps the 5 newest prereleases and all of the last 5 days.
   - NanoKVM Promote makes a prerelease the stable release without rebuilding it. Releases are no longer built from a tag typed in by hand, so the Create Tag workflow and the check of such tags are gone.
   - The image is called `nanokvm_<version>.img.xz`, like the package, instead of `<date>_NanoKVM_<version>.img.xz`. `sha256.txt` lists both files.
+  - GitHub does not let a workflow create or change the release of a commit whose workflow files differ from those on `main`. A run that a later push overtakes this way ends without a prerelease and with a warning, and NanoKVM Promote says how to mark the release by hand. `scripts/ci/refused-over-workflows.sh` tells this refusal from other errors, which still fail the run.
 - **Touches:**
-  - Added: `.github/workflows/build.yml`, `promote.yml`, `scripts/release-series.txt`, `scripts/ci/prune-prereleases.sh`.
+  - Added: `.github/workflows/build.yml`, `promote.yml`, `scripts/release-series.txt`, `scripts/ci/prune-prereleases.sh`, `scripts/ci/refused-over-workflows.sh`.
   - Deleted: `.github/workflows/package.yml`, `full-image.yml`, `create-tag.yml`, `scripts/verify-release-tag.sh`.
   - Edited: `.github/workflows/release.yml`, `scripts/verify-release-assets.sh` (the `--with-image` option), `scripts/README.md`, one comment in `.devcontainer/Dockerfile`.
 - **Carrying it forward:**

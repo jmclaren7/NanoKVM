@@ -11,6 +11,10 @@ name: NanoKVM Release
 # The version is the series in scripts/release-series.txt and the number of this
 # run. GitHub counts runs per workflow file, so renaming this file restarts the
 # count and needs a higher series.
+#
+# A push that changes a workflow while an earlier run is still building keeps that
+# run from publishing (see scripts/ci/refused-over-workflows.sh). It then ends
+# without a prerelease, and the run of the later push publishes both changes.
 
 on:
   push:
@@ -107,6 +111,7 @@ jobs:
           path: set
 
       - name: Publish prerelease
+        id: publish
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -135,7 +140,7 @@ jobs:
 
           # Creates the tag as well. If an upload fails, gh removes the draft it
           # started with, so there is never a release with only half of the set.
-          gh release create "$VERSION" \
+          if gh release create "$VERSION" \
             --target "$GITHUB_SHA" \
             --title "nanokvm@${VERSION}" \
             --notes-file notes.md \
@@ -144,9 +149,23 @@ jobs:
             "set/nanokvm_${VERSION}.tar.gz" \
             "set/nanokvm_${VERSION}.img.xz" \
             set/latest.json \
-            set/sha256.txt
+            set/sha256.txt 2> error.txt; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cat error.txt >&2
+          ./scripts/ci/refused-over-workflows.sh "$GITHUB_SHA" error.txt || exit 1
+          echo "::warning::$VERSION was not published, because main has newer workflow files. The run of the later push publishes this change too."
+          {
+            echo "### $VERSION was built, but not published"
+            echo
+            echo 'A later push to main changed the workflow files. GitHub then does not let'
+            echo 'this run create a release. The run of that push publishes a prerelease with'
+            echo 'this change too. The files of this build are an artifact of this run for 7 days.'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Summary
+        if: steps.publish.outputs.published == 'true'
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |

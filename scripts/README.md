@@ -12,6 +12,7 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `verify-image.sh` | Checks the contents of a finished SD card image. |
 | `ci/lock-root-password.sh` | Removes the publicly known root password from a finished SD card image. |
 | `ci/prune-prereleases.sh` | Deletes old prereleases together with their tags. |
+| `ci/refused-over-workflows.sh` | Tells whether GitHub refused to publish or promote a release because `main` has newer workflow files. |
 | `ci/base-system.sh` | Builds the base system of the SD card image from Sipeed's SDK, optionally in an Ubuntu chroot. |
 | `ci/base-store.sh` | Stores a built base system in the container registry and fetches it again. |
 
@@ -72,7 +73,7 @@ workflow. It holds the whole set, built together from that commit:
 
 The version is the series in `release-series.txt`, such as `2.6`, followed by the
 number of the workflow run. That number goes up with every push and does not
-restart with a new series. A failed build leaves a gap.
+restart with a new series. A run that publishes nothing leaves a gap.
 
 Devices take online updates from the assets of the GitHub Release marked
 "latest". So:
@@ -84,6 +85,15 @@ Devices take online updates from the assets of the GitHub Release marked
   building anything. From then on it is offered to every device running this fork.
 - The device refuses an online update to a version lower than the one
   installed, so only ever raise the series.
+
+GitHub does not let a workflow create or change the release of a commit whose
+workflow files differ from those on `main`. So after a push that changes a file in
+`.github/workflows`:
+
+- A run that is still building an earlier push ends without a prerelease and with
+  a warning. The run of the later push publishes both changes.
+- **NanoKVM Promote** cannot promote older prereleases any more. It still checks
+  the files, and then says how to mark the release by hand on GitHub.
 
 After each publication, old prereleases are deleted together with their tags. The
 5 newest stay, and so does every one from the last 5 days. Stable releases are

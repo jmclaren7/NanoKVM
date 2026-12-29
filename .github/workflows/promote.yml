@@ -3,6 +3,10 @@ name: NanoKVM Promote
 # Makes a tested prerelease the stable release. It keeps its version, its tag and
 # its files. From that moment every device running this fork is offered it as an
 # online update.
+#
+# GitHub refuses this for a prerelease from before the last change of a workflow
+# (see scripts/ci/refused-over-workflows.sh). The run then has checked the files
+# and says how to mark the release by hand.
 
 on:
   workflow_dispatch:
@@ -62,7 +66,24 @@ jobs:
           gh release download "$VERSION" --dir set
           ./scripts/verify-release-assets.sh set "$VERSION" --with-image
 
-          gh release edit "$VERSION" --prerelease=false --latest
+          if ! gh release edit "$VERSION" --prerelease=false --latest 2> error.txt; then
+            cat error.txt >&2
+            if ./scripts/ci/refused-over-workflows.sh "$VERSION" error.txt; then
+              echo "::error::GitHub does not let a workflow change '$VERSION', because main has newer workflow files. The summary of this run says how to do it by hand."
+              {
+                echo "### $VERSION is not the stable release yet"
+                echo
+                echo 'Its files match their checksums. But main has newer workflow files, and'
+                echo 'GitHub then does not let a workflow change this release. Either promote a'
+                echo 'newer prerelease, or do it by hand:'
+                echo
+                echo "1. Open [the release](https://github.com/${GITHUB_REPOSITORY}/releases/edit/$VERSION) for editing."
+                echo '2. Clear **Set as a pre-release** and select **Set as the latest release**.'
+                echo '3. Press **Update release**. Devices are offered it from then on.'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 1
+          fi
 
           if [ "$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')" != "$VERSION" ]; then
             echo "::error::release '$VERSION' was not marked latest"
