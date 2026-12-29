@@ -138,17 +138,23 @@ static reset_result_t apply_credentials(const reset_target_t& target, const std:
 	if(!ssh_off) printf("[kvms]password reset: SSH was not turned off\n");
 
 	// Twice, because the server may be about to save a change it began before the
-	// first pass, which would bring the old accounts back.
+	// first pass, which would bring the old accounts or the old MCP key back.
+	bool mcp = false;
 	bool root = false;
 	bool web = false;
 	for(int pass = 0; pass < 2; pass++){
 		if(pass > 0) std::this_thread::sleep_for(std::chrono::milliseconds(target.settle_ms));
+		// The server looks at both files on every MCP request. A missing mode is off,
+		// and it makes a new key when MCP is turned on without one.
+		const bool no_key = remove_file(target.mcp_key);
+		mcp = remove_file(target.mcp_mode) && no_key;
+		if(!mcp) printf("[kvms]password reset: MCP access not removed\n");
 		root = set_root_hash(target.shadow, root_hash);
 		if(!root) printf("[kvms]password reset: root password not changed\n");
 		web = account.empty() ? remove_file(target.account) : replace_file(target.account, account, 0600);
 		if(!web) printf("[kvms]password reset: web account not changed\n");
 	}
-	return {web, root && ssh_off};
+	return {web, root && ssh_off && mcp};
 }
 
 reset_result_t reset_to_password(const char* password, const reset_target_t& target)

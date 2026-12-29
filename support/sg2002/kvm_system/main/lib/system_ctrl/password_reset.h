@@ -10,21 +10,24 @@
 typedef struct {
 	const char* shadow = "/etc/shadow";
 	const char* account = "/etc/kvm/pwd";	// AccountFile in server/authn/store.go
+	const char* mcp_key = "/etc/kvm/mcp.json";	// ConfigFile in server/service/mcp/config.go
+	const char* mcp_mode = "/etc/kvm/ai-control.mode";	// ModeFile in server/service/controlmode/manager.go
 	const char* ssh_off = "/etc/init.d/S50sshd permanent_off";
 	unsigned settle_ms = 1000;
 } reset_target_t;
 
 typedef struct {
 	bool web_login;	// In the state that the function's name says
-	bool root_and_ssh;	// Root password replaced and SSH off
+	bool other_access;	// Root password replaced, SSH off, MCP off and without a key
 } reset_result_t;
 
 // Make a random password that can be read off a small screen. Its 16 random
 // characters hold 67 bits.
 bool generate_reset_password(char (&password)[RESET_PASSWORD_LENGTH + 1]);
 
-// Both turn SSH off, replace the root password and remove every web account. A
-// step that fails does not stop the others, because the owner has to get back in.
+// Both turn SSH and MCP off, replace the root password, and remove the MCP key and
+// every web account. A step that fails does not stop the others, because the owner
+// has to get back in.
 // A power cut leaves each file as it was or as it should be, never in between.
 
 // The password becomes that of the web account "admin" and of root.

@@ -1320,6 +1320,30 @@ Entry template:
   - Do not rename `release.yml`: GitHub would count its runs from 1 again, and versions would go down unless the series is raised.
 - **Verify:** after a push to `main`, the newest prerelease has four files and points at that commit, and `releases/latest` has not changed.
 
+### F-037 — The reset button removes the MCP key
+
+- **Issue:** #82
+- **Status:** done
+- **Why:** a reset replaced the web accounts and the root password (F-028, #28) but kept the MCP API key and left MCP on.
+  Somebody who had copied the key could still use the keyboard and mouse and see the screen after the owner had reset the device.
+- **What:**
+  - A reset also deletes `/etc/kvm/mcp.json` (the key) and `/etc/kvm/ai-control.mode` (MCP on or off). The server looks at both
+    on every MCP request, so the old key is refused at once, without a restart. Turning MCP on again makes a new key.
+  - The files are deleted twice, a second apart, like the accounts, in case the server was just saving one of them.
+  - An MCP operation that is already running is not stopped. It ends by itself, after about 30 seconds at most, and releases its keys.
+  - The warning on the reset page now covers MCP as well and reads "Reset not complete!" ("RESET INCOMPLETE" on the small
+    screen) instead of naming root and SSH.
+- **Touches:**
+  - Added: `server/service/mcp/device_reset_test.go`.
+  - Edited: `password_reset.cpp`, `password_reset.h` in `support/sg2002/kvm_system/main/lib/system_ctrl`;
+    `support/sg2002/kvm_system/main/lib/oled_ui/reset_ui.cpp`; `server/README.md`; `web/src/i18n/locales/en.ts` (one string).
+- **Carrying it forward:**
+  - If upstream moves one of the two files or changes the mode that a missing file means, change `password_reset.h` with it.
+    `TestResetButtonKnowsTheMCPFiles` and `TestResetButtonEndsMCPAccess` fail otherwise.
+  - A new credential that gives access to the device belongs in `apply_credentials()` too.
+- **Verify:** `scripts/ci/go-test.sh ./service/mcp/...` passes; on a device, turn MCP on, hold the button for 10 seconds, and
+  send a request with the old key: it gets 403, and 401 after MCP is turned on again.
+
 ## Superseded changes
 
 Fork changes that were dropped because upstream now delivers the same thing.
