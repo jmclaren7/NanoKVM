@@ -1,0 +1,4 @@
+# MAJOR.MINOR of the releases built from main. Each release adds a number that
+# goes up with every build and never restarts, so 2.6.41 is followed by 2.7.42.
+# Only ever raise this: devices refuse an online update to a lower version.
+2.6

@@ -78,7 +78,7 @@ Checked on 2026-12-28. "Identical" means byte for byte. Two of Sipeed's public
 repositories come up often:
 
 - **SDK**: [sipeed/LicheeRV-Nano-Build](https://github.com/sipeed/LicheeRV-Nano-Build),
-  branch `NanoKVM`, at `20e95c97` (2026-12-08). The NanoKVM Full Image workflow
+  branch `NanoKVM`, at `20e95c97` (2026-12-08). The NanoKVM Build workflow
   builds the base system from this commit.
 - **MaixCDK**: [sipeed/MaixCDK](https://github.com/sipeed/MaixCDK).
 

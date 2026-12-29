@@ -13,7 +13,7 @@ FROM ${BASE_IMAGE}
 
 USER root
 
-# Node major and pnpm major track .github/workflows/package.yml ("Set up
+# Node major and pnpm major track .github/workflows/build.yml ("Set up
 # Node" / "Set up pnpm") and web/package.json "engines" -- keep all of them
 # in sync when CI bumps either.
 ARG NODE_MAJOR=22

@@ -34,6 +34,7 @@ from upstream further than the goals above require.
 | 2026-12-28 | SSH is off on new installations. An update leaves it as it is on a device. |
 | 2026-12-28 | The controlled machine cannot reach the web UI or SSH over the virtual USB network unless an administrator allows it. |
 | 2026-12-28 | New installations use HTTPS with a self-signed certificate. An update keeps the protocol of a device and asks its administrator once. |
+| 2026-12-29 | Every push to `main` is published as a prerelease with the update package and the SD card image. Versions are numbered automatically, and a stable release is a promoted prerelease. |
 
 ## Relationship to upstream
 
@@ -131,24 +132,24 @@ A picked commit is upstream's change, so it gets no change-register entry.
   `https://github.com/jmclaren7/NanoKVM/releases/latest/download/latest.json`,
   the manifest attached to the GitHub Release marked "latest", and downloads
   the package named there from the same place.
-- To release: run **NanoKVM Create Tag**, then **NanoKVM Release**.
-  - `publish-prerelease` is not offered to devices. Install it with offline
-    update to test it.
-  - `publish-stable` and `promote-stable` mark the release latest. From that
-    moment every device running the fork is offered it at its next check. The
-    automatic check is off unless somebody turned it on in the browser they use.
+- Every push to `main` is published as a prerelease that holds the update package
+  and the SD card image. Devices are not offered it. Install the package with
+  offline update, or flash the image, to test it.
+- To release: run **NanoKVM Promote** with the version of a tested prerelease. It
+  marks the release latest. From that moment every device running the fork is
+  offered it at its next check. The automatic check is off unless somebody turned
+  it on in the browser they use.
+- Versions are `<series>.<number of the release run>`. The series, for example 2.6,
+  is in `scripts/release-series.txt`; edit it to move to 2.7.
+- Prereleases are deleted, with their tags, once they are older than 5 days and no
+  longer among the 5 newest. Stable releases stay.
 - Versions must only go up. The device refuses an online update to a lower
   version, and the settings page offers an update only when the release is
   newer than what is installed. Offline update can still install any version.
 - A stock device moves to the fork by offline update of a fork package, or by
   flashing a fork image. After that it follows the fork's releases.
-- To get a flashable SD card image: run **NanoKVM Full Image** with a version
-  and, for a release, its tag as `ref`. The image is an artifact of that run. It
-  is not attached to the GitHub Release, whose promotion step accepts only the
-  three package files.
-- Release tags must point at commits on `main`. Rebasing `main` onto upstream
-  leaves older tags outside it, so publish or promote a tag before the next
-  rebase, not after.
+- Rebasing `main` onto upstream leaves the tags of older releases outside it. They
+  still work, and their prereleases can still be promoted.
 - Update packages are not signed yet (issue #12). The package is checked
   against the SHA-512 in the manifest, and both come from GitHub over HTTPS.
 
@@ -157,11 +158,10 @@ A picked commit is upstream's change, so it gets no change-register entry.
 | Workflow | Runs on | Purpose |
 | --- | --- | --- |
 | Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and checks that PicoClaw stays removed and that the prebuilt binaries are the recorded ones. Fork addition. |
-| NanoKVM Package (`package.yml`) | pull requests that touch code, manual | Full riscv64 package build. Publishes nothing. |
-| NanoKVM Full Image (`full-image.yml`) | manual, pull requests that touch the image build | Builds the package, then a flashable `.img.xz` with it. Publishes nothing. Fork version of upstream's workflow. |
+| NanoKVM Build (`build.yml`) | pull requests that touch code, every release, manual | Builds the update package, then a flashable `.img.xz` with it. Publishes nothing. |
+| NanoKVM Release (`release.yml`) | pushes to `main` | Runs NanoKVM Build, publishes the result as a prerelease and deletes old prereleases. |
+| NanoKVM Promote (`promote.yml`) | manual | Makes a prerelease the stable release that devices are offered. |
 | Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder`. Package builds use a new one only after it is pinned. |
-| NanoKVM Create Tag (`create-tag.yml`) | manual | Creates the annotated release tag. |
-| NanoKVM Release (`release.yml`) | manual | Publishes or promotes a GitHub Release. |
 
 One-time setup on the fork: enable Actions. Package builds use the image named in
 `scripts/builder-image.txt`. "Changing the builder image" in `scripts/README.md`
@@ -267,21 +267,22 @@ Entry template:
   - Added: `.github/workflows/checks.yml`, `scripts/ci/go-test.sh`,
     `scripts/ci/libkvm_stub.c`.
   - Kept, with edits: `.github/workflows/package.yml`, `release.yml`,
-    `create-tag.yml`. Deleted: upstream's `full-image.yml`.
+    `create-tag.yml`, since replaced by F-036. Deleted: upstream's
+    `full-image.yml`.
   - Edited: `scripts/README.md`.
 - **Carrying it forward:**
   - Delete `issue-tracker.yml` again if upstream changes it.
   - Upstream deleted `create-tag.yml`, `package.yml` and `release.yml` in
     `432e850`, so since the 2026-12-25 rebase they are fork additions and no
     longer conflict. This commit also deletes upstream's `full-image.yml`,
-    which publishes a `canary` release on every push to `main`; F-008 adds the
-    fork's own file of that name.
+    which publishes a `canary` release on every push to `main`. The fork has its
+    own workflow for that (F-036).
   - `scripts/README.md` describes these workflows. On conflict keep the fork's
     version.
   - When upstream changes `server/include/kvm_vision.h`, update
     `scripts/ci/libkvm_stub.c` to match; the compiler reports any mismatch.
 - **Verify:** the Checks workflow is green on a pull request; `ls
-  .github/workflows` lists exactly the six files in the Workflows table.
+  .github/workflows` lists exactly the files in the Workflows table.
 
 ### F-004 — Go toolchain, dependency updates and vulnerability scanning
 
@@ -445,11 +446,9 @@ Entry template:
   release on every push to `main` and replaces the package, tag and release
   workflows that the fork's updates depend on.
 - **What:**
-  - The NanoKVM Full Image workflow calls the package workflow, builds the base
-    system from Sipeed's SDK and merges the package into it with the SDK's
-    `kvm/merge_nanokvm_app.sh`.
-  - It runs only by hand and on pull requests that change the image build, and
-    publishes nothing.
+  - The NanoKVM Build workflow builds the update package, builds the base system
+    from Sipeed's SDK and merges the package into it with the SDK's
+    `kvm/merge_nanokvm_app.sh`. F-036 says when it runs.
   - The SDK is pinned to a commit and the vendor's toolchain to a SHA-256.
     Upstream follows a branch and does not check the download.
   - The base system is cached per SDK commit. Upstream's other caches (ccache,
@@ -463,18 +462,14 @@ Entry template:
     checks, it requires that PicoClaw is absent and that the server can be
     loaded: Ubuntu's `riscv64-linux-gnu-strip` damages it and reports success,
     so merging must use the vendor's `strip`.
-  - The package workflow's concurrency group includes the calling workflow, so
-    that a pull request's package build and image build do not cancel each
-    other.
 - **Touches:**
-  - Added: `.github/workflows/full-image.yml`, `scripts/verify-image.sh`,
-    `scripts/ci/base-system.sh`.
-  - Edited: `.github/workflows/package.yml` (the concurrency group),
-    `scripts/README.md`.
+  - Added: the `base` and `image` jobs of `.github/workflows/build.yml`,
+    `scripts/verify-image.sh`, `scripts/ci/base-system.sh`.
+  - Edited: `scripts/README.md`.
 - **Left as is:** what the SDK puts in the base system, including its bundled
   `frpc` 0.59.0 and Tailscale 1.80.2.
 - **Carrying it forward:**
-  - The fork's `full-image.yml` replaces upstream's, which the F-003 commit
+  - The fork's jobs replace upstream's `full-image.yml`, which the F-003 commit
     deletes. When upstream changes its file, delete it again in that commit,
     then look through the change for fixes to the build steps. Upstream's
     version at `432e850` was checked on 2026-12-25.
@@ -1139,7 +1134,7 @@ Entry template:
     `system_init.cpp` (two lines); `server/service/vm/ssh.go`; `server/proto/vm.go`;
     `server/service/auth/password.go`, `service_test.go`; `server/authn/store.go`
     (`DeviceOwner`); `web/src/pages/desktop/menu/settings/device/ssh.tsx`;
-    `web/src/i18n/locales/en.ts`; `.github/workflows/full-image.yml`;
+    `web/src/i18n/locales/en.ts`; `.github/workflows/build.yml`;
     `scripts/verify-image.sh`; `scripts/README.md`; `README.md`.
 - **Carrying it forward:**
   - `migrate-access.sh` has to run before anything replaces `/etc/init.d/S50sshd`.
@@ -1204,17 +1199,17 @@ Entry template:
   - Package builds use the builder image named by digest in `scripts/builder-image.txt`, read from the commit being built.
   - `docker/Dockerfile` pins its base image, Ubuntu archive snapshot, cross toolchain, MaixCDK commit and Python packages, and checks Go modules against `go.sum`.
   - Exact Node and pnpm versions, and GitHub Actions pinned by commit.
-  - A commit from before the pins takes them from the commit that the package workflow runs on.
-  - The builder image carries the git tree hash of `docker/` as the label `nanokvm.docker-tree`. The package workflow warns when it differs from the commit being built.
+  - A commit from before the pins takes them from the commit that the build workflow runs on.
+  - The builder image carries the git tree hash of `docker/` as the label `nanokvm.docker-tree`. The build workflow warns when it differs from the commit being built.
 - **Touches:**
   - Added: `scripts/builder-image.txt`, `docker/requirements.txt`, `docker/requirements-build.txt`, `web/.node-version`.
-  - Edited: `docker/Dockerfile`, `.dockerignore`, `web/package.json` (one line), `scripts/README.md`, all six workflows.
-- **Left as is:** the software on GitHub's runners, the Ubuntu packages the Full Image workflow installs, and the dev container, which follows upstream's image and the latest Node 22 on purpose.
+  - Edited: `docker/Dockerfile`, `.dockerignore`, `web/package.json` (one line), `scripts/README.md`, all workflows.
+- **Left as is:** the software on GitHub's runners, the Ubuntu packages the image build installs, and the dev container, which follows upstream's image and the latest Node 22 on purpose.
 - **Carrying it forward:**
   - When upstream changes `docker/Dockerfile`, keep the pins and give any new download a version and a hash.
   - After a rebase that changes `docker/`, pin the new image as described under "Changing the builder image" in `scripts/README.md`. The same goes for a new Go version.
   - When MaixCDK moves to a newer commit, regenerate `docker/requirements.txt` with the command at its top. The image build fails if a package is missing.
-  - `HOST_TOOLS_SHA256` in `full-image.yml` and the hash in `docker/Dockerfile` are for the same file.
+  - `HOST_TOOLS_SHA256` in `build.yml` and the hash in `docker/Dockerfile` are for the same file. The Dockerfile still calls the workflow `full-image.yml`. Correct that with the next change there, because any change under `docker/` needs a new builder image.
 - **Verify:** `grep -rn "uses: actions/" .github/workflows | grep -vE "@[0-9a-f]{40} # v"` prints nothing, and `builder_image` in a package's `BUILD_INFO.txt` equals the line in `scripts/builder-image.txt`.
 
 ### F-033 — Dead files removed, no directory listing
@@ -1304,6 +1299,26 @@ Entry template:
     depend on it.
 - **Verify:** `git grep nanokvm-sipeed-2024 -- server web` finds only `server/authn/legacy_password.go`; `scripts/ci/go-test.sh ./authn ./service/auth`
   passes.
+
+### F-036 — A prerelease for every push to main
+
+- **Issue:** none (requested by the owner).
+- **Status:** done
+- **Why:** a release took three manual workflows, needed a version typed into each, and left out the SD card image.
+- **What:**
+  - NanoKVM Build makes the update package and the SD card image in one run with one version. It replaces NanoKVM Package and NanoKVM Full Image, which built the package twice on some pull requests. Pull requests that touch code now build the image too.
+  - NanoKVM Release runs on every push to `main` and publishes that set as a prerelease. The version is `scripts/release-series.txt` plus the run number, so runs that overlap cannot get the same one and a prerelease already has its final version.
+  - It then runs `scripts/ci/prune-prereleases.sh`, which keeps the 5 newest prereleases and all of the last 5 days.
+  - NanoKVM Promote makes a prerelease the stable release without rebuilding it. Releases are no longer built from a tag typed in by hand, so the Create Tag workflow and the check of such tags are gone.
+  - The image is called `nanokvm_<version>.img.xz`, like the package, instead of `<date>_NanoKVM_<version>.img.xz`. `sha256.txt` lists both files.
+- **Touches:**
+  - Added: `.github/workflows/build.yml`, `promote.yml`, `scripts/release-series.txt`, `scripts/ci/prune-prereleases.sh`.
+  - Deleted: `.github/workflows/package.yml`, `full-image.yml`, `create-tag.yml`, `scripts/verify-release-tag.sh`.
+  - Edited: `.github/workflows/release.yml`, `scripts/verify-release-assets.sh` (the `--with-image` option), `scripts/README.md`, one comment in `.devcontainer/Dockerfile`.
+- **Carrying it forward:**
+  - All of this is the fork's own, so a rebase should not conflict. Pushing the rebased `main` publishes one prerelease.
+  - Do not rename `release.yml`: GitHub would count its runs from 1 again, and versions would go down unless the series is raised.
+- **Verify:** after a push to `main`, the newest prerelease has four files and points at that commit, and `releases/latest` has not changed.
 
 ## Superseded changes
 
