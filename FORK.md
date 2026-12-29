@@ -1313,6 +1313,7 @@ Entry template:
 - **What:**
   - NanoKVM Build makes the update package and the SD card image in one run with one version. It replaces NanoKVM Package and NanoKVM Full Image, which built the package twice on some pull requests. Pull requests that touch code now build the image too.
   - NanoKVM Release runs on every push to `main` and publishes that set as a prerelease. The version is `scripts/release-series.txt` plus the run number, so runs that overlap cannot get the same one and a prerelease already has its final version.
+  - Its first job tags the commit, and the last one publishes onto that tag. GitHub does not let the workflow token tag a commit whose workflow files are no longer those of any branch. 2.6.5 was tagged only when it was published, failed this way because #84 had changed them during its build, and does not exist. A run that fails leaves its tag without a release; re-running its failed jobs can still publish it.
   - It then runs `scripts/ci/prune-prereleases.sh`, which keeps the 5 newest prereleases and all of the last 5 days.
   - NanoKVM Promote makes a prerelease the stable release without rebuilding it. Releases are no longer built from a tag typed in by hand, so the Create Tag workflow and the check of such tags are gone.
   - The image is called `nanokvm_<version>.img.xz`, like the package, instead of `<date>_NanoKVM_<version>.img.xz`. `sha256.txt` lists both files.
