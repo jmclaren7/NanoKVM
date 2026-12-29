@@ -72,6 +72,8 @@
 * The saved memory limit is applied after a restart, not only when it is set
 * Changing the swap size no longer adds a line to `/etc/inittab` each time, and removes the extra ones
 * Asking for a Tailscale login again returns the link of the login that is still waiting
+* **Settings > Tailscale** shows the installed version and offers administrators an update if it is older than the one this release
+  brings. The device stays logged in, and goes back to the old version if the new one does not work.
 * Opening the console no longer reopens the emulated keyboard and mouse for everyone who is connected
 * A browser that stopped responding no longer delays status messages to the other browsers
 * `POST /api/stream/mjpeg/detect/stop` answers at once instead of when the pause ends, limits the pause to 60 seconds, and restores the previous frame detection setting instead of always turning it on
@@ -96,7 +98,7 @@
 
 * The update stops PicoClaw and deletes everything it stored on the device: the program, its settings, the model API keys, the chat history and the screenshots. This cannot be undone, so copy anything you want to keep from `/root/.picoclaw` first
 * Deleting an API key from the device does not cancel it. If others could reach the device, revoke the key with the model provider
-* An installed Tailscale is not changed by this update. That includes the old version 1.80.2 that comes with the SD card image. To get 1.106.6, uninstall Tailscale on the settings page and install it again. This also replaces a newer version
+* An installed Tailscale is not changed by this update. That includes the old version 1.80.2 that comes with the SD card image. An administrator can update it under **Settings > Tailscale**. A version newer than 1.106.6 is left alone
 * A hostname with dots or underscores that is already set stays. Spaces and other special characters are removed from a stored hostname at the first restart after the update
 * If you created `/etc/kvm/gateway`, it must hold an IP address. A host name there now makes the OLED show the network as unreachable. A file that ends in a newline used to count as reachable without being checked and is now really pinged; to turn the check off, create `/etc/kvm/stop_ping`
 * The update to this version is still installed by the old updater, so do not cut the power during it. Later updates are protected

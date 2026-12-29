@@ -8,6 +8,14 @@ export function install() {
   });
 }
 
+// update tailscale to the version that this release of the device offers
+// The same download, and then the device tries the new version.
+export function update() {
+  return http.post('/api/extensions/tailscale/update', undefined, {
+    timeout: 30 * 60 * 1000
+  });
+}
+
 // uninstall tailscale
 export function uninstall() {
   return http.post('/api/extensions/tailscale/uninstall');

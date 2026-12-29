@@ -4,7 +4,9 @@ import (
 	"NanoKVM-Server/proto"
 	"NanoKVM-Server/utils"
 	"net"
+	"net/http"
 	"os"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	log "github.com/sirupsen/logrus"
@@ -48,6 +50,37 @@ func (s *Service) Install(c *gin.Context) {
 
 	rsp.OkRsp(c)
 	log.Debugf("install tailscale successfully")
+}
+
+func (s *Service) Update(c *gin.Context) {
+	var rsp proto.Response
+
+	if err := defaultInstaller.update(c.Request.Context()); err != nil {
+		rsp.ErrRsp(c, -1, "update failed")
+		log.Errorf("failed to update tailscale: %s", err)
+		return
+	}
+
+	rsp.OkRsp(c)
+	log.Debugf("update tailscale successfully")
+}
+
+// FinishInterruptedUpdate has to be called once when the server starts.
+func FinishInterruptedUpdate() {
+	go defaultInstaller.finishInterruptedUpdate()
+}
+
+// RefuseDuringUpdate keeps requests that act on the service away while an update
+// replaces its programs.
+func (s *Service) RefuseDuringUpdate(c *gin.Context) {
+	if !defaultInstaller.inUse.TryRLock() {
+		var rsp proto.Response
+		rsp.ErrRsp(c, -10, "tailscale is being updated")
+		c.Abort()
+		return
+	}
+	defer defaultInstaller.inUse.RUnlock()
+	c.Next()
 }
 
 func (s *Service) Uninstall(c *gin.Context) {
@@ -205,12 +238,21 @@ func (s *Service) GetStatus(c *gin.Context) {
 		return
 	}
 
+	data := proto.GetTailscaleStatusRsp{
+		State:    proto.TailscaleNotRunning,
+		Updating: defaultInstaller.updating.Load(),
+	}
+	if version, err := defaultInstaller.versionOf(TailscaledPath); err == nil {
+		data.Version = version
+	}
+	if defaultInstaller.isOutdated() {
+		data.UpdateVersion = defaultInstaller.release.version
+	}
+
 	status, err := NewCli().Status()
 	if err != nil {
 		log.Debugf("failed to get tailscale status: %s", err)
-		rsp.OkRspWithData(c, &proto.GetTailscaleStatusRsp{
-			State: proto.TailscaleNotRunning,
-		})
+		rsp.OkRspWithData(c, &data)
 		return
 	}
 
@@ -229,13 +271,21 @@ func (s *Service) GetStatus(c *gin.Context) {
 		}
 	}
 
-	data := proto.GetTailscaleStatusRsp{
-		State:   state,
-		IP:      ipv4,
-		Name:    status.Self.HostName,
-		Account: status.CurrentTailnet.Name,
-	}
+	data.State = state
+	data.IP = ipv4
+	data.Name = status.Self.HostName
+	data.Account = status.CurrentTailnet.Name
+	data.ViaTailscale = cameTo(c.Request, status.Self.TailscaleIPs)
 
 	rsp.OkRspWithData(c, &data)
 	log.Debugf("get tailscale status successfully")
+}
+
+// cameTo reports whether the client connected to one of the given addresses of
+// this device.
+func cameTo(request *http.Request, addresses []string) bool {
+	local, ok := request.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
+	return ok && slices.ContainsFunc(addresses, func(address string) bool {
+		return local.IP.Equal(net.ParseIP(address))
+	})
 }

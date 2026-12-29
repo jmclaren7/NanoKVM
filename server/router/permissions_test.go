@@ -53,8 +53,8 @@ func TestRemoteAccessRoutesAreAdminOnly(t *testing.T) {
 			t.Fatalf("%s %s is not limited to a role: %v", route.Method, route.Path, chain)
 		}
 	}
-	if len(routes) != 14 {
-		t.Fatalf("found %d remote-access routes, want 14: %v", len(routes), routes)
+	if len(routes) != 15 {
+		t.Fatalf("found %d remote-access routes, want 15: %v", len(routes), routes)
 	}
 
 	inspecting = false

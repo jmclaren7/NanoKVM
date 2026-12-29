@@ -756,6 +756,21 @@ const en = {
         logoutDesc: 'Are you sure you want to logout?',
         uninstall: 'Uninstall Tailscale',
         uninstallDesc: 'Are you sure you want to uninstall Tailscale?',
+        update: {
+          version: 'Tailscale Version',
+          available: 'Version {{newVersion}} is available',
+          update: 'Update',
+          cancel: 'Cancel',
+          title: 'Update Tailscale to {{newVersion}}?',
+          desc: 'The device stays logged in. Connections over Tailscale break off for about a minute while the service restarts. If the new version does not work, the device goes back to {{version}}.',
+          remote:
+            'This page is open over Tailscale and will lose its connection for a while. Make sure that you can also reach the device over its local network.',
+          updating: 'Updating Tailscale. This can take several minutes.',
+          updatingRemote: 'This page can stop responding for a while. It continues by itself.',
+          failed:
+            'The update failed. Version {{version}} is still installed. Check the internet connection of the device and try again.',
+          noAnswer: 'The device does not answer. Reload this page in a few minutes.'
+        },
         okBtn: 'Yes',
         cancelBtn: 'No'
       },

@@ -23,9 +23,12 @@ func extensionsRouter(r *gin.Engine) {
 
 	ts := tailscale.NewService()
 
-	api.POST("/tailscale/install", ts.Install)     // install tailscale
+	view.GET("/tailscale/status", ts.GetStatus) // get tailscale status
+	api.POST("/tailscale/install", ts.Install)  // install tailscale
+	api.POST("/tailscale/update", ts.Update)    // update an installed tailscale
+
+	api.Use(ts.RefuseDuringUpdate)
 	api.POST("/tailscale/uninstall", ts.Uninstall) // uninstall tailscale
-	view.GET("/tailscale/status", ts.GetStatus)    // get tailscale status
 	api.POST("/tailscale/up", ts.Up)               // run tailscale up
 	api.POST("/tailscale/down", ts.Down)           // run tailscale down
 	api.POST("/tailscale/login", ts.Login)         // tailscale login

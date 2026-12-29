@@ -217,7 +217,7 @@ memory, swap and HID settings. The editor describes it that way.
 
 Some actions decide who can reach the device at all, so no grant covers them and only an
 administrator can use them: turning HTTPS or SSH on or off, changing the certificate, and every
-change to Tailscale (install, uninstall, sign in or out, up, down, start, stop, restart). `device`
+change to Tailscale (install, update, uninstall, sign in or out, up, down, start, stop, restart). `device`
 still shows whether SSH is on, and `tailscale` shows the Tailscale status. The `warn` grants above
 can get around this, because they amount to root on the device.
 
