@@ -10,25 +10,33 @@ import (
 )
 
 func TestCheckDisk(t *testing.T) {
-	off := diskStatus{State: diskStateUnsupported}
+	noDrive := diskStatus{State: diskStateUnsupported}
 	hidOnly := diskStatus{State: diskStateUnsupported, HidOnly: true}
 	empty := diskStatus{State: diskStateNone}
+	image := diskStatus{State: diskStateImage, Backing: "/data/a.iso"}
+	const on, off = true, false
 
 	for _, test := range []struct {
 		name       string
 		status     diskStatus
+		enabled    bool
 		medium     string
 		mayConnect bool
 		want       error
 	}{
-		{"image, disk off", off, proto.MediaTypeImage, true, nil},
-		{"image, disk off, no device permission", off, proto.MediaTypeImage, false, errStorageDisabled},
-		{"partition, disk off", off, proto.MediaTypePartition, true, errStorageDisabled},
-		{"image, HID-only mode", hidOnly, proto.MediaTypeImage, true, errStorageDisabled},
-		{"image, disk on", empty, proto.MediaTypeImage, false, nil},
-		{"partition, disk on", empty, proto.MediaTypePartition, false, nil},
+		{"image, disk off", noDrive, off, proto.MediaTypeImage, true, nil},
+		{"image, disk off, no device permission", noDrive, off, proto.MediaTypeImage, false, errStorageDisabled},
+		{"partition, disk off", noDrive, off, proto.MediaTypePartition, true, errStorageDisabled},
+		{"image instead of an image, disk off", image, off, proto.MediaTypeImage, true, nil},
+		{"image instead of an image, disk off, no device permission", image, off, proto.MediaTypeImage, false, errStorageDisabled},
+		{"partition instead of an image, disk off", image, off, proto.MediaTypePartition, true, errStorageDisabled},
+		{"partition instead of an image, disk off, no device permission", image, off, proto.MediaTypePartition, false, errStorageDisabled},
+		{"image, HID-only mode", hidOnly, on, proto.MediaTypeImage, true, errStorageDisabled},
+		{"image, disk on", empty, on, proto.MediaTypeImage, false, nil},
+		{"partition, disk on", empty, on, proto.MediaTypePartition, false, nil},
+		{"partition instead of an image, disk on", image, on, proto.MediaTypePartition, false, nil},
 	} {
-		if err := checkDisk(test.status, test.medium, test.mayConnect); !errors.Is(err, test.want) {
+		if err := checkDisk(test.status, test.enabled, test.medium, test.mayConnect); !errors.Is(err, test.want) {
 			t.Errorf("%s: got %v, want %v", test.name, err, test.want)
 		}
 	}

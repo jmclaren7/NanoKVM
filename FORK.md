@@ -1427,6 +1427,7 @@ Entry template:
     on, so that `/data` is there at once, and remembers it only afterwards, so that a power cut does not leave it without a file system.
   - An image can be mounted while the virtual disk is off. The gadget gets the drive with the image already in it, and loses it when the
     image is ejected. `/boot/usb.disk0` is not created. This needs the `device` permission in addition to `medium.attach`.
+    As long as the setting is off, the data partition cannot be attached, also not in place of a mounted image.
   - The page no longer offers to switch on the virtual disk in order to mount an image.
   - Switching on the virtual network runs `S30rndis` of the base system, which sets the address and starts the DHCP server only at boot.
   - `S03usbdev` empties the drive before it sets the flags. Otherwise the kernel keeps the read-only flag of a mounted image.

@@ -258,7 +258,7 @@ func (s *Service) MountMedia(c *gin.Context) {
 		return
 	}
 	mayConnect := mayConnectDisk(c)
-	if err := checkDisk(status, req.Type, mayConnect); err != nil {
+	if err := checkDisk(status, virtualDiskEnabled(), req.Type, mayConnect); err != nil {
 		respondError(c, err)
 		return
 	}
@@ -347,7 +347,7 @@ func (s *Service) attachMedium(backing string, cdrom, ro, force, mayConnect bool
 	if backing == partitionDevice {
 		mediaType = proto.MediaTypePartition
 	}
-	if err := checkDisk(status, mediaType, mayConnect); err != nil {
+	if err := checkDisk(status, virtualDiskEnabled(), mediaType, mayConnect); err != nil {
 		return err
 	}
 	connect := status.State == diskStateUnsupported

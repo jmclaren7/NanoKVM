@@ -36,10 +36,11 @@ func mayConnectDisk(c *gin.Context) bool {
 	return ok && principal.Has(authn.PermDevice)
 }
 
-// checkDisk refuses a medium that the current state has no drive for. The data
-// partition is the virtual disk, so it needs the setting itself.
-func checkDisk(status diskStatus, mediaType string, mayConnect bool) error {
-	if status.State != diskStateUnsupported {
+// checkDisk decides whether a medium may be attached. While the virtual disk is off,
+// that does not depend on a drive being there: it can be the one of a mounted image,
+// which must not become a way to the data partition.
+func checkDisk(status diskStatus, enabled bool, mediaType string, mayConnect bool) error {
+	if enabled && status.State != diskStateUnsupported {
 		return nil
 	}
 	if status.HidOnly || mediaType == proto.MediaTypePartition || !mayConnect {
