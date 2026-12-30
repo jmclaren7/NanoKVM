@@ -26,6 +26,11 @@ foreign_uenv() {
     [ -s "$uenv" ] && ! grep -qxF "$uenv_mark" "$uenv"
 }
 
+# After a power cut the device may need the file that is there, so an intact one is kept.
+write_uenv() {
+    foreign_uenv || fallback_env | cmp -s - "$uenv" || fallback_env | dd of="$uenv" conv=fsync
+}
+
 # U-Boot does not read the ext4 journal, and after a sync the new image can still be
 # found only through it. Freezing the root partition for a moment empties the journal.
 settle_root() (
@@ -37,10 +42,10 @@ settle_root() (
 # boot.sd is overwritten in place. Deleting it first could lose its space for good, and
 # the 16 MiB boot partition of older images has room for one image only. With "sync",
 # Linux writes the FAT before the directory entry that depends on it. That is too slow
-# for a file that does not exist yet.
+# for a boot.sd that does not exist yet.
 write_boot() {
-    { [ ! -s "$boot" ] || mount -o remount,sync /boot; } &&
-        { foreign_uenv || fallback_env | dd of="$uenv" conv=fsync; } &&
+    mount -o remount,sync /boot && write_uenv &&
+        { [ -s "$boot" ] || mount -o remount,async /boot; } &&
         dd if=boot.sd of="$boot" bs=64k conv=notrunc,fsync &&
         truncate -s "$(wc -c < boot.sd)" "$boot" && sync &&
         # Compare with what is on the card, not with the page cache.

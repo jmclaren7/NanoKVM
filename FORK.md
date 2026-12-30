@@ -1393,6 +1393,7 @@ Entry template:
 - **What:** all of it in `kvmapp/system/update-lontium-firmware.sh`, and only if `boot.sd` has to change:
   - While `boot.sd` is written, `/boot/uEnv.txt` replaces U-Boot's `sdboot` command. If `boot.sd` is missing or damaged, U-Boot starts the
     new image from the update in `/kvmapp` on the root partition. The migration then runs again. The file is removed at the end.
+    A repeated migration does not touch an intact `uEnv.txt`, because the device may need it once more.
   - U-Boot does not read the ext4 journal. The root partition is frozen for a moment before the write, which empties it. `sync` is not enough.
   - `boot.sd` is overwritten in place instead of deleted first. A power cut after the deletion could lose its 11 MB for good, and then a 16 MiB
     partition has no room for the new file.
