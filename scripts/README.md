@@ -186,10 +186,21 @@ the firmware and init scripts, and the server waits for the next service start.
 After reboot S16 loads the manager and S95 starts both daemons.
 
 The installer compares each firmware file and stages the modules that changed.
-If `boot.sd` differs, it removes the old file from the 16 MiB FAT partition
-and writes the complete new image directly. A write error stops the migration.
-Retry while Linux is running, or copy the packaged `boot.sd` to the boot
-partition with a card reader if the device can no longer boot.
+If `boot.sd` differs, it overwrites the file on the FAT boot partition in place
+and compares the result with the package. A write error stops the migration,
+which runs again at the next start.
+
+A power cut in the middle leaves a `boot.sd` that cannot start. For that time the
+installer puts a `uEnv.txt` on the boot partition, which U-Boot reads at every
+start. It makes U-Boot start `/kvmapp/system/firmware/boot.sd` from the root
+partition if `boot.sd` is missing or damaged. The migration then runs again and
+completes `boot.sd`. The installer removes `uEnv.txt` at the end. If there is
+already a `uEnv.txt` with other content, it is left alone and there is no
+fallback.
+
+If a device does not start after an update, put the SD card in a card reader and
+copy `system/firmware/boot.sd` from the update package to the boot partition.
+Delete `uEnv.txt` there if it begins with `# NanoKVM boot image update`.
 
 ## Video library linking
 

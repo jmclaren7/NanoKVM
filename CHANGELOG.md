@@ -60,7 +60,8 @@
 
 * The settings page no longer reports a failed Tailscale installation after one minute while the device is still downloading
 * The OLED now shows a new IP address even if the connection state did not change
-* A power cut while an update is being installed no longer leaves a half-installed application: the device starts the previous or the new version at the next boot. The exception is a release with a new kernel image, where the few seconds of writing that image are still critical
+* A power cut while an update is being installed no longer leaves a half-installed application: the device starts the previous or the new version at the next boot.
+* A power cut while an update writes a new kernel image no longer leaves a device that does not start. The device starts the new image from its other partition and completes the update by itself
 * An update that is installed but cannot restart the service no longer blocks further updates until a reboot
 * An image download that stops receiving data fails after a minute. Before, it blocked other transfers and offline updates until someone cancelled it
 * "Download from a URL" checks that the name in the URL ends in `.iso` or `.img` before it starts. Before, it failed after the whole download

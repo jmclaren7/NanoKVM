@@ -295,8 +295,9 @@ Entry template:
     is now checked against its published SHA-256.
   - Newer Go modules: `golang.org/x/*`, the `pion` WebRTC stack, `viper`,
     `protobuf`, the `gin-gonic/contrib` and `rs/cors` wrappers, `gin` 1.10.1.
-  - Newer web packages: `vite`, `semver`, `react-i18next`, and
-    `postcss-selector-parser` 6.1.6 (2026-12-25, GHSA-67xj-gfww-g738).
+  - Newer web packages: `vite`, `semver`, `react-i18next`,
+    `postcss-selector-parser` 6.1.6 (2026-12-25, GHSA-67xj-gfww-g738), and
+    `minimatch` 11.0.25 (2026-12-30, GHSA-p9q2-3w37-w9wr).
   - The `websocket` npm package is gone. In a browser it only returned the
     native `WebSocket`, which the code now uses directly.
   - The Checks workflow runs `govulncheck` and `pnpm audit`, and Dependabot
@@ -647,8 +648,8 @@ Entry template:
     `support/sg2002/kvm_system/main/lib/system_init/system_init.cpp` (the
     `cp -f` lines and one `sync`); `scripts/package.sh` (comments).
   - Deleted: `server/utils/chmod.go`.
-- **Left as is:** a power cut while the migration writes `boot.sd` still needs a
-  card reader, and a new version that does not work is not rolled back.
+- **Left as is:** a new version that does not work is not rolled back. F-039
+  covers a power cut while the migration writes `boot.sd`.
 - **Carrying it forward:**
   - When upstream adds a `cp -f` of an init script to `new_app_init()`, add its
     name to the `install-init-scripts.sh` call.
@@ -1381,6 +1382,39 @@ Entry template:
   - After moving the pin, try an update from the previous one.
 - **Verify:** `scripts/ci/go-test.sh ./service/extensions/... ./router/` passes. On a device from a new image, update Tailscale on the settings
   page: it shows the new version and is still logged in.
+
+### F-039 — Power cut while the boot image is written
+
+- **Issue:** #79
+- **Status:** done in code. Open: the trial on a real device that #79 asks for. So far it was tried in emulators: the SDK's U-Boot with the
+  settings of the real one, and Linux writing to a virtual card. The power was cut after every kind of write.
+- **Why:** U-Boot starts only `boot.sd` on the FAT partition. The update deleted it and wrote the new one, and a power cut in those seconds left a
+  device that did not start without a card reader. A new SD card does the same at its first start.
+- **What:** all of it in `kvmapp/system/update-lontium-firmware.sh`, and only if `boot.sd` has to change:
+  - While `boot.sd` is written, `/boot/uEnv.txt` replaces U-Boot's `sdboot` command. If `boot.sd` is missing or damaged, U-Boot starts the
+    new image from the update in `/kvmapp` on the root partition. The migration then runs again. The file is removed at the end.
+    A repeated migration does not touch an intact `uEnv.txt`, because the device may need it once more.
+  - U-Boot does not read the ext4 journal. The root partition is frozen for a moment before the write, which empties it. `sync` is not enough.
+  - `boot.sd` is overwritten in place instead of deleted first. A power cut after the deletion could lose its 11 MB for good, and then a 16 MiB
+    partition has no room for the new file.
+  - The result is compared with the package after dropping the page cache. After an error, `/boot` is mounted again and the file written anew.
+  - The update page asks to keep the device powered.
+- **Touches:** edited `kvmapp/system/update-lontium-firmware.sh`, `web/src/pages/desktop/menu/settings/update/index.tsx`,
+  `web/src/i18n/locales/en.ts` (`settings.update.keepPower`), `scripts/README.md`, `support/sg2002/README_ZH.md` (one sentence).
+- **Left as is:**
+  - A `uEnv.txt` with other content is not replaced. There is no fallback then.
+  - A `boot.sd` that is written completely but does not work is not rolled back.
+  - The screen shows nothing during the update, because the program that draws on it is not running.
+- **Carrying it forward:**
+  - The text in `fallback_env()` repeats U-Boot's default `sdboot`. If a new SDK changes `sdboot`, `uImage_addr` or the configuration name
+    `config-sg2002_licheervnano_sd` in `u-boot-2021.10/include/configs/mars-asic.h`, change it here too. `strings` on the unpacked U-Boot of a
+    new `fip.bin` shows them.
+  - If upstream moves `system/firmware/boot.sd`, change the path in `fallback_env()`.
+  - Keep the order: freeze, `uEnv.txt`, `boot.sd`, compare, remove `uEnv.txt`.
+- **Verify:** on a device with a card reader at hand, change `boot.sd` with
+  `dd if=/dev/zero of=/boot/boot.sd bs=1 count=1 seek=5000000 conv=notrunc`, create `/kvmapp/kvm_new_app`, run `/etc/init.d/S95nanokvm restart` and
+  pull the power as soon as `/boot/uEnv.txt` exists. The device starts, and afterwards `cmp /kvmapp/system/firmware/boot.sd /boot/boot.sd` finds no difference
+  and `/boot/uEnv.txt` is gone.
 
 ## Superseded changes
 
