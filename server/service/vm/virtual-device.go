@@ -19,6 +19,10 @@ const (
 	virtualNetwork = "/boot/usb.rndis0"
 	virtualDisk    = "/boot/usb.disk0"
 	bootMountPoint = "/boot"
+
+	// Part of the base system. It gives the virtual network its address and a DHCP
+	// server for the target machine, but only runs at boot.
+	usbAddressScript = "/etc/init.d/S30rndis"
 )
 
 var (
@@ -212,11 +216,24 @@ func (s *Service) UpdateVirtualDevice(c *gin.Context) {
 	}
 
 	on, _ := isDeviceExist(device)
+	if on && device == virtualNetwork && len(commands) > 0 {
+		startUSBAddresses()
+	}
 	rsp.OkRspWithData(c, &proto.UpdateVirtualDeviceRsp{
 		On: on,
 	})
 
 	log.Debugf("update virtual device %s success", req.Device)
+}
+
+// startUSBAddresses makes a virtual network that was off at boot usable without a
+// reboot. The output is not collected: the DHCP server would keep a pipe open.
+func startUSBAddresses() {
+	// This fails if no DHCP server is running yet.
+	_ = exec.Command(usbAddressScript, "stop").Run()
+	if err := exec.Command(usbAddressScript, "start").Run(); err != nil {
+		log.Warnf("start DHCP on the virtual network: %s", err)
+	}
 }
 
 // diskAttached reports whether the virtual disk is enabled and the /data

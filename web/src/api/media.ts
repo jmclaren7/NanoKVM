@@ -141,15 +141,6 @@ export function mkdirMediaFile(data: {
   return http.post('/api/storage/media/files/mkdir', data);
 }
 
-// enable/disable the emulated USB disk (Settings - Device). Without `enable`
-// the server toggles, which is only what a switch wants.
-export function setVirtualDevice(device: 'network' | 'disk', enable?: boolean) {
-  return http.post(
-    '/api/vm/device/virtual',
-    enable === undefined ? { device } : { device, enable }
-  );
-}
-
 export function mediaQuery(type: MediaType, rel: string, path = ''): string {
   const params = new URLSearchParams();
   params.set('type', type);

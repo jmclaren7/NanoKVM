@@ -1181,8 +1181,8 @@ Entry template:
     `web/src/pages/desktop/menu/settings/device/virtual-devices.tsx`;
     `web/src/i18n/locales/en.ts`; `scripts/verify-image.sh`; `README.md`;
     `server/README.md`.
-- **Left as is:** images still switch the virtual network and the writable virtual disk
-  on. The kernel still parses file systems that the target wrote.
+- **Left as is:** the kernel still parses file systems that the target wrote. F-040
+  switches the virtual network and the writable virtual disk off in new images.
 - **Carrying it forward:**
   - Any new way to bring up a USB network has to run `usb-firewall.sh` first and stop if
     it fails.
@@ -1415,6 +1415,38 @@ Entry template:
   `dd if=/dev/zero of=/boot/boot.sd bs=1 count=1 seek=5000000 conv=notrunc`, create `/kvmapp/kvm_new_app`, run `/etc/init.d/S95nanokvm restart` and
   pull the power as soon as `/boot/uEnv.txt` exists. The device starts, and afterwards `cmp /kvmapp/system/firmware/boot.sd /boot/boot.sd` finds no difference
   and `/boot/uEnv.txt` is gone.
+
+### F-040 — Only keyboard and mouse over USB on a new device
+
+- **Issue:** #80
+- **Status:** done. Tried on an emulated device with a virtual USB port, not on a real one.
+- **Why:** new images switched on a network link to the controlled computer and a disk it can write, although most owners need neither.
+- **What:**
+  - `usb-devices-off.sh` deletes `usb.disk0` and `usb.rndis0` from the boot partition of a finished image. `verify-image.sh` checks it.
+  - `S01fs` creates the data partition on a new card (`/kvmapp/kvm_new_img` exists) without the virtual disk. It formats it before it goes
+    on, so that `/data` is there at once, and remembers it only afterwards, so that a power cut does not leave it without a file system.
+  - An image can be mounted while the virtual disk is off. The gadget gets the drive with the image already in it, and loses it when the
+    image is ejected. `/boot/usb.disk0` is not created. This needs the `device` permission in addition to `medium.attach`.
+  - The page no longer offers to switch on the virtual disk in order to mount an image.
+  - Switching on the virtual network runs `S30rndis` of the base system, which sets the address and starts the DHCP server only at boot.
+  - `S03usbdev` empties the drive before it sets the flags. Otherwise the kernel keeps the read-only flag of a mounted image.
+- **Touches:**
+  - Added: `scripts/ci/usb-devices-off.sh`, `server/service/storage/image_disk.go`, `image_disk_test.go`.
+  - Edited: `kvmapp/system/init.d/S01fs`, `S03usbdev`; `.github/workflows/build.yml` (one step); `scripts/verify-image.sh`;
+    `server/service/storage/media.go`, `image.go`; `server/service/vm/virtual-device.go`, `usb_access_test.go`;
+    `web/src/pages/storage/index.tsx`; `web/src/pages/desktop/menu/storage/index.tsx`; `web/src/hooks/useMediaMount.ts`;
+    `web/src/api/media.ts` (`setVirtualDevice` removed); `README.md`, `server/README.md`, `scripts/README.md`.
+- **Left as is:**
+  - An update changes neither switch and creates no data partition. The owner of a device without one can have files in `/data` on the root
+    partition, which it would hide.
+  - A card of 8 GB or less has no room for a data partition.
+- **Carrying it forward:**
+  - The build fails if the base system no longer has one of the two files. Then find out how it switches the device on now.
+  - When upstream changes `attachMedium` or `detachMedium`, keep `checkDisk`, `connectDisk` and `disconnectDisk` around the gadget calls.
+  - Keep `kvm_new_img` in the image until `S95nanokvm`, so that `S01fs` sees it.
+- **Verify:** `scripts/ci/go-test.sh ./service/storage/ ./service/vm/` passes as a user other than root. On a device from a new image, the
+  controlled computer sees a keyboard and a mouse and no drive or network card. Mount an uploaded image: one read-only drive appears, and
+  it is gone after ejecting.
 
 ## Superseded changes
 

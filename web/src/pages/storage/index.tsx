@@ -106,9 +106,6 @@ const StorageContent = ({ view, active, headerExtra, fullPage }: StorageViewProp
   // behind library.read.
   const canAttach = hasPermission('medium.attach');
   const canWrite = hasPermission('library.write');
-  // Turning the virtual disk on is a device setting, so only an account that
-  // may change device settings can do it from here.
-  const canDevice = hasPermission('device');
   // The storage push rides on the console socket, so an account without the
   // console grant waits for the refresh button instead.
   const canWatchConsole = hasPermission('console.view');
@@ -271,23 +268,8 @@ const StorageContent = ({ view, active, headerExtra, fullPage }: StorageViewProp
   // the menu panel: a dialog cannot be swallowed by a popover closing.
   const { mount, eject, busy } = useMediaMount({
     onError: notifyError,
-    onNeedEnableDisk: canDevice
-      ? (retry) =>
-          setConfirm({
-            title: t('storage.enableDisk.title'),
-            description: t('storage.enableDisk.desc'),
-            ok: async () => {
-              // Ask for the state, do not toggle: the disk being off is why this
-              // dialog appeared, and a toggle would be wrong if that changed.
-              const rsp = await api.setVirtualDevice('disk', true);
-              if (rsp.code !== 0) {
-                notifyError(rsp.msg);
-                return;
-              }
-              retry();
-            }
-          })
-      : () => notifyError(t('storage.enableDisk.askDevice')),
+    onNeedEnableDisk: () =>
+      notifyError(state.hidOnly ? t('storage.hidOnly') : t('storage.enableDisk.askDevice')),
     onNeedForce: (retry) =>
       setConfirm({
         title: t('storage.force.title'),
@@ -537,7 +519,7 @@ const StorageContent = ({ view, active, headerExtra, fullPage }: StorageViewProp
           </div>
 
           <div className="flex items-center gap-2 text-sm">
-            {state.state === 'unsupported' && (
+            {(state.hidOnly || (state.state === 'unsupported' && view === 'files')) && (
               <span className="rounded-full border border-solid border-neutral-600 px-3 py-1 text-xs text-neutral-300">
                 {state.hidOnly ? t('storage.hidOnly') : t('storage.disabled')}
               </span>
@@ -635,8 +617,7 @@ const StorageContent = ({ view, active, headerExtra, fullPage }: StorageViewProp
                         ].map((modeOption) => {
                           const cdrom = modeOption.value === 'cdrom';
                           const isSelected = mountAsCdrom === cdrom;
-                          const disabled =
-                            busy !== '' || state.state === 'image' || state.state === 'unsupported';
+                          const disabled = busy !== '' || state.state === 'image' || state.hidOnly;
                           return (
                             <ButtonBase
                               key={modeOption.value}

@@ -72,6 +72,19 @@ ssh_is_off() {
         cmp "$ROOT/etc/init.d/S50sshd" "$ROOT/kvmapp/system/init.d/S50sshd"
 }
 
+# S03usbdev offers the controlled computer a drive or a network card for each of these.
+no_usb_extras() {
+    ! on_boot_partition usb.disk0 \
+        && ! on_boot_partition usb.rndis0 \
+        && ! on_boot_partition usb.ncm
+}
+
+# At the first start, S01fs creates the data partition without the virtual disk.
+creates_data_partition() {
+    [ ! -e "$ROOT/etc/kvm.disk0" ] &&
+        cmp "$ROOT/etc/init.d/S01fs" "$ROOT/kvmapp/system/init.d/S01fs"
+}
+
 usb_link_is_blocked() {
     [ ! -e "$ROOT/etc/kvm/usb_access" ] &&
         [ -x "$ROOT/kvmapp/system/usb-firewall.sh" ] &&
@@ -167,6 +180,8 @@ check "DNS servers come from DHCP"         dns_from_dhcp
 check "SSH is off until enabled"           ssh_is_off
 check "root has no password"               no_root_password
 check "USB network link is blocked"        usb_link_is_blocked
+check "only keyboard and mouse over USB"   no_usb_extras
+check "first boot: data partition"         creates_data_partition
 # The server creates the file with HTTPS on.
 check "HTTPS is on"                        test ! -e "$ROOT/etc/kvm/server.yaml"
 check "PicoClaw is absent"                 no_picoclaw
