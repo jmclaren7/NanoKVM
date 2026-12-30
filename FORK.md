@@ -295,8 +295,9 @@ Entry template:
     is now checked against its published SHA-256.
   - Newer Go modules: `golang.org/x/*`, the `pion` WebRTC stack, `viper`,
     `protobuf`, the `gin-gonic/contrib` and `rs/cors` wrappers, `gin` 1.10.1.
-  - Newer web packages: `vite`, `semver`, `react-i18next`, and
-    `postcss-selector-parser` 6.1.6 (2026-12-25, GHSA-67xj-gfww-g738).
+  - Newer web packages: `vite`, `semver`, `react-i18next`,
+    `postcss-selector-parser` 6.1.6 (2026-12-25, GHSA-67xj-gfww-g738), and
+    `minimatch` 11.0.25 (2026-12-30, GHSA-p9q2-3w37-w9wr).
   - The `websocket` npm package is gone. In a browser it only returned the
     native `WebSocket`, which the code now uses directly.
   - The Checks workflow runs `govulncheck` and `pnpm audit`, and Dependabot
