@@ -781,6 +781,7 @@ const en = {
         isLatest: 'You already have the latest version.',
         available: 'An update is available. Are you sure you want to update now?',
         updating: 'Update started. Please wait...',
+        keepPower: 'Keep the device powered until it has restarted.',
         confirm: 'Confirm',
         cancel: 'Cancel',
         preview: 'Preview Updates',

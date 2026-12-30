@@ -108,7 +108,10 @@ export const Update = ({ setIsLocked }: UpdateProps) => {
         {status === 'updating' && (
           <div className="flex flex-col items-center justify-center space-y-10 pb-10 pt-24">
             <Spin size="large" />
-            <span className="text-neutral-500">{t('settings.update.updating')}</span>
+            <div className="flex flex-col items-center space-y-2 text-center">
+              <span className="text-neutral-500">{t('settings.update.updating')}</span>
+              <span>{t('settings.update.keepPower')}</span>
+            </div>
           </div>
         )}
 
