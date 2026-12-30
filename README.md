@@ -81,8 +81,11 @@ Choose the NanoKVM model that best fits your deployment:
 
 NanoKVM hangs on the USB port of the computer it controls. If that computer is compromised, it must not get into NanoKVM, and through it into your network.
 
-- **Virtual network:** the computer gets an address on this link and can answer connections that NanoKVM opens. It cannot open connections itself: not to the web UI, not to SSH, not to any other port. An administrator can allow it in **Settings > Device > Access over Virtual Network**. Without that, the first setup of a new device needs Ethernet or Wi-Fi.
-- **Virtual disk:** this shares the data partition of the SD card (`/data`), including the disk images on it. While it is on, the computer can change everything there, and NanoKVM reads a file system that the computer wrote. Nothing in `/data` can be run on NanoKVM. Do not keep anything secret there, and switch the virtual disk off when you do not need it. It is on in a new installation.
+A new installation offers the computer only a keyboard and a mouse. Switch on more in **Settings > Device** if you need it. An update leaves both switches as they were.
+
+- **Virtual network:** the computer gets an address on this link and can answer connections that NanoKVM opens. It cannot open connections itself: not to the web UI, not to SSH, not to any other port. An administrator can allow it in **Settings > Device > Access over Virtual Network**. The first setup of a new device needs Ethernet or Wi-Fi.
+- **Virtual disk:** this shares the data partition of the SD card (`/data`), including the disk images on it. While it is on, the computer can change everything there, and NanoKVM reads a file system that the computer wrote. Nothing in `/data` can be run on NanoKVM. Do not keep anything secret there, and switch the virtual disk off when you do not need it.
+- **Image files** can be mounted without the virtual disk. The computer then gets a read-only drive with just that image, until you eject it or NanoKVM restarts.
 - `/boot/usb.disk0` can name an image file for the virtual disk. Only files below `/data` are accepted.
 
 This is about the USB connection. A computer on the same network as NanoKVM can reach it there like any other.

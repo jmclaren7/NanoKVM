@@ -5,10 +5,9 @@ import * as api from '@/api/media.ts';
 
 type Options = {
   onError: (message: string, description?: string) => void;
-  // The gadget has no mass storage because the virtual disk is switched off.
-  // The page offers to turn it on, the menu panel just says where the setting
-  // lives: a confirm dialog would be dismissed by the popover closing.
-  onNeedEnableDisk?: (retry: () => void) => void;
+  // The target machine has no drive, and the server does not connect one for this
+  // request: the account lacks the device permission, or the device is HID-only.
+  onNeedEnableDisk?: () => void;
   // The target machine is holding the medium, so taking it back means
   // re-enumerating the device under a machine that is using it. Only the
   // caller can ask whether that is acceptable.
@@ -56,7 +55,7 @@ export function useMediaMount({ onError, onNeedEnableDisk, onNeedForce, onChange
 
     const mayPrompt = opts.prompt !== false;
     if (rsp.code === api.codeStorageDisabled && mayPrompt && onNeedEnableDisk) {
-      onNeedEnableDisk(() => retry({ ...opts, prompt: false }));
+      onNeedEnableDisk();
       return;
     }
     if (rsp.code === api.codeMediumLocked && mayPrompt && onNeedForce) {

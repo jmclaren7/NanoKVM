@@ -53,8 +53,6 @@ export const Storage = () => {
     setModalView(view);
   }
 
-  const unavailable = state.state === 'unsupported';
-
   const cards: { view: View; icon: typeof HardDriveIcon; label: string }[] = [
     { view: 'mount', icon: HardDriveIcon, label: t('storage.cards.mount') },
     { view: 'files', icon: FolderSyncIcon, label: t('storage.cards.share') }
@@ -80,17 +78,13 @@ export const Storage = () => {
         closeRequest={pickerCloseRequest}
         content={
           <div className="flex w-[320px] flex-col gap-3">
-            {unavailable && (
-              <span className="text-xs text-neutral-500">
-                {state.hidOnly ? t('storage.hidOnly') : t('storage.disabled')}
-              </span>
+            {state.hidOnly && (
+              <span className="text-xs text-neutral-500">{t('storage.hidOnly')}</span>
             )}
 
             {/* The cards stay openable even with the virtual disk switched
-                off: that switch is how the data partition is handed back for
-                writing, so it is exactly the state an image upload starts
-                from. The window itself says the disk is disabled and only
-                its attach actions are unavailable. */}
+                off: images can be uploaded and mounted without it. Only
+                sharing the data partition needs it, and that window says so. */}
             <div className="grid grid-cols-2 gap-2.5">
               {cards.map((card) => (
                 <ButtonBase

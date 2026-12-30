@@ -47,6 +47,10 @@
 * The SD card image no longer has a root password. It is set when you change the web password
 * The computer that NanoKVM controls can no longer open the web UI, SSH or any other port of NanoKVM over the virtual USB network. An administrator can allow it in Settings > Device
 * The virtual disk serves only the data partition or an image file in `/data`
+* A new SD card offers the controlled computer only a keyboard and a mouse. The virtual disk and the virtual network are off until you
+  switch them on in Settings > Device. An update leaves both as they are
+* An image file can be mounted while the virtual disk is off. The controlled computer gets a read-only drive with that image, and no
+  drive any more once you eject it. Before, mounting an image switched on the virtual disk and with it write access to all of `/data`
 * Programs on the data partition (`/data`), which the controlled computer can write, cannot be run on NanoKVM. After an update this applies from the next restart of the device
 * The web server no longer lists the files of a directory
 * A new device serves the web UI over HTTPS and redirects HTTP to it.
@@ -60,6 +64,9 @@
 
 * The settings page no longer reports a failed Tailscale installation after one minute while the device is still downloading
 * The OLED now shows a new IP address even if the connection state did not change
+* The virtual network can be used as soon as it is switched on. Before, the controlled computer got no address until the next restart if
+  the network had been off when NanoKVM started
+* Switching the virtual disk on while an image is mounted no longer shares `/data` as a read-only drive
 * A power cut while an update is being installed no longer leaves a half-installed application: the device starts the previous or the new version at the next boot.
 * A power cut while an update writes a new kernel image no longer leaves a device that does not start. The device starts the new image from its other partition and completes the update by itself
 * An update that is installed but cannot restart the service no longer blocks further updates until a reboot

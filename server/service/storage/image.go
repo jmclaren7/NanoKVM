@@ -76,7 +76,7 @@ func (s *Service) MountImage(c *gin.Context) {
 	// An image is always served read-only, the raw partition is not.
 	ro := req.Cdrom || req.File != ""
 
-	if err := s.attachMedium(backing, req.Cdrom, ro, false); err != nil {
+	if err := s.attachMedium(backing, req.Cdrom, ro, false, mayConnectDisk(c)); err != nil {
 		respondError(c, err)
 		return
 	}

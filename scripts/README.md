@@ -11,6 +11,7 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `verify-release-assets.sh` | Checks the update package, or with `--with-image` the whole release set, before it is published or promoted. |
 | `verify-image.sh` | Checks the contents of a finished SD card image. |
 | `ci/lock-root-password.sh` | Removes the publicly known root password from a finished SD card image. |
+| `ci/usb-devices-off.sh` | Switches off the virtual disk and the USB network in a finished SD card image. |
 | `ci/prune-prereleases.sh` | Deletes old prereleases together with their tags. |
 | `ci/base-system.sh` | Builds the base system of the SD card image from Sipeed's SDK, optionally in an Ubuntu chroot. |
 | `ci/base-store.sh` | Stores a built base system in the container registry and fetches it again. |

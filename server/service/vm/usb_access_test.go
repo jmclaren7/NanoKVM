@@ -240,6 +240,45 @@ func TestVirtualDiskServesOnlyTheDataPartition(t *testing.T) {
 	}
 }
 
+func TestDataPartitionIsCreatedOnce(t *testing.T) {
+	const newCard, disk, done = "kvmapp/kvm_new_img", "boot/usb.disk0", "etc/kvm.disk0"
+
+	for _, test := range []struct {
+		name    string
+		present []string
+		want    bool
+	}{
+		{"new card", []string{newCard}, true},
+		{"new card with the virtual disk on", []string{newCard, disk}, true},
+		{"virtual disk used for the first time", []string{disk}, true},
+		{"device without a data partition", nil, false},
+		{"created before", []string{done, newCard, disk}, false},
+	} {
+		root := t.TempDir()
+		for _, name := range test.present {
+			writeTestFile(t, filepath.Join(root, name), "")
+		}
+		writeTestFile(t, filepath.Join(root, "etc/profile"), "")
+
+		body := deviceScript(t, root, "init.d/S01fs", "parted", "resize2fs", "mount", "sleep", "mkfs_exfat")
+		script := filepath.Join(root, "S01fs")
+		writeTestFile(t, script, strings.ReplaceAll(body, "mkfs.exfat", "mkfs_exfat"))
+		if output, err := exec.Command("sh", script, "start").CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", test.name, err, output)
+		}
+
+		commands := commandsRun(root)
+		created := slices.Index(commands, "parted -s /dev/mmcblk0 mkpart primary 8193MB 100%")
+		formatted := slices.Index(commands, "mkfs_exfat /dev/mmcblk0p3")
+		if got := created >= 0 && created < formatted; got != test.want || (created >= 0) != (formatted >= 0) {
+			t.Fatalf("%s: created = %v, want %v: %q", test.name, got, test.want, commands)
+		}
+		if test.want && !exists(filepath.Join(root, done)) {
+			t.Fatalf("%s: the next start would create it again", test.name)
+		}
+	}
+}
+
 func TestDataPartitionIsMountedForData(t *testing.T) {
 	const partition, options = "/dev/mmcblk0p3", "nosuid,nodev,noexec"
 

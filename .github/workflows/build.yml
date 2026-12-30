@@ -565,6 +565,9 @@ jobs:
       - name: Remove the stock root password
         run: ./scripts/ci/lock-root-password.sh "dist/$IMAGE"
 
+      - name: Switch off the virtual disk and the USB network
+        run: ./scripts/ci/usb-devices-off.sh "dist/$IMAGE"
+
       - name: Verify image
         run: ./scripts/verify-image.sh "dist/$IMAGE" "$VERSION"
 

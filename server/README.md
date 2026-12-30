@@ -190,10 +190,12 @@ outside the console renders them. Consequences worth knowing:
   deleting a file or folder that holds one, also needs `library.write`.
 - The emulated USB devices are neither media nor network: the virtual disk and the RNDIS adapter
   hand the target machine the raw data partition and a network interface, so both follow `device`.
-  A medium can only be attached while a `device` holder has the virtual disk switched on, and the
-  storage page says so when it is off. Whether the target may open connections over that network
-  interface, for example to the web UI or SSH, is for administrators only
-  (`POST /api/vm/device/virtual/access`). It may not by default.
+  The data partition can only be attached while a `device` holder has the virtual disk switched
+  on, and the storage page says so when it is off. While it is off, the target has no drive.
+  Mounting an image then connects a read-only drive for that image until it is ejected, so
+  mounting or replacing one also needs `device`; ejecting does not. Whether the target may open
+  connections over that network interface, for example to the web UI or SSH, is for administrators
+  only (`POST /api/vm/device/virtual/access`). It may not by default.
 
 Three grants reach further than their names suggest and amount to full device control. The catalog
 has two risk levels, and `warn` is reserved for them: the account editor marks those three and

@@ -18,18 +18,17 @@ then
         mount -t configfs configfs /sys/kernel/config
         mount -t debugfs debugfs /sys/kernel/debug
 
-        if [ -e /boot/usb.disk0 ]
+        # The data partition is made once: at the first start of a new SD card, or when the
+        # virtual disk is first used on a device without one. Other devices are left alone,
+        # because their owner can have files in the directory it would hide.
+        if [ ! -e /etc/kvm.disk0 ] && { [ -e /boot/usb.disk0 ] || [ -e /kvmapp/kvm_new_img ]; }
         then
-                if [ ! -e /etc/kvm.disk0 ]
-                then
-                        touch /etc/kvm.disk0
-                        # use all sdcard free space for data
-                        parted -s /dev/mmcblk0 "mkpart primary 8193MB 100%"
-                        sleep 1
-                        # resize data filesystem
-                        (mkfs.exfat /dev/mmcblk0p3) &
-                        sleep 1
-                fi
+                # use all sdcard free space for data
+                parted -s /dev/mmcblk0 "mkpart primary 8193MB 100%"
+                sleep 1
+                mkfs.exfat /dev/mmcblk0p3
+                # Only now, so that a power cut in between does not leave it without a filesystem.
+                touch /etc/kvm.disk0
         fi
 
         if [ -e /dev/mmcblk0p3 ]

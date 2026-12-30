@@ -257,8 +257,9 @@ func (s *Service) MountMedia(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	if status.State == diskStateUnsupported {
-		respondError(c, errStorageDisabled)
+	mayConnect := mayConnectDisk(c)
+	if err := checkDisk(status, virtualDiskEnabled(), req.Type, mayConnect); err != nil {
+		respondError(c, err)
 		return
 	}
 	if diskfs.IsMounted(backing) {
@@ -282,7 +283,7 @@ func (s *Service) MountMedia(c *gin.Context) {
 	// file this side browses, and a read-only medium is what lets this side keep
 	// writing /data while it is attached.
 	ro := req.Type != proto.MediaTypePartition || req.Cdrom
-	if err := s.attachMedium(backing, req.Cdrom, ro, req.Force); err != nil {
+	if err := s.attachMedium(backing, req.Cdrom, ro, req.Force, mayConnect); err != nil {
 		respondError(c, err)
 		return
 	}
@@ -311,7 +312,10 @@ func (s *Service) EjectMedia(c *gin.Context) {
 
 // attachMedium is the whole mount path: refuse a relabeling that changes
 // nothing, then run the kernel's required sequence with the HID devices closed.
-func (s *Service) attachMedium(backing string, cdrom, ro, force bool) error {
+//
+// mayConnect lets it give the target machine a drive for an image while the
+// virtual disk is off.
+func (s *Service) attachMedium(backing string, cdrom, ro, force, mayConnect bool) error {
 	// Mounting here and serving the medium to the target machine are two sides
 	// of one decision: without the lock, an upload into an image can be opening
 	// it read-write while the gadget starts serving the same file.
@@ -339,6 +343,15 @@ func (s *Service) attachMedium(backing string, cdrom, ro, force bool) error {
 		return err
 	}
 
+	mediaType := proto.MediaTypeImage
+	if backing == partitionDevice {
+		mediaType = proto.MediaTypePartition
+	}
+	if err := checkDisk(status, virtualDiskEnabled(), mediaType, mayConnect); err != nil {
+		return err
+	}
+	connect := status.State == diskStateUnsupported
+
 	// Attaching what the target machine already has is a no-op: running the
 	// sequence again would remove the medium and re-enumerate the gadget under
 	// a machine that is using it - and fail with EBUSY if it holds the disk.
@@ -353,7 +366,15 @@ func (s *Service) attachMedium(backing string, cdrom, ro, force bool) error {
 	}
 
 	err = withHIDLock(func() error {
+		if connect {
+			if err := connectDisk(); err != nil {
+				return errors.Join(err, disconnectDisk())
+			}
+		}
 		err := attach(backing, cdrom, ro)
+		if connect && err != nil {
+			return errors.Join(err, disconnectDisk())
+		}
 		if errors.Is(err, ErrMediumLocked) && force {
 			// The target machine holds the medium; re-enumerating the gadget
 			// is the only way to take it back without its cooperation.
@@ -406,6 +427,10 @@ func (s *Service) detachMedium(force bool) error {
 		return nil
 	}
 
+	reconnect := rebindUDC
+	if !virtualDiskEnabled() {
+		reconnect = disconnectDisk
+	}
 	release := func() error {
 		if err := eject(); err != nil {
 			return err
@@ -413,7 +438,7 @@ func (s *Service) detachMedium(force bool) error {
 		// Nothing is served any more, so the data partition belongs to this
 		// side again.
 		releaseDataPartition()
-		return rebindUDC()
+		return reconnect()
 	}
 
 	err = withHIDLock(release)
@@ -429,7 +454,7 @@ func (s *Service) detachMedium(force bool) error {
 			// disk until something else rebinds it.
 			detachErr := eject()
 			releaseDataPartition()
-			bindErr := rebindUDC()
+			bindErr := reconnect()
 			if detachErr != nil {
 				return detachErr
 			}
