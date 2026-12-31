@@ -1,0 +1,37 @@
+name: Upstream Report
+
+# Looks once a week for new commits in the upstream repository and lists them in
+# an issue of this repository. It reads upstream without a login, runs nothing
+# from there and changes no code. The token is valid for this repository only.
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-report
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Report new upstream commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/ci/upstream-issue.sh "$GITHUB_REPOSITORY"

@@ -5,6 +5,8 @@
 #
 #   - PicoClaw, the on-device AI agent, named in a file that is not listed below.
 #   - A link that leads to the vendor's firmware, support or social media.
+#   - A workflow that the table in FORK.md does not list.
+#   - A hook for the vendor's production line.
 #
 # Usage: scripts/ci/check-removed.sh
 
@@ -93,3 +95,35 @@ MESSAGE
 fi
 
 echo "[OK] no link leads to the vendor's firmware, support or social media"
+
+# Upstream's workflows can write tags and releases.
+# shellcheck disable=SC2016 # the backticks are Markdown
+listed=$(sed -n '/^## Workflows$/,/^## Change register$/p' FORK.md | grep -oE '\(`[^`]+\.ya?ml`\)' | tr -d '()`' | LC_ALL=C sort)
+present=$(git ls-files .github/workflows | sed 's|.*/||' | LC_ALL=C sort)
+if [ "$listed" != "$present" ]; then
+    echo "[ERROR] .github/workflows does not match the table under \"Workflows\" in FORK.md:" >&2
+    diff <(echo "$listed") <(echo "$present") | sed -n 's/^</          missing: /p; s/^>/          not listed:/p' >&2
+    cat >&2 <<'MESSAGE'
+
+After an upstream sync: delete a workflow of upstream again. FORK.md, entry F-003,
+says why. If the change is intended: correct the table in the same pull request.
+MESSAGE
+    exit 1
+fi
+
+echo "[OK] every workflow is listed in FORK.md"
+
+FACTORY='migrate-only|factory[_.](hold|ini)|legacy_factory|nanokvm-factory|S49kvmtest'
+hooks=$(git grep -a -n -E "$FACTORY" -- kvmapp server support tools || true)
+if [ -n "$hooks" ]; then
+    echo "[ERROR] these lines are for the vendor's production line:" >&2
+    cut -c1-200 <<< "$hooks" | sed 's/^/          /' >&2
+    cat >&2 <<'MESSAGE'
+
+They can keep a device from starting. FORK.md, entry F-033, says what to remove
+and what to keep.
+MESSAGE
+    exit 1
+fi
+
+echo "[OK] no hooks for the vendor's production line"
