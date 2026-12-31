@@ -4,17 +4,10 @@ import { Button, notification } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { getTLS } from '@/api/vm.ts';
-import { switchHttps } from '@/lib/https.ts';
+import { isPlainHttp, switchHttps } from '@/lib/https.ts';
 import { dismissHttpsPrompt, isHttpsPromptDismissed } from '@/lib/localstorage.ts';
 
 const NOTIFICATION_KEY = 'https_prompt';
-
-// The connection is not encrypted by the device or by a proxy. A page on this
-// computer comes through a tunnel, such as SSH.
-function isPlainHttp() {
-  const { protocol, hostname } = window.location;
-  return protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
-}
 
 // An update keeps the protocol of the device, so an administrator is asked once
 // per browser whether to change to HTTPS.

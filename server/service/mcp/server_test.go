@@ -88,6 +88,9 @@ func TestMoveMouseHandlerDoesNotRateLimitRapidMoves(t *testing.T) {
 }
 
 func TestMCPInitializeAndToolsList(t *testing.T) {
+	useTestConfig(t)
+	useTestActivity(t)
+	_, key := newTestKey(t, "Laptop")
 	hid := &recordingHID{}
 	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModeMCP)
 	handler := newMCPHandler(control, &inputcontrol.Coordinator{}, newRemoteWithHID(hid), fakeSnapshotter{snapshot: Snapshot{
@@ -99,6 +102,7 @@ func TestMCPInitializeAndToolsList(t *testing.T) {
 		req := httptest.NewRequest(method, "/api/mcp", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json, text/event-stream")
+		req = req.WithContext(context.WithValue(req.Context(), clientContextKey{}, client{key: key}))
 		if sessionID != "" {
 			req.Header.Set("Mcp-Session-Id", sessionID)
 			req.Header.Set("Mcp-Protocol-Version", "2025-03-26")

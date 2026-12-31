@@ -468,11 +468,35 @@ const en = {
         serviceDesc:
           'Allow trusted MCP clients to control the keyboard and mouse and capture screenshots',
         securityWarning:
-          'Anyone with this API key can control the remote host and view its screen. Use HTTPS and enable it only on trusted networks.',
+          'Anyone with an API key can control the remote host and view its screen. Use HTTPS and enable it only on trusted networks.',
+        httpWarning:
+          'This page was opened without HTTPS. An MCP client that uses this address sends its API key unencrypted, and anyone on the network can read it. Turn on HTTPS in Settings - Network first.',
         endpoint: 'Endpoint',
-        apiKey: 'API Key',
-        regenerateConfirmTitle: 'Regenerate MCP API key?',
-        regenerateConfirmDesc: 'The current key will stop working immediately.',
+        keys: 'API keys',
+        keysDesc: 'Give each client its own key, so that you can revoke it alone.',
+        noKeys: 'No API key yet. A client needs one to connect.',
+        newKey: 'New key',
+        keyName: 'Name',
+        keyNamePlaceholder: 'For example the computer or program that uses it',
+        keyExpiry: 'Valid for',
+        days: '{{count}} days',
+        oneYear: '1 year',
+        noExpiry: 'No limit',
+        createKey: 'Create',
+        keyCreatedTitle: 'Copy the key now',
+        keyCreatedDesc: 'NanoKVM stores only a hash of it, so it cannot be shown again.',
+        done: 'Done',
+        createdBy: 'Created by {{name}} on {{date}}',
+        expires: 'Expires on {{date}}',
+        expired: 'Expired',
+        revoke: 'Revoke',
+        revokeConfirmTitle: 'Revoke the key "{{name}}"?',
+        revokeConfirmDesc: 'Its client is disconnected at once and cannot connect again.',
+        activity: 'Recent activity',
+        activityDesc: 'Since the last restart. What a client types is not recorded.',
+        noActivity: 'No activity',
+        refused: 'Refused: no valid API key',
+        toolFailed: 'failed',
         enableConfirmTitle: 'Enable external MCP control?',
         failed: 'MCP operation failed',
         copyFailed: 'Copy failed. Copy manually.',
@@ -849,12 +873,12 @@ const en = {
           deleteFailed: 'Failed to delete user',
           editPermissions: 'Permissions',
           mcpLossTitle: 'Revoke MCP access',
-          mcpLossDesc:
-            '{{name}} will lose MCP access. The MCP API key is shared by the whole device, so a copy of it keeps working until the key is regenerated. Regenerating it disconnects every MCP client until it is given the new key.',
-          mcpLossRotate: 'Regenerate the MCP API key',
-          mcpLossKeep:
-            'The current key stays valid, and whoever has a copy can still control the keyboard and mouse. You can regenerate it later in the MCP settings.',
-          mcpKeyRotated: 'MCP API key regenerated. MCP clients need the new key.'
+          mcpLossKeysDesc:
+            '{{name}} will lose MCP access. The API keys that {{name}} created, and a shared key from an earlier version, keep working until they are revoked.',
+          mcpLossRevoke: 'Revoke these API keys',
+          mcpLossKeepKeys:
+            'Whoever has one of these keys can still control the keyboard and mouse. You can revoke them later in the MCP settings.',
+          mcpKeysRevoked: 'MCP API keys revoked: {{count}}'
         },
         permissions: {
           title: 'Permissions',

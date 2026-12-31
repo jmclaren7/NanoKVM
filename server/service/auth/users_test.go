@@ -7,18 +7,18 @@ import (
 	"NanoKVM-Server/authn"
 )
 
-func TestRotateAPIKeyOnlyWhenLostAndRequested(t *testing.T) {
-	calls := 0
+func TestRevokeMCPKeysOnlyWhenLostAndRequested(t *testing.T) {
+	var asked []string
 	failing := false
-	original := APIKeyRotator
-	APIKeyRotator = func() error {
-		calls++
+	original := MCPKeyRevoker
+	MCPKeyRevoker = func(username string) (int, error) {
+		asked = append(asked, username)
 		if failing {
-			return errors.New("disk full")
+			return 0, errors.New("disk full")
 		}
-		return nil
+		return 2, nil
 	}
-	defer func() { APIKeyRotator = original }()
+	defer func() { MCPKeyRevoker = original }()
 
 	withMcp := []authn.Permission{authn.PermConsoleView, authn.PermMcp}
 	without := []authn.Permission{authn.PermConsoleView}
@@ -27,27 +27,27 @@ func TestRotateAPIKeyOnlyWhenLostAndRequested(t *testing.T) {
 		name              string
 		previous, current []authn.Permission
 		requested         bool
-		wantRotated       bool
+		want              int
 	}{
-		{"kept grant", withMcp, withMcp, true, false},
-		{"never held", without, without, true, false},
-		{"lost, kept by request", withMcp, without, false, false},
-		{"lost, rotation requested", withMcp, without, true, true},
-		{"deleted, rotation requested", withMcp, nil, true, true},
+		{"kept grant", withMcp, withMcp, true, 0},
+		{"never held", without, without, true, 0},
+		{"lost, kept by request", withMcp, without, false, 0},
+		{"lost, revocation requested", withMcp, without, true, 2},
+		{"deleted, revocation requested", withMcp, nil, true, 2},
 	}
 	for _, tc := range cases {
-		calls = 0
-		rotated, err := rotateAPIKeyIfLost(tc.previous, tc.current, tc.requested)
+		asked = nil
+		count, err := revokeMCPKeysIfLost("alice", tc.previous, tc.current, tc.requested)
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if rotated != tc.wantRotated || calls != map[bool]int{false: 0, true: 1}[tc.wantRotated] {
-			t.Fatalf("%s: rotated=%v calls=%d", tc.name, rotated, calls)
+		if count != tc.want || (len(asked) == 1 && asked[0] == "alice") != (tc.want > 0) {
+			t.Fatalf("%s: revoked %d, asked for %v", tc.name, count, asked)
 		}
 	}
 
 	failing = true
-	if rotated, err := rotateAPIKeyIfLost(withMcp, without, true); rotated || !errors.Is(err, errAPIKeyNotRotated) {
-		t.Fatalf("failed rotation: rotated=%v err=%v", rotated, err)
+	if count, err := revokeMCPKeysIfLost("alice", withMcp, without, true); count != 0 || !errors.Is(err, errMCPKeysNotRevoked) {
+		t.Fatalf("failed revocation: count=%d err=%v", count, err)
 	}
 }

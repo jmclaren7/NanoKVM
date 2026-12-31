@@ -18,36 +18,37 @@ var errInvalidPassword = errors.New("invalid password")
 // package does not depend on the cgo-based HID stack.
 var SessionNotifier func(username, event, data string)
 
-// APIKeyRotator replaces the device-wide MCP API key. It is wired by the MCP
-// router for the same reason as SessionNotifier.
-var APIKeyRotator func() error
+// MCPKeyRevoker revokes the MCP API keys that an account created and reports how
+// many there were. It is wired by the MCP router for the same reason as
+// SessionNotifier.
+var MCPKeyRevoker func(username string) (int, error)
 
-// rotateAPIKeyIfLost regenerates the MCP API key when the account no longer
-// reaches it and the administrator asked for it. The key outlives the web
-// session, so a key the account copied keeps working until it is replaced;
-// replacing it disconnects every MCP client, so the account editor warns and
-// leaves the choice to the administrator. A failed rotation is reported so the
-// administrator learns that the old key still works.
-func rotateAPIKeyIfLost(previous, current []authn.Permission, requested bool) (bool, error) {
+// revokeMCPKeysIfLost revokes the MCP API keys of an account that no longer has the
+// mcp grant, if the administrator asked for it. A key outlives the web session and
+// works without the account, so the account editor warns and leaves the choice to
+// the administrator. A failure is reported so that the administrator learns that the
+// keys still work.
+func revokeMCPKeysIfLost(username string, previous, current []authn.Permission, requested bool) (int, error) {
 	if !authn.Has(previous, authn.PermMcp) || authn.Has(current, authn.PermMcp) {
-		return false, nil
+		return 0, nil
 	}
 	if !requested {
-		log.Warnf("mcp grant revoked; the MCP API key was kept at the administrator's request")
-		return false, nil
+		log.Warnf("mcp grant of %s revoked; its MCP API keys were kept at the administrator's request", username)
+		return 0, nil
 	}
-	if APIKeyRotator == nil {
-		return false, nil
+	if MCPKeyRevoker == nil {
+		return 0, nil
 	}
-	if err := APIKeyRotator(); err != nil {
-		log.Errorf("rotate MCP API key after revoking the mcp grant: %s", err)
-		return false, errAPIKeyNotRotated
+	count, err := MCPKeyRevoker(username)
+	if err != nil {
+		log.Errorf("revoke the MCP API keys of %s: %s", username, err)
+		return 0, errMCPKeysNotRevoked
 	}
-	log.Infof("MCP API key rotated after the mcp grant was revoked")
-	return true, nil
+	log.Infof("%d MCP API keys revoked after %s lost the mcp grant", count, username)
+	return count, nil
 }
 
-var errAPIKeyNotRotated = errors.New("the change was saved, but the MCP API key could not be regenerated; regenerate it from the MCP settings")
+var errMCPKeysNotRevoked = errors.New("the change was saved, but the MCP API keys of the account could not be revoked; revoke them in the MCP settings")
 
 func (s *Service) ListUsers(c *gin.Context) {
 	var rsp proto.Response
@@ -142,7 +143,7 @@ func (s *Service) UpdateUser(c *gin.Context) {
 	// A disabled account reaches nothing, whatever it stores.
 	previousPermissions := enabledPermissions(previous)
 	currentPermissions := enabledPermissions(updated)
-	rotated, rotateErr := rotateAPIKeyIfLost(previousPermissions, currentPermissions, req.RotateMcpKey)
+	revoked, revokeErr := revokeMCPKeysIfLost(username, previousPermissions, currentPermissions, req.RevokeMcpKeys)
 
 	if updated.TokenVersion != previous.TokenVersion {
 		// Disabling the account is the only change that invalidates the login.
@@ -174,11 +175,11 @@ func (s *Service) UpdateUser(c *gin.Context) {
 			middleware.RefreshUserSessions(username, channels...)
 		}
 	}
-	if rotateErr != nil {
-		rsp.ErrRsp(c, -3, rotateErr.Error())
+	if revokeErr != nil {
+		rsp.ErrRsp(c, -3, revokeErr.Error())
 		return
 	}
-	rsp.OkRspWithData(c, &proto.UpdateUserRsp{McpKeyRotated: rotated})
+	rsp.OkRspWithData(c, &proto.UpdateUserRsp{McpKeysRevoked: revoked})
 	log.Infof("user updated: %s", username)
 }
 
@@ -193,12 +194,12 @@ func (s *Service) DeleteUser(c *gin.Context) {
 	}
 	middleware.RevokeUserSessions(username)
 	// DELETE carries no body, so the choice travels in the query string.
-	rotated, err := rotateAPIKeyIfLost(enabledPermissions(previous), nil, c.Query("rotateMcpKey") == "true")
+	revoked, err := revokeMCPKeysIfLost(username, enabledPermissions(previous), nil, c.Query("revokeMcpKeys") == "true")
 	if err != nil {
 		rsp.ErrRsp(c, -2, err.Error())
 		return
 	}
-	rsp.OkRspWithData(c, &proto.UpdateUserRsp{McpKeyRotated: rotated})
+	rsp.OkRspWithData(c, &proto.UpdateUserRsp{McpKeysRevoked: revoked})
 	log.Infof("user deleted: %s", username)
 }
 

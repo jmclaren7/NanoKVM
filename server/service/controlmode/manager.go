@@ -39,6 +39,7 @@ type Status struct {
 type Manager struct {
 	transitionMu        sync.Mutex
 	activity            activityGate
+	aiActivity          activityGate // the part of activity that AcquireWrite holds
 	mu                  sync.Mutex
 	path                string
 	defaultMode         Mode
@@ -113,7 +114,12 @@ func (m *Manager) AcquireWrite(expected Mode) (func(), error) {
 	if err := m.RequireWrite(expected); err != nil {
 		return nil, err
 	}
-	release := m.activity.acquireShared()
+	releaseActivity := m.activity.acquireShared()
+	releaseAI := m.aiActivity.acquireShared()
+	release := func() {
+		releaseAI()
+		releaseActivity()
+	}
 	if err := m.RequireWrite(expected); err != nil {
 		release()
 		return nil, err
@@ -193,7 +199,7 @@ func (m *Manager) SwitchWithCleanup(next Mode, preempt func() error, cleanup fun
 	}
 
 	stageStartedAt = time.Now()
-	releaseActivity, err := m.acquireExclusiveActivity()
+	releaseActivity, err := m.acquireExclusiveActivity(next)
 	timings["activity_wait_ms"] = elapsedMilliseconds(stageStartedAt)
 	if err != nil {
 		m.setLastError(err)
@@ -285,7 +291,7 @@ func (m *Manager) SwitchIfWithCleanup(expected Mode, next Mode, preempt func() e
 	}
 
 	stageStartedAt = time.Now()
-	releaseActivity, err := m.acquireExclusiveActivity()
+	releaseActivity, err := m.acquireExclusiveActivity(next)
 	timings["activity_wait_ms"] = elapsedMilliseconds(stageStartedAt)
 	if err != nil {
 		m.setLastError(err)
@@ -365,15 +371,26 @@ func (m *Manager) statusLocked() Status {
 	}
 }
 
-func (m *Manager) acquireExclusiveActivity() (func(), error) {
+// acquireExclusiveActivity waits until nobody controls the remote host. Turning the
+// AI control off waits only for the AI itself, because a key held in a console must
+// not keep it on, and in the end takes effect whether that has finished or not.
+func (m *Manager) acquireExclusiveActivity(next Mode) (func(), error) {
 	timeout := m.activityWaitTimeout
 	if timeout <= 0 {
 		timeout = defaultActivityWaitTimeout
 	}
 
-	release, err := m.activity.acquireExclusive(timeout)
+	gate := &m.activity
+	if next == ModeOff {
+		gate = &m.aiActivity
+	}
+	release, err := gate.acquireExclusive(timeout)
 	if err != nil {
-		return nil, fmt.Errorf("wait for active control operations: %w", err)
+		err = fmt.Errorf("wait for active control operations: %w", err)
+		if next == ModeOff {
+			err = errors.Join(err, m.save(ModeOff))
+		}
+		return nil, err
 	}
 	return release, nil
 }

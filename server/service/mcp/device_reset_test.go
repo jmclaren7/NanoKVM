@@ -33,6 +33,7 @@ func TestResetButtonKnowsTheMCPFiles(t *testing.T) {
 func TestResetButtonEndsMCPAccess(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	keyPath := useTestConfig(t)
+	useTestActivity(t)
 	modePath := filepath.Join(t.TempDir(), "ai-control.mode")
 	control := controlmode.NewManager(modePath, controlmode.ModeOff)
 	router := gin.New()
@@ -40,14 +41,11 @@ func TestResetButtonEndsMCPAccess(t *testing.T) {
 
 	turnOn := func() string {
 		t.Helper()
-		cfg, err := updateConfig(ensureAPIKey)
-		if err == nil {
-			err = control.SwitchToMCP(nil)
-		}
-		if err != nil {
+		token, _ := newTestKey(t, "Laptop")
+		if err := control.SwitchToMCP(nil); err != nil {
 			t.Fatal(err)
 		}
-		return cfg.APIKey
+		return token
 	}
 	want := func(when, key string, code int) {
 		t.Helper()

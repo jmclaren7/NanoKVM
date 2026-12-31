@@ -101,6 +101,7 @@ func newMCPHandler(control *controlmode.Manager, coordinator *inputcontrol.Coord
 		Version: "v1.0.0",
 	}, nil)
 	registerTools(server, executor, remote, snapshotter)
+	server.AddReceivingMiddleware(recordTools)
 	handler := protocol.NewStreamableHTTPHandler(
 		func(*http.Request) *protocol.Server { return server },
 		&protocol.StreamableHTTPOptions{Stateless: true, JSONResponse: true},

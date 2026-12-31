@@ -202,13 +202,11 @@ has two risk levels, and `warn` is reserved for them: the account editor marks t
 names them before the grants are saved:
 
 - `terminal` is a root shell (the same one SSH gives) and can run saved and autostart scripts.
-- `mcp` hands out a device-wide API key that drives the keyboard, mouse and screenshots from
-  outside the web session. The key is shared, so a copy keeps working after an account loses this
-  grant. Whenever a change takes the grant away (revoked, demoted, disabled or deleted), the account
-  editor warns and offers to regenerate the key, checked by default; regenerating disconnects every
-  MCP client until it is given the new key, and an administrator who keeps the key accepts that a
-  copy stays valid. The API takes the choice as `rotateMcpKey` (a body field on update, a query
-  parameter on delete) and never rotates without it.
+- `mcp` allows an account to switch the MCP server on and off and to create API keys that drive the
+  keyboard, mouse and screenshots from outside the web session. A key works without the account that
+  created it, so when an account loses `mcp`, the account page asks whether to revoke the keys that it
+  created. The API takes the choice as `revokeMcpKeys` (a body field on update, a query parameter on
+  delete). Without it the keys stay valid. Only an administrator can revoke the keys of others.
 - `update` installs firmware and application packages. An offline package is checked only against
   the checksum its uploader supplies, so installing one is running code as root.
 
@@ -239,11 +237,11 @@ Administrators manage accounts from **Settings > Account**. Account data remains
 the multi-user format atomically with mode `0600`. When it starts, it replaces passwords that early
 releases stored in a reversible form by hashes.
 Holding the BOOT button for 10 seconds resets the logins: `kvm_system` turns SSH and MCP off and
-removes the MCP API key and all web accounts. Turning MCP on again makes a new key, which every
-MCP client has to be given. On a model with a screen, `admin` and the Linux root account get a random
-password, which the screen shows until the button is pressed again or 10 minutes have passed.
-Without a screen, the server creates its default account again, and root has no usable password
-until the owner changes the one of that account.
+removes the MCP API keys and all web accounts. Every MCP client then needs a new key. On a model
+with a screen, `admin` and the Linux root account get a random password, which the screen shows
+until the button is pressed again or 10 minutes have passed. Without a screen, the server creates
+its default account again, and root has no usable password until the owner changes the one of that
+account.
 Users must confirm their current password when changing it themselves; administrators can reset
 non-owner users from the account manager. Only the device owner can change the device owner's
 password, because that password is also synchronized to the Linux root account.

@@ -44,7 +44,7 @@ func TestMustChangePasswordLimitsSessionToThePasswordStep(t *testing.T) {
 		{http.MethodPost, "/api/auth/users/:username/password", "/api/auth/users/admin/password", false},
 		{http.MethodGet, "/api/files/*path", "/api/files//api/auth/account", false},
 		{http.MethodGet, "/api/vm/web-title", "/api/vm/web-title", false},
-		{http.MethodPost, "/api/mcp/key/regenerate", "/api/mcp/key/regenerate", false},
+		{http.MethodPost, "/api/mcp/keys", "/api/mcp/keys", false},
 		// The long-lived channels: refused before the connection is upgraded.
 		{http.MethodGet, "/api/ws", "/api/ws", false},
 		{http.MethodGet, "/api/stream/mjpeg", "/api/stream/mjpeg", false},
