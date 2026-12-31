@@ -552,6 +552,7 @@ Entry template:
   - When upstream changes the committed EDID tool, delete it again.
   - Upstream's modules and boot image come from the `NanoKVM` branch of `sipeed/LicheeRV-Nano-Build`. Compare the source there when they change.
 - **Verify:** `scripts/ci/check-binaries.py` passes, and fails after `printf x >> server/dl_lib/libisp.so`.
+- **See also:** F-041 removed 25 of the libraries.
 
 ### F-012 — Hostname validation
 
@@ -1449,6 +1450,26 @@ Entry template:
 - **Verify:** `scripts/ci/go-test.sh ./service/storage/ ./service/vm/` passes as a user other than root. On a device from a new image, the
   controlled computer sees a keyboard and a mouse and no drive or network card. Mount an uploaded image: one read-only drive appears, and
   it is gone after ejecting.
+
+### F-041 — Only the libraries that the device loads
+
+- **Issue:** #81
+- **Status:** done. Tried with the device's own loader and server under emulation, not with video on a real device.
+- **Why:** 25 of the 38 prebuilt libraries were in every package and image, and nothing used them. Nobody can review them.
+- **What:**
+  - The 25 are gone from `server/dl_lib/`. The package gets smaller by about 2 MB.
+  - `scripts/ci/check-libraries.py` runs when a package is built. It fails if a library in it is not needed by a program in it, or if one is
+    missing.
+- **Touches:**
+  - Deleted: `libaac*`, `libcli`, `libcvi_RES1`, `libcvi_VoiceEngine`, `libcvi_audio`, `libcvi_ispd2`, `libcvi_ive`, `libcvi_ssp`,
+    `libcvi_vqe`, `libdnvqe`, `libjson-c`, `libmipi_tx`, `libmisc`, `libopencv_*`, `libosdc`, `libraw_dump`, `libtinyalsa` and `libvdec`,
+    all in `server/dl_lib/`.
+  - Added: `scripts/ci/check-libraries.py`.
+  - Edited: `scripts/package.sh` (one call), `docs/prebuilt-binaries.md`, `scripts/README.md`.
+- **Carrying it forward:** when upstream changes one of the 25, delete it again. If the check finds one that a program now needs, restore it
+  together with its row in `docs/prebuilt-binaries.md`. The check does not see libraries that a program loads by name with `dlopen`.
+- **Verify:** `make package` ends with "the programs need all 13 libraries". On a device, `grep dl_lib /proc/$(pidof NanoKVM-Server)/maps`
+  names 13 files, and H.264 (WebRTC), H.264 (Direct) and MJPEG show a picture.
 
 ## Superseded changes
 
