@@ -10,6 +10,8 @@ over the air: `nanokvm_<version>.tar.gz` plus its `latest.json` manifest.
 | `compare-release.sh` | Diffs a freshly built package against the currently published one. Informational. |
 | `verify-release-assets.sh` | Checks the update package, or with `--with-image` the whole release set, before it is published or promoted. |
 | `verify-image.sh` | Checks the contents of a finished SD card image. |
+| `upstream-report.sh` | Lists the upstream commits that this repository does not have, and what to look at in them. Changes nothing. |
+| `ci/upstream-issue.sh` | Puts that report into an issue of this repository. |
 | `ci/lock-root-password.sh` | Removes the publicly known root password from a finished SD card image. |
 | `ci/usb-devices-off.sh` | Switches off the virtual disk and the USB network in a finished SD card image. |
 | `ci/prune-prereleases.sh` | Deletes old prereleases together with their tags. |

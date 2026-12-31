@@ -35,6 +35,7 @@ from upstream further than the goals above require.
 | 2026-12-28 | The controlled machine cannot reach the web UI or SSH over the virtual USB network unless an administrator allows it. |
 | 2026-12-28 | New installations use HTTPS with a self-signed certificate. An update keeps the protocol of a device and asks its administrator once. |
 | 2026-12-29 | Every push to `main` is published as a prerelease with the update package and the SD card image. Versions are numbered automatically, and a stable release is a promoted prerelease. |
+| 2026-12-31 | The fork opens nothing in the upstream repository: no issues, pull requests, comments or security reports. |
 
 ## Relationship to upstream
 
@@ -68,11 +69,37 @@ clear the "Picked since that base" row.
 
 ## Syncing with upstream
 
-One-time setup:
+**When:** every Monday, the Upstream Report workflow lists new upstream commits
+in an issue here. Take over a security fix that applies to the fork at once, and
+everything else with the next upstream release or after a month, whichever is
+first. If none of the commits is needed, close the issue. `scripts/upstream-report.sh`
+prints the same report at any time.
+
+**Leave no trace upstream.** GitHub shows a mention in the upstream repository
+when a commit, issue or pull request here names one of its issues, as
+`sipeed/NanoKVM#` with a number or by its address. Leave these out of commit
+messages, and put them in backticks elsewhere. Upstream's own commits keep their
+hash in a rebase, so their messages do no harm. A picked commit gets a new hash,
+see below.
+
+One-time setup, for reading only:
 
 ```bash
 git remote add upstream https://github.com/sipeed/NanoKVM.git
+git remote set-url --push upstream no-push
+git config remote.upstream.tagOpt --no-tags
 ```
+
+Before each sync, run `scripts/upstream-report.sh` and read every new commit
+(`git show <commit>`). Look for new AI features, network endpoints, outbound
+connections and prebuilt binaries, and file issues here for anything that
+conflicts with the goals. The report has two lists that need the most care:
+
+- **Conflicts.** Git stops at these files.
+- **Comes in without a conflict.** Git says nothing about these files, even where
+  they undo a change of the fork: a deleted file that upstream added again, or a
+  second limit for something that the fork limits already. A file with conflicts
+  can hold such parts too.
 
 Each sync:
 
@@ -92,16 +119,13 @@ Then, for each conflict:
 
 After the rebase:
 
-1. Walk the whole change register and confirm every entry still holds. Upstream
-   can reintroduce something the fork removed without causing a conflict (for
-   example, a new file that references PicoClaw). Run
-   `scripts/ci/check-removed.sh` before pushing: it finds PicoClaw anywhere in
-   the tree. Run `scripts/ci/check-binaries.py` too: it lists every binary that
-   upstream changed or added.
-2. Review what upstream added since the previous base
-   (`git log <old-base>..upstream/main`) for new AI features, new network
-   endpoints, new outbound connections, and new prebuilt binaries. File issues
-   for anything that conflicts with the goals.
+1. Read `git diff origin/main`. It is everything that the sync changes in the
+   fork. A line in it that nobody decided to take over has to go.
+2. Go through the entries of the change register for the files in that diff, and
+   confirm that they still hold. Run `scripts/ci/check-removed.sh`: it finds
+   PicoClaw, links to the vendor, upstream's workflows and the factory hooks. Run
+   `scripts/ci/check-binaries.py` too: it lists every binary that upstream
+   changed or added.
 3. Update "Current upstream base" above.
 4. Build and test, then publish the rebased branch:
 
@@ -116,8 +140,10 @@ Rebasing rewrites `main`, so open pull requests have to be rebased afterwards.
 When upstream has only a few small commits, take them through a pull request
 instead of rewriting `main`:
 
-1. Review each commit as in step 2 above.
-2. `git cherry-pick -x <commit>` in upstream order, without changing it.
+1. Review each commit as before a sync.
+2. `git cherry-pick -x <commit>` in upstream order, without changing the code.
+   Take references to issues out of its message: a bare number means an issue of
+   this repository, and `Fixes` in front of it closes that one.
 3. Add the commit to "Picked since that base" and update "Upstream last
    reviewed".
 4. Merge with **Rebase and merge**, which keeps upstream's author and leaves
@@ -157,11 +183,12 @@ A picked commit is upstream's change, so it gets no change-register entry.
 
 | Workflow | Runs on | Purpose |
 | --- | --- | --- |
-| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and checks that PicoClaw stays removed and that the prebuilt binaries are the recorded ones. Fork addition. |
+| Checks (`checks.yml`) | every pull request, pushes to `main` | `go vet`, Go tests, web lint and build, `govulncheck` and `pnpm audit`, and checks that removed things stay removed, that this table is complete and that the prebuilt binaries are the recorded ones. Fork addition. |
 | NanoKVM Build (`build.yml`) | pull requests that touch code, every release, manual | Builds the update package, then a flashable `.img.xz` with it. Publishes nothing. |
 | NanoKVM Release (`release.yml`) | pushes to `main` | Runs NanoKVM Build, publishes the result as a prerelease and deletes old prereleases. Stores a newly built base system in `ghcr.io/jmclaren7/nanokvm-base`. |
 | NanoKVM Promote (`promote.yml`) | manual | Makes a prerelease the stable release that devices are offered. |
 | Builder Image (`builder-image.yml`) | manual, changes under `docker/` | Builds the toolchain image `ghcr.io/jmclaren7/nanokvm-builder`. Package builds use a new one only after it is pinned. |
+| Upstream Report (`upstream.yml`) | every Monday, manual | Lists new upstream commits in an issue of this repository, if there are any. Changes no code and writes nothing to upstream. Fork addition. |
 
 One-time setup on the fork: enable Actions. Package builds use the image named in
 `scripts/builder-image.txt`. "Changing the builder image" in `scripts/README.md`
@@ -273,16 +300,17 @@ Entry template:
 - **Carrying it forward:**
   - Delete `issue-tracker.yml` again if upstream changes it.
   - Upstream deleted `create-tag.yml`, `package.yml` and `release.yml` in
-    `432e850`, so since the 2026-12-25 rebase they are fork additions and no
-    longer conflict. This commit also deletes upstream's `full-image.yml`,
-    which publishes a `canary` release on every push to `main`. The fork has its
-    own workflow for that (F-036).
+    `432e850` and restored them in `8c83566`. The fork has its own `release.yml`.
+    The other two come back without a conflict; delete them. This commit also
+    deletes upstream's `full-image.yml`, which publishes a `canary` release on
+    every push to `main`. The fork has its own workflow for that (F-036).
   - `scripts/README.md` describes these workflows. On conflict keep the fork's
     version.
   - When upstream changes `server/include/kvm_vision.h`, update
     `scripts/ci/libkvm_stub.c` to match; the compiler reports any mismatch.
-- **Verify:** the Checks workflow is green on a pull request; `ls
-  .github/workflows` lists exactly the files in the Workflows table.
+- **Verify:** the Checks workflow is green on a pull request;
+  `scripts/ci/check-removed.sh` compares `.github/workflows` with the Workflows
+  table.
 
 ### F-004 — Go toolchain, dependency updates and vulnerability scanning
 
@@ -1238,7 +1266,7 @@ Entry template:
   - Keep the two lines in `new_app_init()` that delete `/etc/init.d/S50ssdpd`, which the base system may bring, and `/kvmapp/jpg_stream`.
   - `main.cpp` has CRLF line endings.
 - **Verify:**
-  - `git grep -n 'migrate-only\|factory_hold\|nanokvm-factory\|S49kvmtest' -- kvmapp support` prints nothing.
+  - `scripts/ci/check-removed.sh` finds no hooks for the vendor's production line.
   - `scripts/ci/go-test.sh ./router/` passes.
   - After `pnpm build`, `web/dist` has no `mockServiceWorker.js`.
 
@@ -1535,6 +1563,25 @@ Entry template:
   - When upstream adds a link to its wiki, downloads or support, the check fails. Leave the link out.
 - **Verify:** `scripts/ci/check-removed.sh` passes, and fails after `echo https://wiki.sipeed.com > x && git add x`. **Settings > About** shows
   two GitHub links.
+
+### F-044 — A weekly report of upstream's commits
+
+- **Issue:** #39
+- **Status:** done
+- **Why:** nobody noticed new upstream commits, among them security fixes. A trial merge of the three commits after `432e850` also brought back
+  two of upstream's workflows and its factory hooks without a conflict, and set a second, lower limit for the web title.
+- **What:**
+  - `scripts/upstream-report.sh` lists the new commits, the conflicts, what comes in without one, and what to look at: binaries, workflows, start
+    scripts, dependencies, routes, addresses and AI. It fetches upstream's `main` and changes no branch and no file.
+  - The Upstream Report workflow runs it every Monday and keeps the result in one issue of this repository. It has no access to upstream, and the
+    report is a code block, so that GitHub makes no mentions from it.
+  - `scripts/ci/check-removed.sh` also fails for a workflow that the table above does not list, and for the factory hooks.
+- **Touches:**
+  - Added: `scripts/upstream-report.sh`, `scripts/ci/upstream-issue.sh`, `.github/workflows/upstream.yml`.
+  - Edited: `scripts/ci/check-removed.sh`, `scripts/README.md` (two rows).
+- **Carrying it forward:** nothing to expect, these files are the fork's own. GitHub turns off the weekly run after 60 days without a commit.
+  Turn it on again under Actions.
+- **Verify:** `scripts/upstream-report.sh` prints nothing right after a sync.
 
 ## Superseded changes
 
