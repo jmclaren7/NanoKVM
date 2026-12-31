@@ -87,11 +87,11 @@ export function createUser(
   return http.post('/api/auth/users', { username, password, role, permissions });
 }
 
-// rotateMcpKey asks the server to regenerate the device-wide MCP API key when
-// the change takes the mcp grant away; without it the key is kept.
+// revokeMcpKeys asks the server to revoke the MCP API keys that the account created
+// when the change takes the mcp grant away; without it they keep working.
 export function updateUser(
   username: string,
-  data: Partial<Pick<User, 'role' | 'enabled' | 'permissions'>> & { rotateMcpKey?: boolean }
+  data: Partial<Pick<User, 'role' | 'enabled' | 'permissions'>> & { revokeMcpKeys?: boolean }
 ) {
   return http.request({
     method: 'put',
@@ -100,12 +100,12 @@ export function updateUser(
   });
 }
 
-export function deleteUser(username: string, rotateMcpKey = false) {
+export function deleteUser(username: string, revokeMcpKeys = false) {
   // DELETE carries no body the server reads, so the choice goes in the query.
   return http.request({
     method: 'delete',
     url: `/api/auth/users/${encodeURIComponent(username)}`,
-    params: rotateMcpKey ? { rotateMcpKey: true } : undefined
+    params: revokeMcpKeys ? { revokeMcpKeys: true } : undefined
   });
 }
 

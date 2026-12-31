@@ -128,19 +128,16 @@ func TestSwitchIfKeepsDifferentMode(t *testing.T) {
 }
 
 func TestSwitchTimeoutDoesNotLeaveManagerTransitioning(t *testing.T) {
-	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModeMCP)
+	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModeOff)
 	manager.activityWaitTimeout = 20 * time.Millisecond
 	cleanupCalled := false
 
-	status, release, err := manager.AcquireStable()
+	_, release, err := manager.AcquireStable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status.Mode != ModeMCP {
-		t.Fatalf("mode = %q, want MCP", status.Mode)
-	}
 
-	err = manager.SwitchWithCleanup(ModeOff, nil, func() error {
+	err = manager.SwitchWithCleanup(ModeMCP, nil, func() error {
 		cleanupCalled = true
 		return nil
 	})
@@ -150,17 +147,68 @@ func TestSwitchTimeoutDoesNotLeaveManagerTransitioning(t *testing.T) {
 	if cleanupCalled {
 		t.Fatal("cleanup ran even though exclusive activity lease was not acquired")
 	}
-	status, err = manager.Status()
+	status, err := manager.Status()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status.Mode != ModeMCP || status.Transitioning {
-		t.Fatalf("status after timeout = %+v, want stable MCP", status)
+	if status.Mode != ModeOff || status.Transitioning {
+		t.Fatalf("status after timeout = %+v, want stable off", status)
 	}
 
 	release()
-	if err := manager.Switch(ModeOff, nil); err != nil {
+	if err := manager.Switch(ModeMCP, nil); err != nil {
 		t.Fatalf("switch after lease release failed: %v", err)
+	}
+}
+
+func TestTurningOffDoesNotWaitForHeldInput(t *testing.T) {
+	manager := NewManager(filepath.Join(t.TempDir(), "mode"), ModeMCP)
+	manager.activityWaitTimeout = 5 * time.Second
+	_, release, err := manager.AcquireStable() // a key is held in a console
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+
+	cleanupCalled := false
+	started := time.Now()
+	switched, err := manager.SwitchIfWithCleanup(ModeMCP, ModeOff, nil, func() error {
+		cleanupCalled = true
+		return nil
+	})
+	if err != nil || !switched || !cleanupCalled {
+		t.Fatalf("switched = %v, cleanup = %v, %v", switched, cleanupCalled, err)
+	}
+	if waited := time.Since(started); waited > time.Second {
+		t.Fatalf("turning off took %s", waited)
+	}
+	if got := manager.Current(); got != ModeOff {
+		t.Fatalf("mode = %q, want off", got)
+	}
+}
+
+func TestTurningOffTakesEffectEvenIfTheAIDoesNotFinish(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mode")
+	manager := NewManager(path, ModeMCP)
+	manager.activityWaitTimeout = 20 * time.Millisecond
+	release, err := manager.AcquireWrite(ModeMCP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+
+	if _, err := manager.SwitchIf(ModeMCP, ModeOff, nil); !errors.Is(err, ErrActivityWaitTimeout) {
+		t.Fatalf("switch error = %v, want %v", err, ErrActivityWaitTimeout)
+	}
+	status, err := manager.Status()
+	if err != nil || status.Mode != ModeOff || status.Transitioning {
+		t.Fatalf("status = %+v, %v, want off", status, err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "off\n" {
+		t.Fatalf("mode file = %q, %v", data, err)
+	}
+	if _, err := manager.AcquireWrite(ModeMCP); !errors.Is(err, ErrModeConflict) {
+		t.Fatalf("new operation: %v, want %v", err, ErrModeConflict)
 	}
 }
 

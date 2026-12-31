@@ -38,7 +38,7 @@ type PasswordValues = {
 // administrator decides whether the shared key is regenerated.
 type PendingMcpLoss = {
   user: User;
-  apply: (rotateMcpKey: boolean) => Promise<unknown>;
+  apply: (revokeMcpKeys: boolean) => Promise<unknown>;
 };
 
 // An enabled account reaches the MCP API key when it is an administrator or
@@ -94,23 +94,23 @@ export const Users = () => {
   // MCP client, so the administrator is warned and chooses; regenerating is the
   // default.
   const [mcpLoss, setMcpLoss] = useState<PendingMcpLoss | null>(null);
-  const [rotateMcpKey, setRotateMcpKey] = useState(true);
+  const [revokeMcpKeys, setRevokeMcpKeys] = useState(true);
   // Kept apart from the pending change so the dialog still names the account
   // while it animates closed.
   const [mcpLossName, setMcpLossName] = useState('');
 
-  // guardMcpLoss applies the change at once unless it takes the MCP API key out
-  // of the account's reach; then it asks first.
+  // guardMcpLoss applies the change at once unless it takes MCP away from
+  // the account; then it asks first.
   function guardMcpLoss(
     user: User,
     next: User | null,
-    apply: (rotateMcpKey: boolean) => Promise<unknown>
+    apply: (revokeMcpKeys: boolean) => Promise<unknown>
   ) {
     if (!reachesMcp(user) || reachesMcp(next)) {
       void apply(false);
       return;
     }
-    setRotateMcpKey(true);
+    setRevokeMcpKeys(true);
     setMcpLossName(user.username);
     setMcpLoss({ user, apply });
   }
@@ -118,12 +118,13 @@ export const Users = () => {
   function confirmMcpLoss() {
     const pending = mcpLoss;
     setMcpLoss(null);
-    if (pending) void pending.apply(rotateMcpKey);
+    if (pending) void pending.apply(revokeMcpKeys);
   }
 
-  function reportMcpKeyRotated(rsp: { data?: { mcpKeyRotated?: boolean } }) {
-    if (rsp.data?.mcpKeyRotated) {
-      messageApi.success(t('settings.account.users.mcpKeyRotated'));
+  function reportMcpKeysRevoked(rsp: { data?: { mcpKeysRevoked?: number } }) {
+    const count = rsp.data?.mcpKeysRevoked ?? 0;
+    if (count > 0) {
+      messageApi.success(t('settings.account.users.mcpKeysRevoked', { count }));
     }
   }
 
@@ -240,16 +241,16 @@ export const Users = () => {
   async function updateUser(
     user: User,
     changes: Partial<Pick<User, 'role' | 'enabled' | 'permissions'>>,
-    rotateMcpKey = false
+    revokeMcpKeys = false
   ) {
     setIsLoading(true);
     try {
       const rsp = await api.updateUser(
         user.username,
-        rotateMcpKey ? { ...changes, rotateMcpKey } : changes
+        revokeMcpKeys ? { ...changes, revokeMcpKeys } : changes
       );
       if (rsp.code !== 0) throw new AccountRefused(rsp.msg);
-      reportMcpKeyRotated(rsp);
+      reportMcpKeysRevoked(rsp);
       await loadUsers();
       return true;
     } catch (err) {
@@ -291,13 +292,13 @@ export const Users = () => {
     }, 2000);
   }
 
-  async function deleteUser(username: string, rotateMcpKey = false) {
+  async function deleteUser(username: string, revokeMcpKeys = false) {
     setIsLoading(true);
     try {
-      const rsp = await api.deleteUser(username, rotateMcpKey);
+      const rsp = await api.deleteUser(username, revokeMcpKeys);
       if (rsp.code !== 0) throw new AccountRefused(rsp.msg);
       messageApi.success(t('settings.account.users.deleted'));
-      reportMcpKeyRotated(rsp);
+      reportMcpKeysRevoked(rsp);
       await loadUsers();
     } catch (err) {
       messageApi.error(saveFailedMessage(err, t('settings.account.users.deleteFailed')));
@@ -571,12 +572,12 @@ export const Users = () => {
         cancelText={t('auth.cancel')}
       >
         <div className="flex flex-col gap-3">
-          <div>{t('settings.account.users.mcpLossDesc', { name: mcpLossName })}</div>
-          <Checkbox checked={rotateMcpKey} onChange={(e) => setRotateMcpKey(e.target.checked)}>
-            {t('settings.account.users.mcpLossRotate')}
+          <div>{t('settings.account.users.mcpLossKeysDesc', { name: mcpLossName })}</div>
+          <Checkbox checked={revokeMcpKeys} onChange={(e) => setRevokeMcpKeys(e.target.checked)}>
+            {t('settings.account.users.mcpLossRevoke')}
           </Checkbox>
-          {!rotateMcpKey && (
-            <Alert type="warning" showIcon message={t('settings.account.users.mcpLossKeep')} />
+          {!revokeMcpKeys && (
+            <Alert type="warning" showIcon message={t('settings.account.users.mcpLossKeepKeys')} />
           )}
         </div>
       </Modal>

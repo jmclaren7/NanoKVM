@@ -66,13 +66,13 @@ type UpdateUserReq struct {
 	Role        *string   `json:"role"`
 	Enabled     *bool     `json:"enabled"`
 	Permissions *[]string `json:"permissions"`
-	// RotateMcpKey asks to regenerate the device-wide MCP API key when this
-	// change takes the mcp grant away. The administrator decides: rotating
-	// disconnects every MCP client, keeping it leaves a copied key working.
-	RotateMcpKey bool `json:"rotateMcpKey"`
+	// RevokeMcpKeys asks to revoke the MCP API keys that the account created when
+	// this change takes the mcp grant away. The administrator decides: a key keeps
+	// working without the grant, which may be intended for a client that others use.
+	RevokeMcpKeys bool `json:"revokeMcpKeys"`
 }
 
-// UpdateUserRsp says whether the change regenerated the MCP API key.
+// UpdateUserRsp says how many MCP API keys the change revoked.
 type UpdateUserRsp struct {
-	McpKeyRotated bool `json:"mcpKeyRotated"`
+	McpKeysRevoked int `json:"mcpKeysRevoked"`
 }

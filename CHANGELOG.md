@@ -42,6 +42,12 @@
   turned off either way, and a login that was locked after too many wrong passwords works again.
 * A reset with the BOOT button also turns MCP off and removes its API key. Before, somebody with the old key could still control
   the keyboard and mouse and take screenshots after a reset.
+* Each MCP client can have its own API key with a name and an end date, and you can revoke one without affecting the others. A key is
+  shown once, when you create it, and only its hash is stored.
+* Settings > MCP Service shows what MCP clients did last and which requests were refused. The same is in the log of the server. What a
+  client types is not recorded.
+* Settings > MCP Service warns when the page is open without HTTPS, because an API key can be read on the way then.
+* Turning MCP off takes effect at once, also while somebody holds a key or a mouse button in a console.
 * SSH is off on a new installation until you switch it on in Settings > Device
 * SSH cannot be switched on while root still has the default password. Change the password of the device owner account first: root gets the same one
 * The SD card image no longer has a root password. It is set when you change the web password
@@ -135,7 +141,9 @@
 * Accounts with the `tailscale` permission now see the Tailscale status only. If someone other than an administrator manages Tailscale, HTTPS or SSH, that account needs the administrator role. Scripts that use such an account for these calls get a 403 response
 * API clients: a request over the size limit now gets HTTP status 413, and a stalled upload 408, with the usual `code` and `msg` in the body. Script uploads are limited to 11 MiB per request, autostart scripts to 4 MiB and all other settings to 64 KiB
 * After a reset with the BOOT button, SSH stays off until you turn it on in the settings, and `root`/`root` no longer works.
-* After a reset with the BOOT button, MCP stays off as well. Turning it on makes a new API key for your MCP clients.
+* After a reset with the BOOT button, MCP stays off as well, and your MCP clients need new API keys.
+* Your MCP API key keeps working after the update and is listed as "Key from an earlier version". It cannot be shown any more. Give each
+  client its own key and then revoke the old one. If you go back to an earlier version, that version needs a new key.
 * The update keeps the STUN server in `/etc/kvm/server.yaml`. Earlier versions wrote `stun.l.google.com:19302` there. To turn STUN off, change it to `stun: disable` and run `/etc/init.d/S95nanokvm restart`
 * If `stun` is empty or missing in that file and you watch H.264 (WebRTC) video through NAT, set a STUN server or use H.264 (Direct) or MJPEG
 * The update keeps the DNS servers in `/boot/resolv.conf`, which include public ones on a device that never changed them. To use the ones from DHCP, switch the mode in Settings > Network > DNS

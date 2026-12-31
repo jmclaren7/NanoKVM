@@ -17,7 +17,7 @@ import (
 )
 
 func TestHeartbeatTimeoutReleasesManualLease(t *testing.T) {
-	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModeMCP)
+	control := controlmode.NewManager(filepath.Join(t.TempDir(), "mode"), controlmode.ModeOff)
 	coordinator := &inputcontrol.Coordinator{}
 	manual := inputcontrol.NewManualSession(control, coordinator)
 	defer manual.Close()
@@ -65,7 +65,7 @@ func TestHeartbeatTimeoutReleasesManualLease(t *testing.T) {
 
 	switchDone := make(chan error, 1)
 	go func() {
-		switchDone <- control.SwitchOff(nil)
+		switchDone <- control.SwitchToMCP(nil)
 	}()
 
 	select {
@@ -76,8 +76,8 @@ func TestHeartbeatTimeoutReleasesManualLease(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("heartbeat timeout did not release the manual control lease")
 	}
-	if got := control.Current(); got != controlmode.ModeOff {
-		t.Fatalf("mode = %q, want off", got)
+	if got := control.Current(); got != controlmode.ModeMCP {
+		t.Fatalf("mode = %q, want MCP", got)
 	}
 
 	select {

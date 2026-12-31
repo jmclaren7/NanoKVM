@@ -1336,7 +1336,7 @@ Entry template:
   Somebody who had copied the key could still use the keyboard and mouse and see the screen after the owner had reset the device.
 - **What:**
   - A reset also deletes `/etc/kvm/mcp.json` (the key) and `/etc/kvm/ai-control.mode` (MCP on or off). The server looks at both
-    on every MCP request, so the old key is refused at once, without a restart. Turning MCP on again makes a new key.
+    on every MCP request, so the old key is refused at once, without a restart. Since F-042, a new key has to be created after that.
   - The files are deleted twice, a second apart, like the accounts, in case the server was just saving one of them.
   - An MCP operation that is already running is not stopped. It ends by itself, after about 30 seconds at most, and releases its keys.
   - The warning on the reset page now covers MCP as well and reads "Reset not complete!" ("RESET INCOMPLETE" on the small
@@ -1470,6 +1470,41 @@ Entry template:
   together with its row in `docs/prebuilt-binaries.md`. The check does not see libraries that a program loads by name with `dlopen`.
 - **Verify:** `make package` ends with "the programs need all 13 libraries". On a device, `grep dl_lib /proc/$(pidof NanoKVM-Server)/maps`
   names 13 files, and H.264 (WebRTC), H.264 (Direct) and MJPEG show a picture.
+
+### F-042 — Named MCP API keys and a record of what they do
+
+- **Issue:** #31
+- **Status:** done. Tried on an emulated device with a virtual USB port, not on a real one.
+- **Why:** one key for the whole device, readable in the settings page at any time and valid forever, could only be replaced for every client
+  at once. Nothing showed who used it.
+- **What:**
+  - Each client gets its own key with a name and, if wanted, an end date. `/etc/kvm/mcp.json` holds only its SHA-256, and the page shows
+    the key once. Up to 20 keys. A revoked key also stops the tool call that is running.
+  - The key of an earlier version keeps working as "Key from an earlier version". Its clear text is removed from the file at the first start.
+  - Tool calls and refused requests are in the server's log and, for the last 100, on the MCP page: time, address, key and tool, never what
+    was typed. They are kept in memory only.
+  - After 10 wrong keys within a minute, an address gets "429 Too Many Requests" and is no longer logged. A correct key always works: 256
+    random bits cannot be guessed, and locking the address out would hit other clients behind it.
+  - The page warns when it was opened over plain HTTP. It does not refuse, because the device cannot tell whether a VPN or an SSH tunnel
+    protects the connection.
+  - Turning MCP off no longer waits for a key or mouse button that is held in a console, and takes effect in any case.
+  - An account that loses the `mcp` grant can only lose the keys that it created, and the one from an earlier version.
+  - A key with an end date is refused while the clock is more than a day behind its creation. The device has no battery for its clock.
+- **Touches:**
+  - Added in `server/service/mcp/`: `keys.go`, `activity.go`, `activity_test.go`, `service_test.go`; in
+    `web/src/pages/desktop/menu/settings/mcp/`: `keys.tsx`, `activity.tsx`, `copy-row.tsx`.
+  - Edited in `server/`: `service/mcp/` (`config.go`, `auth.go`, `service.go`, `server.go` (one line), tests); `service/controlmode/manager.go`
+    and its test; `service/auth/users.go` and its test; `service/ws/client_test.go`; `middleware/password_change_test.go`; `router/mcp.go`;
+    `proto/mcp.go`, `proto/auth.go`; `README.md`.
+  - Edited in `web/src/`: `pages/desktop/menu/settings/mcp/index.tsx`, `settings/account/users.tsx`, `pages/desktop/https-prompt.tsx`,
+    `lib/https.ts`, `api/mcp.ts`, `api/auth.ts`, `i18n/locales/en.ts`.
+- **Left as is:** the old texts about one shared key in the other languages are not used any more, and stay. New texts are English only.
+- **Carrying it forward:**
+  - `/api/mcp/key/regenerate`, `apiKey` in `/api/mcp/config`, `rotateMcpKey` and `mcpKeyRotated` are gone. Drop upstream changes to them.
+  - A new tool has to be added to `toolName` in `activity.go`, or it is recorded as "unknown tool".
+  - Never log the arguments of a tool: they can hold passwords.
+- **Verify:** `scripts/ci/go-test.sh ./service/mcp/... ./service/controlmode/` passes. On a device, create two keys, use both, revoke one: its
+  client gets 401 and the other one still works.
 
 ## Superseded changes
 

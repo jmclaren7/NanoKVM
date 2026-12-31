@@ -43,3 +43,10 @@ export function uploadCertificate(certificate: string, key: string) {
 export function renewCertificate() {
   return changeAndReopen(api.renewCertificate());
 }
+
+// The connection is not encrypted by the device or by a proxy. A page on this
+// computer comes through a tunnel, such as SSH.
+export function isPlainHttp() {
+  const { protocol, hostname } = window.location;
+  return protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+}
