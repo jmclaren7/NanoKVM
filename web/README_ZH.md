@@ -1,6 +1,6 @@
 # NanoKVM 前端页面
 
-NanoKVM 前端页面的代码。更多文档请参考 [Wiki](https://wiki.sipeed.com/nanokvm) 。
+NanoKVM 前端页面的代码。项目介绍和安装方法请参考 [README](../README.md)。
 
 ## 目录结构
 

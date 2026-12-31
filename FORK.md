@@ -509,9 +509,6 @@ Entry template:
   - Edited: `install.go` (mostly rewritten) and `service.go` (the `Install`
     handler) in the same directory; `web/src/api/extensions/tailscale.ts`.
   - Deleted: `server/utils/untar.go`, `server/utils/unzip.go`.
-- **Left as is:**
-  - The settings page and `S98tailscaled` link to Tailscale's latest archive in
-    their instructions for a manual install.
 - **Carrying it forward:**
   - Tailscale's security fixes reach devices only when the pin moves. Look at it
     before each release. `release.go` says how to move it.
@@ -1505,6 +1502,39 @@ Entry template:
   - Never log the arguments of a tool: they can hold passwords.
 - **Verify:** `scripts/ci/go-test.sh ./service/mcp/... ./service/controlmode/` passes. On a device, create two keys, use both, revoke one: its
   client gets 401 and the other one still works.
+
+### F-043 — No links that lead to other firmware
+
+- **Issue:** #34
+- **Status:** done
+- **Why:** the README and the web UI sent users to Sipeed's firmware, wiki, support and social media. Its firmware replaces this one, and its
+  instructions and support are for its own version.
+- **What:**
+  - The About page shows two links, each with a label: this project and upstream, both on GitHub. The wiki, the FAQ, X and Discord are gone,
+    and so is the wiki link in the help for a forgotten password.
+  - The README says how to install this version and where to report problems. Gone are the links to Sipeed's firmware, wiki, download servers,
+    shops and support, its pictures, which were loaded from its servers, and its offer of free devices to contributors.
+  - If installing Tailscale fails, the page links to the version that this project has checked, no longer to the newest one. The start script
+    refers to the page instead of a download.
+  - The dev container starts from this repository's builder image.
+  - The other READMEs refer to the main one.
+  - `scripts/ci/check-removed.sh` fails when such a link is back.
+- **Touches:**
+  - Deleted: `web/src/pages/desktop/menu/settings/about/community.tsx`. Added: `projects.tsx` there, and
+    `server/service/extensions/tailscale/status_test.go`.
+  - Edited: `README.md`; `CHANGELOG.md` (a line above upstream's versions); `.devcontainer/Dockerfile` (one line); `scripts/ci/check-removed.sh`;
+    `server/README.md`, `README_JA.md`, `README_ZH.md`; `web/README.md`, `README_JA.md`, `README_ZH.md`; in `web/src/`:
+    `about/index.tsx`, `auth/login/tips.tsx`, `tailscale/install.tsx`, `index.tsx`, `types.ts`, `i18n/locales/en.ts`; `server/proto/tailscale.go`
+    and `service/extensions/tailscale/service.go` (one line each); `kvmapp/system/init.d/S98tailscaled` (its hint).
+- **Left as is:**
+  - The upstream repository as the origin of the code, the licence, and the links in upstream's part of the changelog.
+  - Sipeed's schematics, which are PDF files, and the sources that a build downloads: the SDK and MaixCDK.
+  - Sipeed's logo, which `/boot/logo.ico` can replace, and the USB vendor name. A fork has no USB IDs of its own.
+- **Carrying it forward:**
+  - When upstream changes `community.tsx`, delete it again.
+  - When upstream adds a link to its wiki, downloads or support, the check fails. Leave the link out.
+- **Verify:** `scripts/ci/check-removed.sh` passes, and fails after `echo https://wiki.sipeed.com > x && git add x`. **Settings > About** shows
+  two GitHub links.
 
 ## Superseded changes
 

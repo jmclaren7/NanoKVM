@@ -35,13 +35,6 @@ export const Tips = () => {
           <div className="flex w-[430px] flex-col space-y-5">
             <div>{t('auth.tips.reset1')}</div>
             <div>{t('auth.tips.resetResult')}</div>
-
-            <div className="flex items-center space-x-1">
-              <span>{t('auth.tips.reset2')}</span>
-              <a href="https://wiki.sipeed.com/hardware/en/kvm/NanoKVM/reset.html" target="_blank">
-                wiki
-              </a>
-            </div>
           </div>
         </Card>
 

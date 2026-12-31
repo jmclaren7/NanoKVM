@@ -233,7 +233,8 @@ func (s *Service) GetStatus(c *gin.Context) {
 
 	if !isInstalled() {
 		rsp.OkRspWithData(c, &proto.GetTailscaleStatusRsp{
-			State: proto.TailscaleNotInstall,
+			State:         proto.TailscaleNotInstall,
+			UpdateVersion: defaultInstaller.release.version,
 		})
 		return
 	}

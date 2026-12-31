@@ -6,11 +6,12 @@ import { useTranslation } from 'react-i18next';
 import * as api from '@/api/extensions/tailscale.ts';
 
 type InstallProps = {
+  version: string;
   setIsLocked: (setIsLocked: boolean) => void;
   onSuccess: () => void;
 };
 
-export const Install = ({ setIsLocked, onSuccess }: InstallProps) => {
+export const Install = ({ version, setIsLocked, onSuccess }: InstallProps) => {
   const { t } = useTranslation();
 
   const [state, setState] = useState('');
@@ -53,7 +54,7 @@ export const Install = ({ setIsLocked, onSuccess }: InstallProps) => {
                 {t('settings.tailscale.download')}
                 <a
                   className="px-1"
-                  href="https://pkgs.tailscale.com/stable/tailscale_latest_riscv64.tgz"
+                  href={`https://pkgs.tailscale.com/stable/tailscale_${version}_riscv64.tgz`}
                   target="_blank"
                 >
                   {t('settings.tailscale.package')}

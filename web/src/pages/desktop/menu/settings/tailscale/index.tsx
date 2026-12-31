@@ -79,7 +79,11 @@ export const Tailscale = ({ setIsLocked }: TailscaleProps) => {
       ) : (
         <>
           {status?.state === 'notInstall' && (
-            <Install setIsLocked={setIsLocked} onSuccess={getStatus} />
+            <Install
+              version={status.updateVersion}
+              setIsLocked={setIsLocked}
+              onSuccess={getStatus}
+            />
           )}
 
           {status && status.state !== 'notInstall' && (

@@ -1,8 +1,8 @@
 import { Divider } from 'antd';
 import { useTranslation } from 'react-i18next';
 
-import { Community } from './community.tsx';
 import { Information } from './information.tsx';
+import { Projects } from './projects.tsx';
 
 export const About = () => {
   const { t } = useTranslation();
@@ -15,7 +15,7 @@ export const About = () => {
       <Information />
       <Divider className="opacity-50" />
 
-      <Community />
+      <Projects />
     </>
   );
 };

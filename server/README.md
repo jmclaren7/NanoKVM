@@ -2,7 +2,7 @@
 
 This is the backend server implementation for NanoKVM.
 
-For detailed documentation, please visit our [Wiki](https://wiki.sipeed.com/nanokvm).
+See the [main README](../README.md) for the project and how to install it.
 
 ## Structure
 
