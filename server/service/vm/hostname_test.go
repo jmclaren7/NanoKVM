@@ -404,6 +404,17 @@ func TestBootScriptReadsAnyHostnameFile(t *testing.T) {
 	}
 }
 
+func TestBootScriptWithoutAChipID(t *testing.T) {
+	root := newBootRoot(t)
+	if err := os.Remove(root.dir + "/sys/class/cvi-base/base_uid"); err != nil {
+		t.Fatal(err)
+	}
+
+	root.start(t)
+
+	assertFile(t, root.dir+"/etc/hostname", "kvm-0000\n")
+}
+
 func TestBootScriptLeavesMatchingNameAlone(t *testing.T) {
 	root := newBootRoot(t)
 	writeTestFile(t, root.dir+"/boot/hostname", "kvm-ab12\r\n")
