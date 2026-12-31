@@ -17,7 +17,7 @@ type GetTailscaleStatusRsp struct {
 	Account string         `json:"account"`
 
 	Version       string `json:"version"`       // installed, empty if unknown
-	UpdateVersion string `json:"updateVersion"` // set if an update is available
+	UpdateVersion string `json:"updateVersion"` // set if it can be installed: not installed yet, or outdated
 	Updating      bool   `json:"updating"`
 	ViaTailscale  bool   `json:"viaTailscale"` // this request came in over Tailscale
 }

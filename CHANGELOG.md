@@ -68,6 +68,8 @@
 
 ### Changed
 
+* Settings > About links to this project and to upstream, and says which is which. The links to Sipeed's wiki, support and social media are
+  gone, because its firmware and instructions are for its own version
 * The settings page no longer reports a failed Tailscale installation after one minute while the device is still downloading
 * The OLED now shows a new IP address even if the connection state did not change
 * The virtual network can be used as soon as it is switched on. Before, the controlled computer got no address until the next restart if
@@ -162,6 +164,10 @@
   **Settings > Network**.
 * Reload web UI pages that were open during the update. Until then, their login shows "Unexpected error".
 * Scripts and integrations that log in through the API have to send the password as it is. The encrypted form is refused with code `-7`.
+
+---
+
+_The versions below are from [sipeed/NanoKVM](https://github.com/sipeed/NanoKVM), the project that this one is based on._
 
 ## 2.5.4 (2026-11-10)
 

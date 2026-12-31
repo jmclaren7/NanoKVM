@@ -13,11 +13,8 @@ PORT="41641"
 FLAGS=""
 
 # You need tailscaled at /usr/sbin to server, and tailscale at /usr/bin to operate
-# STATIC version needed. Download page at https://pkgs.tailscale.com/stable/#static
-PKG_URL_LATEST="https://pkgs.tailscale.com/stable/tailscale_latest_riscv64.tgz"
 [ ! -x /usr/sbin/$DAEMON ] &&
-    echo "/usr/sbin/$DAEMON not found, please download it from $PKG_URL_LATEST" &&
-    echo "Then unpack it, copy $DAEMON to /usr/sbin and copy tailscale to /usr/bin" &&
+    echo "/usr/sbin/$DAEMON not found, please install Tailscale in the web UI: Settings > Tailscale" &&
     exit 1
 VERSION=$(/usr/sbin/$DAEMON --version|sed -n '1p'|xargs echo -n)
 

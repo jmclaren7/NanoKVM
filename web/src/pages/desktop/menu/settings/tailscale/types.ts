@@ -6,7 +6,7 @@ export type Status = {
   ip: string;
   account: string;
   version: string; // empty if unknown
-  updateVersion: string; // set if an update is available
+  updateVersion: string; // set if it can be installed: not installed yet, or outdated
   updating: boolean;
   viaTailscale: boolean; // this page is open over Tailscale
 };

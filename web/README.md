@@ -1,6 +1,6 @@
 # NanoKVM Frontend
 
-This is NanoKVM web project. For more documentation, please refer to the [Wiki](https://wiki.sipeed.com/nanokvm).
+This is NanoKVM web project. See the [main README](../README.md) for the project and how to install it.
 
 ## Structure
 

@@ -8,7 +8,7 @@
 #
 # BASE_IMAGE can be overridden to a locally built builder image, e.g. the
 # output of `make builder-image` (nanokvm-builder-local-<uid>-<gid>).
-ARG BASE_IMAGE=ghcr.io/sipeed/nanokvm-builder:latest
+ARG BASE_IMAGE=ghcr.io/jmclaren7/nanokvm-builder:latest
 FROM ${BASE_IMAGE}
 
 USER root

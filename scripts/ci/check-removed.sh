@@ -1,8 +1,10 @@
 #!/bin/bash
 #
-# Fail if PicoClaw, the on-device AI agent this fork removed, is named in a file
-# that is not listed below. An upstream sync can bring it back without causing a
-# conflict, for example in a new file.
+# Fail if something is back that this fork removed. An upstream sync can bring it
+# back without causing a conflict, for example in a new file.
+#
+#   - PicoClaw, the on-device AI agent, named in a file that is not listed below.
+#   - A link that leads to the vendor's firmware, support or social media.
 #
 # Usage: scripts/ci/check-removed.sh
 
@@ -71,3 +73,23 @@ MESSAGE
 fi
 
 echo "[OK] PicoClaw is named only in the ${#ALLOWED[@]} files that have to"
+
+# Upstream's history, this fork's notes about it and this script may name them. The
+# schematics on the vendor's server are PDF files, and one line of code recognises
+# the vendor's update server in an old configuration.
+LINKS='(wiki|cdn|dl)\.sipeed\.com|sipeed\.com/nanokvm|github\.com/sipeed/nanokvm/releases|ghcr\.io/sipeed'
+LINKS+='|support@sipeed|discord\.(gg|com)|twitter\.com|//x\.com|tailscale_latest'
+links=$(git grep -a -n -i -E "$LINKS" -- ':!CHANGELOG.md' ':!FORK.md' ":!scripts/ci/check-removed.sh" ':!server/service/application/*' \
+    | grep -viE 'https://cn\.dl\.sipeed\.com/[^)]*\.pdf\)$' || true)
+if [ -n "$links" ]; then
+    echo "[ERROR] these links lead away from this project:" >&2
+    cut -c1-200 <<< "$links" | sed 's/^/          /' >&2
+    cat >&2 <<'MESSAGE'
+
+A user must not get the vendor's firmware or support by mistake. FORK.md, entry
+F-043, says which links stay. Remove these, or point them at this repository.
+MESSAGE
+    exit 1
+fi
+
+echo "[OK] no link leads to the vendor's firmware, support or social media"

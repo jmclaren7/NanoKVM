@@ -1,6 +1,6 @@
 # NanoKVM Server
 
-NanoKVM 后端服务的代码。更多文档请参考 [Wiki](https://wiki.sipeed.com/nanokvm) 。
+NanoKVM 后端服务的代码。项目介绍和安装方法请参考 [README](../README.md)。
 
 ## 目录结构
 
@@ -182,7 +182,7 @@ SG2002 HDMI 后端使用 `/proc/lontium/status` 的完整内核快照，开关�
 
 > 请确保已经在 Web 界面的 `设置 - SSH` 中启用了 SSH 功能，以便上传文件。
 
-1. 从 [GitHub](https://github.com/sipeed/NanoKVM/releases) 下载最新的应用安装包；
+1. 从 [GitHub](https://github.com/jmclaren7/NanoKVM/releases) 下载最新的应用安装包；
 2. 解压缩下载的安装包，并将解压后的文件夹重命名为 `kvmapp`；
 3. 备份 NanoKVM 系统中的 `/kvmapp` 目录，然后用解压后的 `kvmapp` 文件夹替换现有目录。
 4. 在 NanoKVM 中执行 `/etc/init.d/S95nanokvm restart` 重启服务。

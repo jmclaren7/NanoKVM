@@ -2,41 +2,35 @@
 
 > [!NOTE]
 > **This is a fork of [sipeed/NanoKVM](https://github.com/sipeed/NanoKVM).** It removes the AI features, cleans up and secures the code, and adds a small set of selected features. See [FORK.md](FORK.md) for everything that differs from upstream and why.
+>
+> Take firmware and update packages only from this repository's [releases](https://github.com/jmclaren7/NanoKVM/releases). Installing Sipeed's firmware replaces this version and all its changes.
 
-<div align="center">
-  <br>
-  <img src="https://wiki.sipeed.com/hardware/assets/NanoKVM/introduce/NanoKVM_3.png" alt="NanoKVM" style="margin: 20px 0;">
-  <h3>
-    <a href="https://wiki.sipeed.com/hardware/en/kvm/NanoKVM/introduction.html">🚀 Quick Start</a>
-     |
-    <a href="https://cn.dl.sipeed.com/shareURL/KVM/nanoKVM">🛠️ Hardware Details</a>
-     |
-    <a href="https://github.com/sipeed/NanoKVM/releases/latest">💾 Firmware Releases</a>
-  </h3>
-  <br>
-</div>
+**[Install](#install)** | **[Downloads](https://github.com/jmclaren7/NanoKVM/releases)** | **[Report a problem](https://github.com/jmclaren7/NanoKVM/issues)** | **[What differs from upstream](FORK.md)**
 
 ## 🌟 What is NanoKVM?
 
 NanoKVM is a series of compact, open-source IP-KVM devices based on the LicheeRV Nano (RISC-V). It lets you remotely access and control computers as if you were sitting in front of them, making it useful for servers, embedded systems, and other headless machines.
 
+## Install
+
+This firmware is for the NanoKVM Cube (Lite and Full) and the NanoKVM PCIe. The NanoKVM-Pro and the NanoKVM-USB are different devices, and it does not run on them.
+
+Everything you need is in this repository's [releases](https://github.com/jmclaren7/NanoKVM/releases). Those marked *Pre-release* are built from every change and may not have been tried on a real device yet. **Check for Updates** on a device offers only the one marked *Latest*, if there is one.
+
+- **On a device that runs already,** also with Sipeed's firmware: download `nanokvm_<version>.tar.gz` and upload it under **Settings > Check for Updates > Offline Updates**. Your settings and files stay, except those of the AI agent in Sipeed's version, which the update deletes.
+- **On an SD card:** write `nanokvm_<version>.img.xz` to the card with an SD card writer. This deletes everything on the card.
+
+After writing a card, open the address of the device in a browser. A model with a screen shows it. The browser warns about the certificate, because the device made it itself. Log in as `admin` with the password `admin`, and choose a new password.
+
+**Forgot the password?** Hold the BOOT button for 10 seconds. A model with a screen shows a new password; the others go back to `admin`/`admin`. The other accounts are removed.
+
 ## 📦 Product Family
 
-Choose the NanoKVM model that best fits your deployment:
+Sipeed makes and sells the hardware. It comes with Sipeed's firmware.
 
 - **NanoKVM-Cube Lite:** A barebones kit for DIY users and bulk deployments.
 - **NanoKVM-Cube Full:** A ready-to-use kit with a case, accessories, and a pre-flashed system SD card.
 - **NanoKVM-PCIe:** A PCIe-bracket form factor for internal chassis mounting. It draws power from the PCIe slot and supports optional Wi-Fi and PoE.
-- **[NanoKVM-Pro](https://github.com/sipeed/NanoKVM-Pro):** A higher-performance version with major upgrades:
-  - **Resolution:** Up to **4K@30fps / 2K@60fps**.
-  - **Network:** **1Gbps Ethernet + PoE + Wi-Fi 6**, upgraded from 100Mbps Ethernet.
-  - **Latency:** Hardware-accelerated encoding reduces latency from 100-150ms to **50-100ms**.
-
-<div align="center">
-  <img src="https://cdn.sipeed.com/public/nanokvm-products-v2.jpg" alt="NanoKVM Product Family" width="100%" style="margin: 20px 0;">
-</div>
-
-> If you are looking for a USB-based KVM solution, check out [NanoKVM-USB](https://github.com/sipeed/NanoKVM-USB).
 
 ## 🛠️ Technical Specifications
 
@@ -151,12 +145,12 @@ The repository ships a [Dev Container](https://containers.dev) setup (`.devconta
 - Backend: inside the container, run `./build.sh` from `server/`. On the host, `make app` runs the same script in Docker. Both use the prebuilt libraries in `server/dl_lib/`, enable the BoringCrypto build option, and set the `dl_lib` RPATH.
 - Support layer: `cd support/sg2002 && ./build kvm_system` (the MaixCDK virtualenv is part of the container environment).
 - Frontend: `cd web && pnpm dev` (VS Code forwards port 3001 automatically; other clients may need to map it themselves); see [web/README.md](web/README.md) for pointing it at a device.
-- The base image `ghcr.io/sipeed/nanokvm-builder:latest` is x86-64 only; on Apple Silicon it runs under emulation (works, but C builds are slow). You can also build the image locally first (`make builder-image`) and point the `BASE_IMAGE` build arg at it (e.g. via `build.args` in `devcontainer.json`). On Linux hosts the first container creation also takes a while: the container user is remapped to your uid, which re-chowns its home directory once.
+- The base image `ghcr.io/jmclaren7/nanokvm-builder:latest` is x86-64 only; on Apple Silicon it runs under emulation (works, but C builds are slow). You can also build the image locally first (`make builder-image`) and point the `BASE_IMAGE` build arg at it (e.g. via `build.args` in `devcontainer.json`). On Linux hosts the first container creation also takes a while: the container user is remapped to your uid, which re-chowns its home directory once.
 - Hardware-dependent verification still requires a real NanoKVM device; the container covers compiling, linting and mock-mode web development only.
 
 ## 🔩 Hardware Platform (NanoKVM Cube/PCIe)
 
-NanoKVM is based on Sipeed [LicheeRV Nano](https://wiki.sipeed.com/hardware/zh/lichee/RV_Nano/1_intro.html). You can find specifications, schematics, and dimensional drawings in the [download station](https://dl.sipeed.com/shareURL/LICHEE/LicheeRV_Nano).
+NanoKVM is based on Sipeed's LicheeRV Nano board.
 
 The NanoKVM Cube/PCIe hardware is built from these components:
 
@@ -166,18 +160,15 @@ The NanoKVM Cube/PCIe hardware is built from these components:
 - **NanoKVM-A board:** Provides OLED, ATX control output through USB-C, auxiliary power, and physical ATX power/reset buttons.
 - **NanoKVM-B board:** Connects NanoKVM-A to the host computer's ATX pins for remote power control.
 
-The NanoKVM image is built with the LicheeRV Nano SDK and MaixCDK. It is intended for NanoKVM hardware and is not a general-purpose KVM software package for other LicheeRV Nano or SG2002 products. If you want to build an HDMI input application on LicheeRV Nano or MaixCam, please contact us for technical support.
+The NanoKVM image is built with the LicheeRV Nano SDK and MaixCDK. It is intended for NanoKVM hardware and is not a general-purpose KVM software package for other LicheeRV Nano or SG2002 products.
 
 > Note: Of the 256MB memory on SG2002, 158MB is currently allocated to the multimedia subsystem for video capture and processing.
+
+Sipeed's hardware documents:
 
 - [NanoKVM-A Schematic](https://cn.dl.sipeed.com/fileList/KVM/nanoKVM/HDK/02_Schematic/SCH_RV_Nano_KVM_A_30111.pdf)
 - [NanoKVM-B Schematic](https://cn.dl.sipeed.com/fileList/KVM/nanoKVM/HDK/02_Schematic/SCH_RV_Nano_KVM_B_30131.pdf)
 - [NanoKVM-PCIe Schematic](https://cn.dl.sipeed.com/fileList/KVM/KVM_PCIE/HDK/01_Schematic/SCH_nanoKVM_PCIE_3105D_2025-12-19.pdf)
-- [NanoKVM image](https://github.com/sipeed/NanoKVM/releases/tag/NanoKVM)
-
-<div align="center">
-  <img src="https://wiki.sipeed.com/hardware/zh/kvm/assets/NanoKVM/1_intro/NanoKVM_2.jpg" alt="NanoKVM PCB Pinout" width="80%" style="margin: 20px 0;">
-</div>
 
 ## 🤝 Contributing
 
@@ -191,20 +182,9 @@ We welcome contributions. To get started:
 
 Please keep your pull requests small and focused to facilitate easier review and merging.
 
-> 🎁 **Contributors who submit high-quality Pull Requests may receive a NanoKVM Cube, PCIe, or Pro as a token of our appreciation!**
+## 💬 Support
 
-## 🛒 Where to Buy
-
-- [AliExpress (global, except USA and Russia)](https://www.aliexpress.com/item/1005007369816019.html)
-- [Taobao](https://item.taobao.com/item.htm?id=811206560480)
-- [Preorder for other regions](https://sipeed.com/nanokvm)
-
-## 💬 Community & Support
-
-- [Discord](https://discord.gg/V4sAZ9XWpN)
-- QQ group: 703230713
-- Email: [support@sipeed.com](mailto:support@sipeed.com)
-- [FAQ](https://wiki.sipeed.com/hardware/en/kvm/NanoKVM/faq.html)
+Report problems with this version in [its issues](https://github.com/jmclaren7/NanoKVM/issues). Sipeed does not support it.
 
 ## 📜 License
 

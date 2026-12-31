@@ -1,6 +1,6 @@
 # NanoKVM フロントエンド
 
-これは NanoKVM のウェブプロジェクトです。詳細なドキュメントについては、[Wiki](https://wiki.sipeed.com/nanokvm) を参照してください。
+これは NanoKVM のウェブプロジェクトです。プロジェクトの概要とインストール方法は [README](../README.md) を参照してください。
 
 ## 構造
 

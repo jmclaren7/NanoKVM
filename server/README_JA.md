@@ -2,7 +2,7 @@
 
 これは NanoKVM のバックエンドサーバーの実装です。
 
-詳細なドキュメントについては、[Wiki](https://wiki.sipeed.com/nanokvm) を参照してください。
+プロジェクトの概要とインストール方法は [README](../README.md) を参照してください。
 
 ## 構造
 
@@ -91,7 +91,7 @@ turn:
     3. `patchelf --add-rpath \$ORIGIN/dl_lib NanoKVM-Server` を実行して、実行ファイルの RPATH を変更します。
 
 4. アプリケーションのデプロイ
-    1. デプロイ前に、ブラウザでアプリケーションを最新バージョンに更新します。手順は[こちら](https://wiki.sipeed.com/hardware/en/kvm/NanoKVM/system/updating.html)を参照してください。
+    1. デプロイ前に、ブラウザでアプリケーションを最新バージョンに更新します。手順は [README](../README.md#install) を参照してください。
     2. コンパイルして生成された `NanoKVM-Server` ファイルを使用して、NanoKVM の `/kvmapp/server/` ディレクトリ内の元のファイルを置き換えます。
     3. NanoKVM で `/etc/init.d/S95nanokvm restart` を実行してサービスを再起動します。
 
@@ -99,7 +99,7 @@ turn:
 
 > ファイルのアップロードには SSH が必要です。Web 設定で有効にしてください: `設定 > SSH`
 
-1. [GitHub](https://github.com/sipeed/NanoKVM/releases) から最新のアプリケーションをダウンロードします。
+1. [GitHub](https://github.com/jmclaren7/NanoKVM/releases) から最新のアプリケーションをダウンロードします。
 2. ダウンロードしたファイルを解凍し、解凍したフォルダーの名前を `kvmapp` に変更します。
 3. NanoKVM 上の既存の `/kvmapp` ディレクトリをバックアップし、新しい `kvmapp` フォルダーに置き換えます。
 4. NanoKVM で `/etc/init.d/S95nanokvm restart` を実行してサービスを再起動します。
