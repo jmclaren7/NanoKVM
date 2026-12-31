@@ -162,6 +162,9 @@ mkdir -p "$STAGE/system/tool"
 cp -a "$EDID_TOOL" "$STAGE/system/tool/"
 cp -a "$ROOT/tools/nanokvm_update_edid/E21_NanoKVM.bin" "$STAGE/system/tool/"
 
+#    With every program in place, no library may be left over or missing.
+"$ROOT/scripts/ci/check-libraries.py" "$STAGE"
+
 # 7. Default runtime state read by common.GetScreen() on first boot.
 mkdir -p "$STAGE/kvm"
 printf '30\n'    > "$STAGE/kvm/fps"

@@ -101,6 +101,7 @@
 
 * Removed PicoClaw, the on-device AI agent: its chat sidebar, its service and API, the `ai` permission and its files in the device package. The MCP server stays
 * Removed leftovers from the package: files for updating very old versions, unused startup scripts and the hooks for the vendor's production line
+* Removed 25 libraries that the device never loaded, such as OpenCV and audio codecs, from the package and the SD card image
 
 ### Upgrade Notes
 

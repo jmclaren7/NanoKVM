@@ -167,7 +167,7 @@ one is still needed, it is built again.
 |---|---|
 | `version` | the requested version |
 | `server/NanoKVM-Server` | `server/build.sh` (BoringCrypto, RPATH `$ORIGIN/dl_lib`) |
-| `server/dl_lib/` | whatever the `kvm_vision` build emits, with any library it does not emit backfilled from the tracked `server/dl_lib/` |
+| `server/dl_lib/` | whatever the `kvm_vision` build emits, with any library it does not emit backfilled from the tracked `server/dl_lib/`. `ci/check-libraries.py` makes sure that a program needs each of them |
 | `server/web/` | `web/dist/` |
 | `kvm_system/kvm_system` | `support/sg2002` `build kvm_system` |
 | `system/tool/` | matching EDID maintenance binary built from `tools/nanokvm_update_edid/` |
