@@ -21,7 +21,7 @@ BASE=$(git merge-base HEAD "$THEIRS")
 
 # Without the commits that were picked: they are here already, under another hash.
 new_commits() {
-    git log --right-only --cherry-pick --no-merges --format="$1" "HEAD...$THEIRS"
+    git log --right-only --cherry-pick --format="$1" "${@:2}" "HEAD...$THEIRS"
 }
 
 # Four spaces keep every line inside a code block in an issue, whatever it says.
@@ -49,10 +49,6 @@ if [ -z "$(new_commits %h)" ]; then
     exit 0
 fi
 
-echo "Upstream is at $(git rev-parse --short=7 "$THEIRS"), this repository contains it up to $(git rev-parse --short=7 "$BASE")."
-
-new_commits '%h %cs %s' | section "New commits, newest first"
-
 # What a merge would do. It exits with 1 if there are conflicts, and names their
 # files after the merged tree.
 status=0
@@ -60,6 +56,16 @@ merge=$(git merge-tree --write-tree --name-only --no-messages HEAD "$THEIRS") ||
 [ "$status" -le 1 ] || exit "$status"
 tree=$(head -n 1 <<< "$merge")
 conflicts=$(tail -n +2 <<< "$merge")
+
+# A merge commit can hold a change of its own. Once all other commits are here, it
+# matters only if it would still change something.
+if [ -z "$(new_commits %h --no-merges)" ] && [ "$tree" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+    exit 0
+fi
+
+echo "Upstream is at $(git rev-parse --short=7 "$THEIRS"), this repository contains it up to $(git rev-parse --short=7 "$BASE")."
+
+new_commits '%h %cs %s' | section "New commits, newest first"
 
 section "Conflicts" <<< "$conflicts"
 git diff --no-renames --name-status HEAD "$tree" \
