@@ -107,7 +107,8 @@ then
 	new_hostname=$(read_hostname /boot/hostname 63)
 	if [ -z "${new_hostname}" ]
 	then
-		new_hostname=${prefix:-kvm}-$(sha512sum /sys/class/cvi-base/base_uid | head -c 4)
+		uid_suffix=$(sha512sum /sys/class/cvi-base/base_uid 2>/dev/null | head -c 4)
+		new_hostname=${prefix:-kvm}-${uid_suffix:-0000}
 	fi
 
 	if [ "${old_hostname}" != "${new_hostname}" ]

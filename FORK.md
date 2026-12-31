@@ -27,7 +27,7 @@ from upstream further than the goals above require.
 | Date       | Decision |
 | ---------- | -------- |
 | 2026-12-18 | AI removal covers **PicoClaw only**. The MCP server stays. |
-| 2026-12-18 | Upstream is tracked by **rebasing** the fork's changes onto `upstream/main`. |
+| 2026-12-18 | Upstream is tracked by **rebasing** the fork's changes onto `upstream/main`. Replaced on 2026-12-31. |
 | 2026-12-18 | Work is tracked in this repository's GitHub issues. Security issues are filed publicly, describing the weakness, its location and the fix, without step-by-step exploitation detail. |
 | 2026-12-18 | Devices take online updates from this repository's GitHub Releases. The "preview updates" channel is removed. |
 | 2026-12-18 | Release versions continue upstream's `MAJOR.MINOR.PATCH` numbering and start above the upstream base (2.5.4), for example 2.6.0. |
@@ -36,6 +36,7 @@ from upstream further than the goals above require.
 | 2026-12-28 | New installations use HTTPS with a self-signed certificate. An update keeps the protocol of a device and asks its administrator once. |
 | 2026-12-29 | Every push to `main` is published as a prerelease with the update package and the SD card image. Versions are numbered automatically, and a stable release is a promoted prerelease. |
 | 2026-12-31 | The fork opens nothing in the upstream repository: no issues, pull requests, comments or security reports. |
+| 2026-12-31 | Upstream is brought in by **merging** it through a pull request. The result is reviewed and tested before it is on `main`, and no published commit changes. |
 
 ## Relationship to upstream
 
@@ -43,22 +44,22 @@ from upstream further than the goals above require.
 | --- | --- |
 | Upstream | `https://github.com/sipeed/NanoKVM` (`main`) |
 | Fork | `https://github.com/jmclaren7/NanoKVM` (`main`) |
-| Current upstream base | `432e850` — `ci: new pack image` (2026-12-22) |
-| Last rebase | 2026-12-25, from `4e247e4` onto `432e8505082d8df0ab6effc385692e67c1bd7d35` |
+| Current upstream base | `e8fb970` — `fix(hostname): accept only a plain host name and keep it out of the boot script's sed` (2026-12-29) |
+| Last sync | 2026-12-31, merge of `e8fb970` with three commits. Before that, 2026-12-25, rebase onto `432e850` |
 | Picked since that base | none |
-| Upstream last reviewed | 2026-12-25, up to `432e850` |
+| Upstream last reviewed | 2026-12-31, up to `e8fb970` |
 
-The fork's `main` is always *upstream `main` plus the fork's commits on top*,
-apart from upstream commits picked between two rebases, which are listed above.
-Update the "Current upstream base" row every time the fork is rebased, and
-clear the "Picked since that base" row.
+The fork's `main` contains every upstream commit up to the base, and
+`git diff <base> main` shows everything in which the fork differs. Update the
+table with every sync, and clear the "Picked since that base" row.
 
 ## How changes are made
 
 - Every change starts as a GitHub issue. Labels: `security`, `ai-removal`,
   `cleanup`, `feature`, `upstream`.
 - One issue, one pull request, one commit on `main` (squash merge). Small,
-  self-contained commits are what make a rebase survivable.
+  self-contained commits are easy to find again when a sync conflicts with one.
+  Only an upstream sync is merged with a merge commit.
 - The same pull request adds or updates the change's entry in the
   [change register](#change-register) below.
 - Prefer deleting or adding whole files over editing upstream files in place,
@@ -79,7 +80,7 @@ prints the same report at any time.
 when a commit, issue or pull request here names one of its issues, as
 `sipeed/NanoKVM#` with a number or by its address. Leave these out of commit
 messages, and put them in backticks elsewhere. Upstream's own commits keep their
-hash in a rebase, so their messages do no harm. A picked commit gets a new hash,
+hash in a merge, so their messages do no harm. A picked commit gets a new hash,
 see below.
 
 One-time setup, for reading only:
@@ -101,23 +102,23 @@ conflicts with the goals. The report has two lists that need the most care:
   second limit for something that the fork limits already. A file with conflicts
   can hold such parts too.
 
-Each sync:
+Each sync is a merge on a branch, never on `main`:
 
 ```bash
 git fetch upstream
-git switch main
-git rebase upstream/main
+git switch -c upstream-sync origin/main
+git merge --no-commit --no-ff upstream/main
 ```
 
 Then, for each conflict:
 
-1. Find the conflicting commit's entry in the change register.
-2. Follow its "Carrying it forward" note. If upstream rewrote the area, drop the
-   fork commit and **reimplement** the change against the new code using the
-   entry's description, rather than forcing the old patch to apply.
+1. Find the entry of the file in the change register.
+2. Follow its "Carrying it forward" note. If upstream rewrote the area, take
+   upstream's version and **reimplement** the change against the new code using
+   the entry's description, rather than forcing the old lines in.
 3. Re-check that the entry's "Verify" step still passes.
 
-After the rebase:
+Before committing the merge:
 
 1. Read `git diff origin/main`. It is everything that the sync changes in the
    fork. A line in it that nobody decided to take over has to go.
@@ -126,29 +127,28 @@ After the rebase:
    PicoClaw, links to the vendor, upstream's workflows and the factory hooks. Run
    `scripts/ci/check-binaries.py` too: it lists every binary that upstream
    changed or added.
-3. Update "Current upstream base" above.
-4. Build and test, then publish the rebased branch:
+3. Record in the entries what was left out and why, and update the table under
+   "Relationship to upstream".
+4. Build and test.
 
-```bash
-git push --force-with-lease origin main
-```
+Open a pull request and merge it with **Create a merge commit**. Squashing it or
+rebasing it would lose the link to upstream's commits, and the next sync would
+bring the same conflicts again.
 
-Rebasing rewrites `main`, so open pull requests have to be rebased afterwards.
+Upstream's commit messages arrive on `main` as they are. The report lists those
+that would close an issue here, because they say `Fixes` with a number. Reopen it
+after the merge.
 
-### Picking single upstream commits
+### Taking a single upstream commit
 
-When upstream has only a few small commits, take them through a pull request
-instead of rewriting `main`:
+To get one fix without the commits before it:
 
-1. Review each commit as before a sync.
-2. `git cherry-pick -x <commit>` in upstream order, without changing the code.
-   Take references to issues out of its message: a bare number means an issue of
-   this repository, and `Fixes` in front of it closes that one.
-3. Add the commit to "Picked since that base" and update "Upstream last
-   reviewed".
-4. Merge with **Rebase and merge**, which keeps upstream's author and leaves
-   the picked commit separate. The next `git rebase upstream/main` then skips
-   it, because upstream already has the same change.
+1. Review it as before a sync.
+2. `git cherry-pick -x <commit>`, without changing the code. Take references to
+   issues out of its message.
+3. Add the commit to "Picked since that base".
+4. Merge the pull request with **Rebase and merge**, which keeps upstream's
+   author. The next sync finds the same change on both sides and leaves it alone.
 
 A picked commit is upstream's change, so it gets no change-register entry.
 
@@ -174,8 +174,6 @@ A picked commit is upstream's change, so it gets no change-register entry.
   newer than what is installed. Offline update can still install any version.
 - A stock device moves to the fork by offline update of a fork package, or by
   flashing a fork image. After that it follows the fork's releases.
-- Rebasing `main` onto upstream leaves the tags of older releases outside it. They
-  still work, and their prereleases can still be promoted.
 - Update packages are not signed yet (issue #12). The package is checked
   against the SHA-512 in the manifest, and both come from GitHub over HTTPS.
 
@@ -196,8 +194,8 @@ says how to replace it.
 
 ## Change register
 
-Every difference from upstream, in the order the commits sit on top of the
-upstream base. Each entry records enough to re-apply the change by hand.
+Every difference from upstream, in the order they were made. Each entry records
+enough to re-apply the change by hand. Older entries say "rebase" for a sync.
 
 Entry template:
 
@@ -209,7 +207,7 @@ Entry template:
 - **Why:** the reason the fork carries this change.
 - **What:** what was changed, in terms that survive upstream refactors.
 - **Touches:** files and directories added, removed or edited.
-- **Carrying it forward:** what to expect on rebase and how to reimplement.
+- **Carrying it forward:** what to expect in a sync and how to reimplement.
 - **Verify:** how to check the change is still in effect.
 ```
 
@@ -606,6 +604,9 @@ Entry template:
   - `updateHosts()` in Go and `update_hosts()` in `S10uuid` follow the same
     rules. The tests run both on the same table.
   - Run the `S10uuid` tests as a normal user. They are skipped as root.
+  - Upstream has its own version of this since `e8fb970`, with the same pattern in the server. The fork's stays: it changes only the device's
+    own line of `/etc/hosts`, and keeps a stored name with dots or underscores. Only the suffix `0000`, for a device whose chip ID cannot be
+    read, is taken over.
 - **Verify:** `scripts/ci/go-test.sh ./service/vm/...` passes as a normal user.
   Setting the hostname to `a_b` in the settings page shows an error.
 
@@ -820,6 +821,8 @@ Entry template:
     `server/proto/vm.go`. `TestDeviceSettingRanges` lists what the UI offers today.
   - If upstream calls `InitGoMemLimit` itself, drop the call in `main.go`.
   - New `exec.Command("sh", "-c", ...)` calls from upstream should become argument vectors.
+  - Upstream limits swap to 512 MB, the web title to 128 characters and the jiggler's modes since `e8fb970`. Keep the fork's limits. Upstream's
+    check in `web_title.go`, `web_title_test.go` and `swap_test.go` come in without a conflict; drop them.
 - **Verify:** `scripts/ci/go-test.sh ./service/vm/... ./service/extensions/... ./utils/... ./proto/...` passes;
   `grep -rnE '"sh", *"-c"' server --include=*.go` finds nothing (only `wifi.go` until #18 is merged);
   `grep -n InitGoMemLimit server/main.go` finds the call.
@@ -1261,7 +1264,8 @@ Entry template:
   - Edited: `kvmapp/system/init.d/S95nanokvm`; in `support/sg2002/kvm_system/main/`: `src/main.cpp`, `lib/system_init/`, `lib/system_ctrl/`; `scripts/package.sh`; `server/router/router.go` (one line); `server/go.mod`, `server/go.sum`; `web/vite.config.ts`; `README.md` (one line).
 - **Carrying it forward:**
   - If upstream changes a deleted file, delete it again. First check that nothing new installs or calls it.
-  - If upstream changes the factory flow, drop its part in `S95nanokvm` and `main.cpp`, and keep `maintenance-*`, `prepare_system` and `--migrate`.
+  - If upstream changes the factory flow, drop its part in `S95nanokvm` and `main.cpp`, and keep `maintenance-*`, `prepare_system` and `--migrate`. The
+    EDID tool's `main.cpp` has a part of it too, since `9e2eb04`.
   - Keep `kvmapp/kvm_system/kvm_stream`. It is empty, but it keeps the directory that the build copies `kvm_system` into.
   - Keep the two lines in `new_app_init()` that delete `/etc/init.d/S50ssdpd`, which the base system may bring, and `/kvmapp/jpg_stream`.
   - `main.cpp` has CRLF line endings.
@@ -1593,7 +1597,7 @@ Fork changes that were dropped because upstream now delivers the same thing.
 
 ## Undocumented changes
 
-Differences from upstream found during a rebase that had no entry in the change
+Differences from upstream found during a sync that had no entry in the change
 register.
 
 - 2026-12-25: none.
